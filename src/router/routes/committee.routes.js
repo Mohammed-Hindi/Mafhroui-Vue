@@ -43,6 +43,12 @@ export default [
         meta: { title: 'المجموعات' }
       },
       {
+        path: 'sync',
+        name: 'committee-sync',
+        component: () => import('@/views/committee/SyncPage.vue'),
+        meta: { title: 'المزامنة والملفات', hideIdentity: true }
+      },
+      {
         path: 'members',
         name: 'committee-members',
         component: MembersPageCommittee,

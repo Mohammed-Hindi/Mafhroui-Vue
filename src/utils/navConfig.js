@@ -33,7 +33,7 @@ export const NAV_ITEMS_BY_ROLE = {
       items: [
         { label: 'إدارة الأعضاء', to: '/committee/members', icon: UserPlus },
         { label: 'الهيكل الأكاديمي', to: '/super-admin/structure', icon: Building2 },
-        { label: 'مزامنة كشف الطلبة', to: '/super-admin/roster-sync', icon: RefreshCw },
+        { label: 'المزامنة والملفات', to: '/committee/sync', icon: RefreshCw },
         { label: 'إرسال بيانات الدخول', to: '/super-admin/credentials', icon: KeyRound },
         { label: 'سجلّ الحركات', to: '/super-admin/activity-log', icon: ScrollText }
       ]
@@ -63,6 +63,7 @@ export const NAV_ITEMS_BY_ROLE = {
   [ROLES.COMMITTEE]: [
     { label: 'الرئيسية', to: '/committee', icon: LayoutDashboard, exact: true, color: '#005BAA' },
     { label: 'المجموعات', to: '/committee/teams', icon: Users, color: '#A9375C' },
+    { label: 'المزامنة والملفات', to: '/committee/sync', icon: RefreshCw },
     { label: 'المقترحات', to: '/committee/proposals', icon: ClipboardList, color: '#F89E32' },
     { label: 'التواصل', to: '/committee/assignments', icon: Megaphone },
     { label: 'مواعيد المناقشات', to: '/committee/appointments', icon: CalendarClock, color: '#009ADC' },

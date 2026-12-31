@@ -48,7 +48,8 @@ api.interceptors.request.use((config) => {
   // قد تتجاوز المهلة الافتراضية (20s) فيُلغى الطلب رغم أن الخادم
   // قد يكون أتمّ العملية — امنحها مهلة أوسع.
   const isUpload = typeof FormData !== 'undefined' && config.data instanceof FormData
-  const isBulk = /\/(import\/(confirm|revert)|notify\/bulk\/send|tasks\/batch)/.test(config.url || '')
+  if (isUpload) config.headers.delete('Content-Type')
+  const isBulk = /\/(import\/(confirm|revert)|sync\/|notify\/bulk\/send|tasks\/batch)/.test(config.url || '')
   if (isUpload || isBulk) {
     config.timeout = 120000
   }
