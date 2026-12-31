@@ -782,7 +782,7 @@ export default {
           const fd = new FormData()
           fd.append('file', file)
           await api.post(`/tasks/${task.id}/files`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
-            .catch((err) => this.failed.push({ label, error: `تعذّر إرفاق «${file.name}»: ${err.normalized?.message || 'خطأ غير معروف'}` }))
+            .catch((err) => this.failed.push({ label, error: `تعذّر إرفاق «${file.name}»: ${err.normalized?.message || err.message}` }))
         }
       }
       let created = 0

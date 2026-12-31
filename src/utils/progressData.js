@@ -72,6 +72,7 @@ async function loadProgressGroups() {
           percentage: Math.round(p.percentage ?? 0),
           evaluation: p.evaluation ?? null,
           // آخر نشاط = آخر استخدام لتوكن الدخول
+          archived: !!s.deleted_at,
           lastActive: s.tokens_max_last_used_at || null
         }
       })

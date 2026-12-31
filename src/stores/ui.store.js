@@ -51,9 +51,10 @@ export const useUiStore = defineStore('ui', () => {
     isDesktop.value = value
   }
 
-  const pushToast = ({ type = 'info', message, timeout = 4000 }) => {
+  const pushToast = ({ type = 'info', message, details = null, timeout = 4000 }) => {
     const id = ++toastSeq
-    toasts.value.push({ id, type, message })
+    if (details) toasts.value = toasts.value.filter((toast) => !(toast.details && toast.message === message))
+    toasts.value.push({ id, type, message, details })
     if (timeout) setTimeout(() => dismissToast(id), timeout)
     return id
   }

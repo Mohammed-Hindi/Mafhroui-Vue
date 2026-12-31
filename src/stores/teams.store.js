@@ -172,10 +172,16 @@ export const useTeamsStore = defineStore('teams', () => {
     return data
   }
 
+  // GET /{departments|specializations}/{id}/impact
+  const fetchDeleteImpact = async (type, id) => {
+    const { data } = await api.get(`/${type === 'department' ? 'departments' : 'specializations'}/${id}/impact`)
+    return data
+  }
+
   // DELETE /departments/{id}
   const deleteDepartment = async (id) => {
     await api.delete(`/departments/${id}`)
-    await fetchDepartments()
+    await Promise.all([fetchDepartments(), fetchSpecializations()])
   }
 
   // POST /specializations
@@ -565,6 +571,7 @@ export const useTeamsStore = defineStore('teams', () => {
     createDepartment,
     updateDepartment,
     deleteDepartment,
+    fetchDeleteImpact,
     createSpecialization,
     updateSpecialization,
     deleteSpecialization,

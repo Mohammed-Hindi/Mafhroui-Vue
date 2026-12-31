@@ -61,7 +61,7 @@ export default {
         this.submitted = true
       } catch (err) {
         this.submitted = false
-        this.error = err.normalized?.message || 'حدث خطأ غير متوقع، يرجى المحاولة لاحقًا.'
+        this.error = err.normalized?.message || `خلل في الصفحة: ${err.message}`
       } finally {
         this.isLoading = false
       }

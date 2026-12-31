@@ -55,7 +55,7 @@
               <div class="st-acts">
                 <button type="button" class="st-act" title="إضافة تخصص لهذا القسم" @click="openSpecializationForm(null, d.id)"><Plus :size="15" /></button>
                 <button type="button" class="st-act" title="تعديل القسم" @click="openDepartmentForm(d)"><Pencil :size="14" /></button>
-                <button type="button" class="st-act is-danger" :title="d.total ? 'احذف تخصصات القسم أولًا' : 'حذف القسم'" :disabled="!!d.total" @click="openDelete('department', d)"><Trash2 :size="14" /></button>
+                <button type="button" class="st-act is-danger" title="حذف القسم" @click="openDelete('department', d)"><Trash2 :size="14" /></button>
               </div>
             </header>
 
@@ -162,10 +162,24 @@
 
     <!-- تأكيد الحذف -->
     <BaseModal v-model="deleteModalOpen" title="تأكيد الحذف" size="sm">
-      <p v-if="deleteTarget" class="st-del">سيُحذف <b>«{{ deleteTarget.name }}»</b> نهائيًا، ولا يمكن التراجع عن هذا الإجراء.</p>
+      <template v-if="deleteTarget">
+        <p class="st-del">سيُحذف <b>«{{ deleteTarget.name }}»</b> نهائيًا، ولا يمكن التراجع عن هذا الإجراء.</p>
+        <SkeletonLoader v-if="impactLoading" :rows="3" class="mt-4" />
+        <template v-else-if="impactRows.length">
+          <p class="st-del-lead">وسيُحذف معه:</p>
+          <ul class="st-impact">
+            <li v-for="row in impactRows" :key="row.label"><span>{{ row.label }}</span><b>{{ row.value }}</b></li>
+          </ul>
+          <details v-if="impact.team_names?.length" class="st-impact-names">
+            <summary>أسماء المجموعات</summary>
+            <p>{{ impact.team_names.join('، ') }}</p>
+          </details>
+        </template>
+        <p v-if="impact && impact.students + impact.staff" class="st-del-note">الحسابات لا تُحذف: يبقى {{ impact.students }} طالب و{{ impact.staff }} من الطاقم بلا تخصص حتى تحدده لهم أو تُعيد المزامنة.</p>
+      </template>
       <template #footer>
         <BaseButton variant="ghost" @click="deleteModalOpen = false">إلغاء</BaseButton>
-        <BaseButton variant="danger" :icon="Trash2" :loading="submitting" @click="confirmDelete">تأكيد الحذف</BaseButton>
+        <BaseButton variant="danger" :icon="Trash2" :loading="submitting" :disabled="impactLoading || impactFailed" @click="confirmDelete">{{ impactRows.length ? 'حذف الكل' : 'تأكيد الحذف' }}</BaseButton>
       </template>
     </BaseModal>
   </div>
@@ -214,7 +228,10 @@ export default {
       termForm: emptyTermForm(),
 
       deleteModalOpen: false,
-      deleteTarget: null
+      deleteTarget: null,
+      impact: null,
+      impactLoading: false,
+      impactFailed: false
     }
   },
 
@@ -248,6 +265,19 @@ export default {
       return [...this.semesters].sort((a, b) => (b.is_current - a.is_current) || (b.id - a.id))
     },
 
+    impactRows() {
+      const i = this.impact
+      if (!i) return []
+      return [
+        { label: 'التخصصات', value: i.specializations?.length },
+        { label: 'المجموعات', value: i.teams },
+        { label: 'المجموعات المحذوفة سابقًا', value: i.archived_teams },
+        { label: 'المشاريع بمقترحاتها وتقاريرها', value: i.projects },
+        { label: 'المهام', value: i.tasks },
+        { label: 'مواعيد المناقشات', value: i.discussions }
+      ].filter((r) => r.value)
+    },
+
     departmentOptions() {
       return this.departments.map((d) => ({ value: d.id, label: d.name }))
     }
@@ -259,7 +289,7 @@ export default {
 
   methods: {
     ...mapActions(useTeamsStore, [
-      'fetchDepartments', 'createDepartment', 'updateDepartment', 'deleteDepartment',
+      'fetchDeleteImpact', 'fetchDepartments', 'createDepartment', 'updateDepartment', 'deleteDepartment',
       'fetchSpecializations', 'createSpecialization', 'updateSpecialization', 'deleteSpecialization'
     ]),
     ...mapActions(useUiStore, ['fetchSemesters', 'createAcademicTerm', 'updateAcademicTerm', 'deleteAcademicTerm']),
@@ -364,6 +394,21 @@ export default {
     openDelete(type, row) {
       this.deleteTarget = { type, id: row.id, name: row.name }
       this.deleteModalOpen = true
+      this.impact = null
+      this.impactFailed = false
+      if (type !== 'term') this.loadImpact(type, row.id)
+    },
+    async loadImpact(type, id) {
+      this.impactLoading = true
+      try {
+        const impact = await this.fetchDeleteImpact(type, id)
+        if (this.deleteTarget?.id === id) this.impact = impact
+      } catch (err) {
+        this.impactFailed = true
+        this.$toast?.error(err.normalized?.message)
+      } finally {
+        this.impactLoading = false
+      }
     },
     async confirmDelete() {
       this.submitting = true
@@ -480,6 +525,15 @@ export default {
 .st-switch-text b { font-size: 13.5px; font-weight: 700; color: var(--color-text-900); }
 .st-switch-text small { font-size: 12px; color: var(--color-text-600); }
 
+.st-del-lead { margin: 14px 0 8px; font-size: 13.5px; font-weight: 800; color: var(--color-text-900); }
+.st-impact { display: flex; flex-direction: column; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--color-border); }
+.st-impact li { display: flex; justify-content: space-between; padding: 9px 14px; border-bottom: 1px solid var(--color-border-soft); font-size: 13.5px; color: var(--color-text-700); }
+.st-impact li:last-child { border-bottom: 0; }
+.st-impact b { font-variant-numeric: tabular-nums; color: var(--color-error); }
+.st-impact-names { margin-top: 10px; font-size: 13px; color: var(--color-text-600); }
+.st-impact-names summary { cursor: pointer; font-weight: 700; color: var(--ucas-blue); }
+.st-impact-names p { margin-top: 6px; max-height: 120px; overflow-y: auto; line-height: 1.9; }
+.st-del-note { margin-top: 12px; font-size: 13px; line-height: 1.8; color: var(--color-text-600); }
 .st-del { padding: 12px 14px; border-radius: 4px; background: color-mix(in srgb, #FF5B5B 8%, var(--color-surface)); box-shadow: inset 3px 0 0 #E04848; font-size: 13.5px; color: var(--color-text-900); }
 
 @media (max-width: 991.98px) {
