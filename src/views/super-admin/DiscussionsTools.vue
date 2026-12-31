@@ -1,10 +1,5 @@
 <template>
-  <!-- مواعيد المناقشات للإدارة العامة:
-       إعدادات (القاعات لكل مكان + ساعاته الملزمة ← مدة الدبلوم/البكالوريوس ← الأيام حسب الفئة أو الدرجة) + سعة كل يوم ← توليد تلقائي بالقيود
-       ← تعديل كل الجدول (قائمة أو شبكة حسب القاعات) مع كشف التعارضات فورًا ← طباعة حسب القاعات / Excel وإعادة رفعه ← نشر لكل مشرف جدوله -->
   <div class="dash dp-page">
-    <!-- صفحة واحدة بسيطة: إعدادات (تنطوي بعد التوليد) ← الجدول ← التصدير والنشر ← جدول المشرف -->
-    <!-- 1) إعدادات الجدولة — قابلة للطي -->
     <section id="dp-settings" class="dash-card">
       <div class="dash-card-head dp-set-head">
         <button type="button" class="dp-set-toggle" :aria-expanded="settingsOpen || !plan.length" @click="settingsOpen = !settingsOpen">
@@ -21,18 +16,15 @@
       </div>
 
       <div v-show="!loading && (settingsOpen || !plan.length)" class="dp-set-body">
-      <!-- القسم المستهدف أولًا: يحدّد أي مجموعات يبنيها التوليد (الباقي يبقى كما هو) -->
       <div class="dp-dept-bar">
         <span class="dp-dept-label"><Users :size="17" /> القسم المستهدف للتوليد</span>
         <select v-model="genDept" class="ev-input dp-dept-select" aria-label="قسم التوليد">
           <option value="">كل الأقسام</option>
-          <option v-for="d in allDepts" :key="d" :value="d">{{ d }}</option>
+          <option v-for="d in deptChoices" :key="d.name" :value="d.name" :disabled="!d.groups">{{ d.name }} ({{ d.groups ? `${d.groups} مجموعة` : 'لا مجموعات لها مشروع' }})</option>
         </select>
-        <small>قسم محدَّد: يُجدوَل وحده وباقي الأقسام المجدولة تبقى كما هي بلا تداخل معها. «كل الأقسام»: يُجدوَل كل قسم على حدة بالتتابع بحيث لا يتداخل أي قسم مع الآخر.</small>
+        <small>تُملأ كل قاعة حتى نهاية وقتها قبل فتح القاعة التالية، حسب ترتيب القاعات أدناه. عند اختيار قسم واحد تبقى مواعيد باقي الأقسام كما هي.</small>
       </div>
-      <!-- ترتيب أبسط: متى (الأيام) ← كم المدة ← أين (القاعات وساعاتها) -->
       <div class="dp-blocks">
-        <!-- 1. الأيام: يوم لكل تخصّص × (طلاب/طالبات) — تظهر تخصّصات القسم المستهدف؛ دمج تخصّصين بجعل تاريخيهما متساويين -->
         <fieldset class="dp-block">
           <legend><span class="dp-no">1</span><CalendarDays :size="17" /> الأيام<small>يوم لكل تخصّص (طلاب/طالبات)؛ اجعل تاريخين متساويين لدمج تخصّصين بيوم واحد</small></legend>
           <div v-if="dayKeys.length" class="dp-days">
@@ -49,7 +41,6 @@
           <p v-else class="dp-note">لا تخصّصات في القسم المستهدف — اختر قسمًا فيه مجموعات.</p>
         </fieldset>
 
-        <!-- 2. مدة المناقشة لكل درجة (الأوقات تُقسَّم تلقائيًا ضمن ساعات كل مكان) + استراحة اختيارية -->
         <fieldset class="dp-block">
           <legend><span class="dp-no">2</span><Clock :size="17" /> مدة المناقشة والاستراحة</legend>
           <div class="dp-form">
@@ -63,7 +54,6 @@
           </div>
         </fieldset>
 
-        <!-- 3. القاعات: لكل مكان تواجد قاعاته، ونافذة ساعات ملزمة (مثل: الجنوب من 10:00 إلى 13:00) -->
         <fieldset class="dp-block dp-block-wide">
           <legend><span class="dp-no">3</span><DoorOpen :size="17" /> القاعات حسب مكان تواجد المجموعات<small>قاعات كل منطقة وساعاتها الملزمة</small></legend>
           <div class="dp-rooms">
@@ -76,7 +66,7 @@
                 </span>
                 <input
                   v-model.trim="roomDraft[key]" type="text" class="dp-chip-input" :placeholder="s.rooms[key].length ? 'إضافة قاعة…' : 'اكتب اسم القاعة ثم Enter'"
-                  @keydown.enter.prevent="addRoom(key)" @keydown.188.prevent="addRoom(key)" @blur="addRoom(key)"
+                  @keydown.enter.prevent="addRoom(key)" @keydown="[',', '،'].includes($event.key) && ($event.preventDefault(), addRoom(key))" @blur="addRoom(key)"
                 >
               </div>
               <div :class="['dp-window', badWindows.includes(key) && 'is-invalid']" :title="'ساعات ملزمة لمجموعات ' + label">
@@ -88,9 +78,8 @@
           <small v-if="badWindows.length" class="dp-note is-bad">حدّد ساعات صحيحة (من قبل إلى) لـ: {{ badWindows.map((k) => REGIONS[k]).join('، ') }}</small>
         </fieldset>
 
-        <!-- 4. المناقشون المتاحون (شيك بوكس): المشرف لا يناقش شعبه -->
         <fieldset class="dp-block dp-block-wide">
-          <legend><span class="dp-no">4</span><Users :size="17" /> من يناقش؟<small>حدّد المناقشين المتاحين للتوليد؛ لا يناقش المشرف شُعبه</small></legend>
+          <legend><span class="dp-no">4</span><Users :size="17" /> من يناقش؟<small>لا يناقش المشرف شُعبه، ولا يناقش غيرها وقت مناقشة مجموعته</small></legend>
           <div class="dp-expick">
             <div class="dp-expick-head">
               <span>المناقشون المتاحون <b>({{ examinerPicks.length }})</b></span>
@@ -110,7 +99,6 @@
         </fieldset>
       </div>
 
-      <!-- سعة كل يوم بالدقائق (لأن مدة الدبلوم تختلف عن البكالوريوس) -->
       <div class="dp-capacity">
         <div v-for="c in capacity" :key="c.key" :class="['dp-cap', c.ok ? 'is-ok' : 'is-bad']">
           <div class="dp-cap-head">
@@ -127,7 +115,6 @@
       </div>
     </section>
 
-    <!-- حالة فارغة: قبل توليد الجدول يرشد المستخدم للخطوة التالية (اختيار المناقشين والفلترة تظهر بعد التوليد) -->
     <section v-if="!loading && !plan.length" class="dash-card dp-empty">
       <CalendarPlus :size="34" />
       <h3>ابدأ ببناء جدول المناقشات</h3>
@@ -138,9 +125,7 @@
       <small v-if="badWindows.length" class="dp-empty-warn">حدّد ساعات المكان لـ {{ badWindows.map((k) => REGIONS[k]).join('، ') }} أولًا</small>
     </section>
 
-    <!-- 2) جدول المناقشات -->
     <section v-if="plan.length" id="dp-table" class="dash-card">
-      <!-- التصدير والنشر قبال العنوان في رأس البطاقة (أفخم) -->
       <div class="dash-card-head dp-table-head">
         <h3>جدول المناقشات</h3>
         <div class="dp-tablebar">
@@ -158,12 +143,27 @@
         </div>
       </div>
 
-      <!-- أرقام سريعة عن الجدول -->
       <div class="dp-kpis">
         <div v-for="k in kpis" :key="k.label" :class="['dp-kpi', k.tone]"><b>{{ k.value }}</b><span>{{ k.label }}</span></div>
       </div>
 
-      <!-- ملخص التعارضات المضغوط بدل قائمة طويلة -->
+      <div class="dp-usage">
+        <div v-for="d in roomUsage" :key="d.date" class="dp-usage-day">
+          <b class="mono" dir="ltr">{{ d.date }}</b>
+          <button v-for="u in d.rooms" :key="u.room" type="button" class="dp-usage-room" :title="`${u.count} مناقشة من ${u.from} إلى ${u.to}`" @click="showRoom(d.date, u.room)">
+            <span><b dir="ltr">{{ u.room }}</b> {{ u.count }} مناقشة · {{ u.percent }}%</span>
+            <i :style="{ width: `${u.percent}%` }" />
+          </button>
+        </div>
+      </div>
+
+      <nav class="dp-depts" aria-label="الأقسام">
+        <button type="button" :class="!deptFilter && 'is-active'" @click="deptFilter = ''">كل الأقسام <span>{{ plan.length }}</span></button>
+        <button v-for="d in deptChoices" :key="d.name" type="button" :disabled="!d.planned" :class="deptFilter === d.name && 'is-active'" :title="d.planned ? '' : d.groups ? 'لم تُجدول مجموعات هذا القسم بعد' : 'لا توجد في هذا القسم مجموعات لها مشروع'" @click="deptFilter = d.name">
+          {{ d.name }} <span>{{ d.planned || 'غير متوفر' }}</span>
+        </button>
+      </nav>
+
       <div v-if="conflictCount" class="dp-issues">
         <AlertTriangle :size="18" />
         <span v-for="it in issueSummary" :key="it.label"><b>{{ it.count }}</b> {{ it.label }}</span>
@@ -171,7 +171,6 @@
       </div>
 
       <div class="dp-toolbar gr-filters">
-        <!-- طريقة العرض تبقى مفتاح عرض (قائمة/شبكة) لا فلتر؛ واليوم والقاعة فلاتر بنمطنا -->
         <nav class="hm-tabs" aria-label="طريقة العرض">
           <button type="button" :class="view === 'list' && 'is-active'" @click="view = 'list'"><List :size="15" /> قائمة</button>
           <button type="button" :class="view === 'rooms' && 'is-active'" @click="view = 'rooms'"><LayoutGrid :size="15" /> حسب القاعات</button>
@@ -187,17 +186,8 @@
             <option v-for="r in allRooms" :key="r" :value="r">{{ r }}</option>
           </select>
         </label>
-        <label v-if="deptList.length" class="gr-pick">
-          <select v-model="deptFilter" class="gr-select" aria-label="القسم">
-            <option value="">كل الأقسام</option>
-            <option v-for="d in deptList" :key="d" :value="d">{{ d }}</option>
-          </select>
-        </label>
       </div>
 
-      <!-- عرض القائمة: أعمدة مضغوطة (حقلان فوق بعض) بلا تمرير أفقي، وسبب التعارض تحت الصف مباشرة -->
-      <!-- أكثر من 5 مناقشات: سلايدر بنفس هوية باقي الصفحات -->
-      <!-- مراجعة الجدول: كل المناقشات في جدول واحد يُمرَّر داخليًا (رأس ثابت) بدل السلايدر -->
       <template v-if="view === 'list'">
       <div class="pt-wrap dp-scroll dp-review-scroll">
         <table class="pt dp-table">
@@ -208,7 +198,7 @@
             <tr>
               <td class="dp-group">
                 <button type="button" class="dp-sec" title="تفاصيل المناقشة" @click="detail = r">{{ r.g.section }}</button>
-                <span class="dp-meta"><button type="button" class="dp-suplink" title="معلومات المشرف" @click="openSup(r.g.supId)">{{ supName(r.g.supId) }}</button>{{ DEGREES[r.g.degree] }} · {{ r.g.members.length }} طلاب</span>
+                <span class="dp-meta"><button type="button" class="dp-suplink" title="معلومات المشرف" @click="openSup(r.g.supId)">{{ supName(r.g.supId) }}</button>{{ r.g.spec }} · {{ DEGREES[r.g.degree] }} · {{ r.g.members.length }} طلاب</span>
               </td>
               <td class="dp-stack">
                 <select v-model="r.gender" class="ev-input" aria-label="الفئة" @change="r.date = dayOf(r)">
@@ -225,7 +215,7 @@
               <td>
                 <select v-model="r.room" class="ev-input dp-room" aria-label="القاعة">
                   <option value="">—</option>
-                  <option v-for="room in roomsOf(r.region)" :key="room" :value="room">{{ room }}</option>
+                  <option v-for="room in new Set([...roomsOf(r.region), r.room].filter(Boolean))" :key="room" :value="room">{{ room }}</option>
                 </select>
               </td>
               <td class="dp-stack dp-examiners">
@@ -252,13 +242,15 @@
                 </div>
               </td>
             </tr>
+            <tr v-else-if="notices[r.id]" class="dp-why is-notice">
+              <td colspan="6"><div class="dp-why-msg"><AlertTriangle :size="14" /><span>{{ notices[r.id].join(' · ') }}</span></div></td>
+            </tr>
           </tbody>
           <tbody v-if="!visiblePlan.length"><tr><td colspan="6" class="gr-empty">لا توجد مناقشات مطابقة</td></tr></tbody>
         </table>
       </div>
       </template>
 
-      <!-- عرض حسب القاعات: شبكة (الوقت × القاعة) لليوم المختار -->
       <div v-else class="dp-grid-wrap">
         <p v-if="!gridDay" class="pt-muted">اختر يومًا لعرض شبكة القاعات.</p>
         <table v-else class="dp-grid">
@@ -284,7 +276,6 @@
 
     </section>
 
-    <!-- 3) جدول كل مشرف بعد النشر -->
     <section v-if="plan.length" class="dash-card">
       <div class="dash-card-head">
         <h3>جدول مناقشات الدكتور<small class="dp-head-note">المناقشات التي يحضرها مناقِشًا (لا تُعرض مجموعاته التي يُشرف عليها)</small></h3>
@@ -304,7 +295,6 @@
             </select>
           </label>
         </div>
-        <!-- نفس قالب سجل المجموعات: سلايدر + شريط الملخص الأخضر -->
         <SlideTable :rows="supSchedule" :size="5" :label="'المناقشات'">
           <template #default="{ rows: shown }">
           <div class="gr-table-wrap">
@@ -335,7 +325,6 @@
       <p v-else class="pt-muted">بعد توليد الجدول ومعالجة التعارضات اضغط "نشر للمشرفين" ليظهر لكل مشرف جدول مناقشاته ومواعيده.</p>
     </section>
 
-    <!-- تفاصيل المناقشة -->
     <BaseModal :model-value="!!detail" :title="detail ? `مناقشة المجموعة ${detail.g.section}` : ''" :description="detail?.g.project || ''" size="lg" @update:model-value="!$event && (detail = null)">
       <div v-if="detail" class="dd">
         <div class="dd-tags">
@@ -386,7 +375,6 @@
       </template>
     </BaseModal>
 
-    <!-- معلومات المشرف (للقراءة) -->
     <BaseModal :model-value="!!supSel" :title="supSel ? supSel.name : ''" size="md" @update:model-value="!$event && (supSel = null)">
       <div v-if="supSel" class="pbm">
         <div class="pbm-stats">
@@ -402,7 +390,6 @@
       </div>
     </BaseModal>
 
-    <!-- طباعة حسب القاعات: اختيار اليوم والقاعات قبل الطباعة -->
     <BaseModal v-model="roomPrint.open" title="طباعة جدول المناقشات حسب القاعات" size="md">
       <div class="dp-print">
         <div class="dp-rp-field">
@@ -438,7 +425,6 @@
       </template>
     </BaseModal>
 
-    <!-- إضافة مناقش خارجي دائم (ليس مشرفًا ولا لجنة) — يبقى متاحًا في القوائم لاحقًا -->
     <BaseModal v-model="addEx.open" title="إضافة مناقش خارجي" description="يُضاف لقائمة المناقشين ويبقى متاحًا في المناقشات القادمة" size="md">
       <div class="dp-form">
         <label class="pfield"><span>الاسم <b class="as-req">*</b></span><input v-model.trim="addEx.name" type="text" placeholder="اسم المناقش" @keydown.enter.prevent="addExaminer"></label>
@@ -464,10 +450,8 @@ import { DEGREES, REGIONS } from '@/utils/progressData'
 import api from '@/services/api'
 import { loadGroups, loadSupervisors, loadDiscussions, groupGender, groupRegion } from '@/services/adminData'
 import { useExaminersStore } from '@/stores/examiners.store'
+import { buildSchedule, overlaps, sameRoomPairs } from '@/utils/discussionScheduler'
 
-// معرّفات المناقشين داخل الجدول موحَّدة: المشرفون واللجنة بمعرّف المستخدم، والمناقش الخارجي
-// بمعرّفه مزاحًا بهذا الأساس حتى لا يصطدم بمعرّف مستخدم. الهوية تُحفظ بالاسم في committee،
-// وهذه المعرّفات لكشف التعارض والعرض فقط.
 const EXTERNAL_BASE = 1_000_000
 
 const toMin = (hhmm) => {
@@ -491,30 +475,21 @@ export default {
       saving: false,
       groups: [],
       supList: [],
-      // أعضاء لجنة الإشراف + المناقشون الخارجيون (من /examiners/pool) — إضافةً للمشرفين في قائمة الاختيار
       examinerExtras: [],
-      // نافذة إضافة مناقش خارجي دائم جديد
       addEx: { open: false, name: '', title: '', whatsapp: '', saving: false },
-      // إعدادات التوليد: القسم المستهدف (فارغ = كل الأقسام) والمناقشون المتاحون للتوزيع التلقائي (معرّفاتهم)
       genDept: '',
       examinerPicks: [],
       s: {
-        // مدة لكل درجة (نموذج الكلية: الدبلوم 15 دقيقة، البكالوريوس 30)
         durations: { diploma: 15, bachelor: 30 },
-        // استراحة اختيارية من–إلى (لا مناقشات خلالها)
         breakOn: false, breakFrom: '12:30', breakTo: '13:00',
-        // تقسيم الأيام حسب التخصّص × الجنس: تاريخ لكل (تخصّص، طلاب/طالبات)؛ تُملأ افتراضيًا من مجموعات القسم المستهدف ويمكن دمج تخصّصين بجعل تاريخيهما متساويين
         days: {},
         rooms: { gaza: ['E504', 'E506', 'E304'], middle: [], south: ['S101', 'S102'] },
-        // ساعات كل قاعة (تُملأ افتراضيًا بساعات مكانها عند إضافتها)
         roomHours: {
           E504: { start: '09:00', end: '14:00' }, E506: { start: '09:00', end: '14:00' }, E304: { start: '09:00', end: '14:00' },
           S101: { start: '10:00', end: '13:00' }, S102: { start: '10:00', end: '13:00' }
         },
-        // ساعات إلزامية لكل مكان تواجد
         windows: { gaza: { start: '09:00', end: '14:00' }, middle: { start: '09:00', end: '14:00' }, south: { start: '10:00', end: '13:00' } }
       },
-      // الإعدادات مخفية طبيعيًا؛ نتذكّر اختيار المستخدم (فتح/طي) عبر التحديثات
       settingsOpen: (() => { try { return localStorage.getItem('dp-settings-open') === '1' } catch { return false } })(),
       detail: null,
       supSel: null,
@@ -527,6 +502,8 @@ export default {
       roomFilter: '',
       deptFilter: '',
       busy: false,
+      departments: [],
+      occupied: [],
       published: null,
       supRoom: '',
       supView: null
@@ -534,10 +511,6 @@ export default {
   },
 
   computed: {
-    /**
-     * فئات الأيام = التخصّص × الجنس الموجودة فعلًا (بعد التوليد: من الجدول؛ قبله: من مجموعات القسم المستهدف).
-     * كل تخصّص يحصل على يومه، ويمكن دمج تخصّصين بجعل تاريخيهما متساويين.
-     */
     dayKeys() {
       const scope = this.genDept
       const source = this.plan.length
@@ -551,10 +524,6 @@ export default {
       return [...seen.values()].sort((a, b) => a.label.localeCompare(b.label, 'ar'))
     },
 
-    /**
-     * فئات الأيام مجمَّعة حسب التخصّص: اسم التخصّص مرّة واحدة، وتحته طلاب/طالبات — لإدخال أوضح
-     * وأقلّ ازدحامًا من قائمة مسطّحة بعناوين طويلة متكرّرة.
-     */
     dayGroups() {
       const m = new Map()
       this.dayKeys.forEach((d) => {
@@ -565,7 +534,6 @@ export default {
       return [...m.values()]
     },
 
-    /** تبويبات فلتر اليوم: تواريخ فريدة (الفئات التي تشترك في تاريخ تُدمَج في تبويب واحد) */
     dayTabs() {
       const byDate = {}
       this.dayKeys.forEach((d) => {
@@ -573,11 +541,9 @@ export default {
         if (!date) return
         ;(byDate[date] = byDate[date] || []).push(d.label)
       })
-      // عنوان مختصر: فئة واحدة → اسمها والتاريخ، أكثر من فئة في نفس اليوم → التاريخ فقط (تفادي عنوان طويل)
       return [{ value: '', label: 'كل الأيام' }, ...Object.entries(byDate).sort(([a], [b]) => a.localeCompare(b)).map(([date, labels]) => ({ value: date, label: labels.length === 1 ? `${labels[0]} — ${date}` : date }))]
     },
 
-    /** أماكن لها قاعات أو مجموعات وساعاتها ناقصة أو غير صحيحة (البداية بعد النهاية) — تمنع التوليد */
     badWindows() {
       return Object.keys(REGIONS).filter((k) => {
         const w = this.s.windows[k]
@@ -594,27 +560,59 @@ export default {
       return [...new Set(this.plan.map((r) => r.room).filter(Boolean))]
     },
 
-    /** الأقسام الموجودة في المجموعات — لفلتر العرض حسب القسم */
-    deptList() {
-      return [...new Set((this.plan.length ? this.plan.map((r) => r.g.dept) : this.groups.map((g) => g.dept)).filter(Boolean))]
+    deptChoices() {
+      const count = (names) => names.reduce((m, name) => ({ ...m, [name]: (m[name] || 0) + 1 }), {})
+      const groups = count(this.groups.map((g) => g.dept))
+      const planned = count(this.plan.map((r) => r.g.dept))
+      return [...new Set([...this.departments, ...Object.keys(groups)])].filter(Boolean).map((name) => ({ name, groups: groups[name] || 0, planned: planned[name] || 0 }))
     },
 
-    /** الأقسام من المجموعات — لاختيار قسم التوليد في الإعدادات (قبل وجود جدول) */
-    allDepts() {
-      return [...new Set(this.groups.map((g) => g.dept).filter(Boolean))]
+    takenSlots() {
+      return this.occupied.map((o) => ({
+        date: o.date, room: o.place, start: toMin(o.time), end: toMin(o.time) + o.duration, supId: o.supervisor_id,
+        examiners: o.examiners.map((name) => this.idByName.get(name)).filter(Boolean)
+      }))
     },
 
-    /** كل المناقشين موحَّدين (مشرفون + لجنة + خارجيون) لقائمة الاختيار وتوزيع التوليد */
+    roomUsage() {
+      const days = {}
+      this.plan.filter((r) => r.date && r.time && r.room && (!this.day || r.date === this.day)).forEach((r) => {
+        const room = ((days[r.date] ||= {})[r.room] ||= { room: r.room, region: r.region, count: 0, minutes: 0, start: Infinity, end: 0 })
+        const start = toMin(r.time)
+        room.count += 1
+        room.minutes += this.durOf(r)
+        room.start = Math.min(room.start, start)
+        room.end = Math.max(room.end, start + this.durOf(r))
+      })
+      const [breakFrom, breakTo] = this.breakRange || [0, 0]
+      return Object.entries(days).sort(([a], [b]) => a.localeCompare(b)).map(([date, rooms]) => ({
+        date,
+        rooms: Object.values(rooms).map((u) => {
+          const [from, to] = this.roomWindow(u.room, u.region)
+          const open = Math.max(u.minutes, to - from - Math.max(0, Math.min(to, breakTo) - Math.max(from, breakFrom)))
+          return { room: u.room, count: u.count, from: fromMin(u.start), to: fromMin(u.end), percent: Math.round((u.minutes / open) * 100) }
+        }).sort((a, b) => this.roomOrder(a.room) - this.roomOrder(b.room))
+      }))
+    },
+
+    notices() {
+      const out = {}
+      sameRoomPairs(this.plan).forEach(({ own, other }) => {
+        const name = this.supName(own.g.supId)
+        if (toMin(own.time) < toMin(other.time) + this.durOf(other) && toMin(other.time) < toMin(own.time) + this.durOf(own)) return
+        ;(out[own.id] ||= []).push(`المشرف ${name} يناقش شعبة ${other.g.section} في نفس القاعة ${own.room} بوقت آخر`)
+      })
+      return out
+    },
+
     examinerAll() {
       return [...this.supList.map((s) => ({ id: s.id, name: s.name, group: 'supervisor' })), ...this.examinerExtras]
     },
 
-    /** مجموعة معرّفات المناقشين المحدَّدين للتوليد (بحث سريع) */
     pickedSet() {
       return new Set(this.examinerPicks)
     },
 
-    /** قائمة اختيار المناقشين مجمَّعة: المشرفون ← لجنة الإشراف ← المناقشون الخارجيون */
     examinerOptions() {
       return [
         { label: 'المشرفون', items: this.supList.map((s) => ({ id: s.id, name: s.name })) },
@@ -623,7 +621,6 @@ export default {
       ].filter((g) => g.items.length)
     },
 
-    /** معرّف → اسم لكل المناقشين (مشرفون + لجنة + خارجيون) لعرض الأسماء في كل مكان */
     nameById() {
       const m = new Map()
       this.supList.forEach((s) => m.set(s.id, s.name))
@@ -631,7 +628,6 @@ export default {
       return m
     },
 
-    /** اسم → معرّف لاسترجاع المناقشين المحفوظين بالاسم (committee) إلى معرّفاتهم */
     idByName() {
       const m = new Map()
       this.supList.forEach((s) => m.set(s.name, s.id))
@@ -654,7 +650,6 @@ export default {
       ]
     },
 
-    /** إحصاء المشرف المختار في بطاقته: عدد مجموعاته وعدد المناقشات التي يناقش فيها */
     supStats() {
       if (!this.supSel) return { groups: 0, examining: 0 }
       const id = this.supSel.id
@@ -664,17 +659,12 @@ export default {
       }
     },
 
-    /** الاستراحة بالدقائق [من، إلى]، أو null إن لم تُفعَّل أو كانت غير صحيحة */
     breakRange() {
       const a = toMin(this.s.breakFrom)
       const b = toMin(this.s.breakTo)
       return this.s.breakOn && this.s.breakFrom && this.s.breakTo && b > a ? [a, b] : null
     },
 
-    /**
-     * سعة كل يوم بالدقائق: (امتداد ساعات الأماكن المستخدمة − الاستراحة) × المناقشات المتزامنة، مقابل مجموع مدد مجموعاته
-     * المتزامن = أقل من (المشرفين ÷ 3: المشرف + مناقشان) و(عدد القاعات)
-     */
     capacity() {
       const used = Object.keys(REGIONS).filter((k) => this.s.rooms[k].length || this.regionCount(k)).map(this.windowOf).filter(([a, b]) => b > a)
       const from = Math.min(...used.map(([a]) => a))
@@ -692,13 +682,12 @@ export default {
       }).filter((c) => c.groups > 0)
     },
 
-    /** ملخص التعارضات حسب النوع */
     issueSummary() {
       const all = Object.values(this.conflicts).flat()
       const n = (re) => all.filter((m) => re.test(m)).length
       return [
         { label: 'بلا موعد أو قاعة', count: n(/لم يُحدَّد/) },
-        { label: 'تعارض مشرف أو مناقش', count: n(/مرتبط بمناقشة|المشرف لا يناقش|نفس الشخص|يلزم مناقشان/) },
+        { label: 'تعارض مشرف أو مناقش', count: n(/مرتبط بمناقشة|في نفس وقت مناقشة مجموعته|لديه مناقشة مجموعته|المشرف لا يناقش|نفس الشخص|يلزم مناقشان/) },
         { label: 'قاعة محجوزة', count: n(/محجوزة/) },
         { label: 'يوم غير مطابق', count: n(/يجب أن يكون يوم/) },
         { label: 'خارج ساعات المكان أو القاعة', count: n(/خارج ساعات/) },
@@ -706,7 +695,6 @@ export default {
       ].filter((x) => x.count)
     },
 
-    /** شبكة القاعات: اليوم المختار (أو يوم الطالبات افتراضيًا) */
     gridDay() {
       return this.day || this.s.days[this.dayKeys[0].key]
     },
@@ -726,12 +714,10 @@ export default {
       return this.gridRows.filter((r) => !r.time || !r.room)
     },
 
-    /** القاعات التي فيها مناقشات في اليوم المختار للطباعة */
     printableRooms() {
       return [...new Set(this.plan.filter((r) => r.time && r.room && (!this.roomPrint.day || r.date === this.roomPrint.day)).map((r) => r.room))].sort()
     },
 
-    /** التعارضات لكل صف: { rowId: [رسائل] } */
     conflicts() {
       const out = {}
       const add = (r, msg) => (out[r.id] = [...(out[r.id] || []), msg])
@@ -753,7 +739,6 @@ export default {
         }
         const br = this.breakRange
         if (br && toMin(r.time) < br[1] && br[0] < toMin(r.time) + this.durOf(r)) add(r, `يتداخل مع الاستراحة (${fromMin(br[0])}–${fromMin(br[1])})`)
-        // المناقشون فقط يشغلون وقتهم؛ مشرف المجموعة غير حاضر مناقشة مجموعته فيبقى متفرّغًا ليناقش غيرها بنفس الوقت
         ;[a, b].filter(Boolean).forEach((pid) => {
           const list = people.get(pid) || []
           list.forEach((o) => {
@@ -763,6 +748,17 @@ export default {
             }
           })
           people.set(pid, [...list, r])
+        })
+        this.plan.forEach((o) => {
+          if (o === r || !o.time || !o.examiners.includes(r.g.supId) || !overlap(o, r)) return
+          add(r, `المشرف ${this.supName(r.g.supId)} يناقش شعبة ${o.g.section} في نفس وقت مناقشة مجموعته`)
+          add(o, `${this.supName(r.g.supId)} لديه مناقشة مجموعته (شعبة ${r.g.section}) في نفس الوقت`)
+        })
+        this.takenSlots.forEach((o) => {
+          if (o.date !== r.date || !overlaps(o.start, o.end, toMin(r.time), toMin(r.time) + this.durOf(r))) return
+          if (o.room === r.room) add(r, `القاعة ${r.room} محجوزة لتخصص آخر`)
+          r.examiners.filter((id) => id && (o.examiners.includes(id) || o.supId === id)).forEach((id) => add(r, `${this.supName(id)} مرتبط بمناقشة أخرى في تخصص آخر بنفس الوقت`))
+          if (o.examiners.includes(r.g.supId)) add(r, `المشرف ${this.supName(r.g.supId)} يناقش مجموعة من تخصص آخر في نفس وقت مناقشة مجموعته`)
         })
         const list = rooms.get(`${r.date}|${r.room}`) || []
         list.forEach((o) => {
@@ -788,12 +784,10 @@ export default {
     supSchedule() {
       if (!this.published) return []
       const id = this.supView
-      // جدول الشخص = المجموعات التي يناقشها فقط؛ مجموعاته التي يشرف عليها لا تُعرض لأنه غير حاضر مناقشتها
       return this.published.rows
         .filter((r) => r.examiners.includes(id) && (!this.supRoom || r.room === this.supRoom))
         .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))
     },
-    /** قاعات مناقشات الشخص المختار (لفلتر القاعة) — حيث يكون مناقِشًا */
     supRooms() {
       if (!this.published) return []
       const id = this.supView
@@ -803,32 +797,30 @@ export default {
 
   async created() {
     try {
-      // المناقشة تُسجَّل على مشروع، فالمجموعات بلا مشروع لا تدخل الجدول
       this.groups = (await loadGroups()).filter((g) => g.projectId)
-    } catch {
-      this.$toast?.error('تعذّر تحميل المجموعات')
+    } catch (err) {
+      this.$toast?.error(`تعذّر تحميل المجموعات: ${err.normalized?.message || err.message}`)
     }
+    const [departments, occupied] = await Promise.allSettled([api.get('/departments'), api.get('/discussions/occupied')])
+    this.departments = (departments.value?.data?.data || departments.value?.data || []).map((d) => d.name)
+    this.occupied = occupied.value?.data || []
     this.supList = await loadSupervisors(this.groups)
     this.supView = this.supList[0]?.id ?? null
-    // تواريخ افتراضية لأيام تخصّصات المجموعات المحمّلة
     this.ensureDayDefaults()
-    // افتراضيًا كل المشرفين متاحون كمناقشين (اللجنة والخارجيون اختياريون يُفعَّلون بالشيك بوكس)
     this.examinerPicks = this.supList.map((s) => s.id)
     await this.loadExaminerPool()
     try {
       this.fromDiscussions(await loadDiscussions())
-    } catch {
-      // لا مواعيد محفوظة بعد
+    } catch (err) {
+      this.$toast?.error(`تعذّر تحميل المواعيد المحفوظة: ${err.normalized?.message || err.message}`)
     }
     this.loading = false
   },
 
   watch: {
-    // تذكّر حالة لوحة الإعدادات (مفتوحة/مطوية) بين التحديثات
     settingsOpen(open) {
-      try { localStorage.setItem('dp-settings-open', open ? '1' : '0') } catch { /* تجاهل */ }
+      try { localStorage.setItem('dp-settings-open', open ? '1' : '0') } catch { return }
     },
-    // تغيير القسم المستهدف قد يُظهر تخصّصات جديدة تحتاج تواريخ افتراضية
     genDept() {
       this.ensureDayDefaults()
     }
@@ -838,27 +830,26 @@ export default {
     toMin,
     fromMin,
 
-    /**
-     * الأوقات المتاحة لمناقشة: في يومها الصحيح وضمن ساعات مكانها، في قاعات مكانها، بحيث تكون القاعة فارغة
-     * والمشرف والمناقشان (إن حُدّدا) غير مرتبطين بمناقشة متداخلة — أول 6 خيارات
-     */
     freeSlots(row) {
       const date = this.dayOf(row)
       const dur = this.durOf(row)
-      const others = this.plan.filter((o) => o !== row && o.date === date && o.time)
-      const busy = (a, b, test) => others.some((o) => test(o) && a < toMin(o.time) + this.durOf(o) && toMin(o.time) < b)
-      // المناقشون فقط يجب أن يكونوا متفرّغين؛ المشرف غير حاضر مناقشة مجموعته
-      const people = [...row.examiners].filter(Boolean)
+      const picked = row.examiners.filter(Boolean)
+      const others = [
+        ...this.plan.filter((o) => o !== row && o.date === date && o.time).map((o) => ({ room: o.room, start: toMin(o.time), end: toMin(o.time) + this.durOf(o), supId: o.g.supId, examiners: o.examiners })),
+        ...this.takenSlots.filter((o) => o.date === date)
+      ]
+      const linked = (o) => picked.some((id) => o.examiners.includes(id) || o.supId === id) || o.examiners.includes(row.g.supId)
       const out = []
-      for (const a of this.startsFor(row.region, dur)) {
-        const b = a + dur
-        if (busy(a, b, (o) => people.some((pid) => o.examiners.includes(pid)))) continue
-        for (const room of this.roomsOf(row.region)) {
-          if (this.roomFits(room, row.region, a, b) && !busy(a, b, (o) => o.room === room)) out.push({ time: fromMin(a), room, date })
-          if (out.length >= 6) return out
+      for (const room of this.roomsOf(row.region)) {
+        const shared = others.some((o) => o.room === room && linked(o))
+        for (const start of this.startsFor(row.region, dur)) {
+          const end = start + dur
+          if (!this.roomFits(room, row.region, start, end)) continue
+          if (others.some((o) => overlaps(start, end, o.start, o.end) && (o.room === room || linked(o)))) continue
+          out.push({ time: fromMin(start), room, date, shared })
         }
       }
-      return out
+      return out.sort((a, b) => a.shared - b.shared).slice(0, 6)
     },
 
     applySlot(row, o) {
@@ -866,7 +857,6 @@ export default {
       this.$toast?.success(`نُقلت مناقشة ${row.g.section} إلى ${o.room} الساعة ${o.time}`)
     },
 
-    /** من النافذة إلى صف المجموعة في قائمة الخطوة 2 */
     editDetail() {
       const id = this.detail.id
       Object.assign(this, { detail: null, view: 'list', day: '', roomFilter: '', onlyConflicts: false })
@@ -877,7 +867,6 @@ export default {
       return this.nameById.get(id) || '—'
     },
 
-    /** يجلب لجنة الإشراف والمناقشين الخارجيين لإضافتهم لقائمة الاختيار (لجنة الإشراف فقط لها الصلاحية؛ يتجاهل الفشل بهدوء) */
     async loadExaminerPool() {
       try {
         const pool = await useExaminersStore().fetchExaminerPool()
@@ -885,12 +874,11 @@ export default {
           ...(pool.committee || []).map((c) => ({ id: c.user_id, name: c.name, group: 'committee' })),
           ...(pool.externals || []).map((e) => ({ id: EXTERNAL_BASE + e.examiner_id, name: e.name, group: 'external' }))
         ]
-      } catch {
-        // لا صلاحية (غير لجنة الإشراف) أو لا مناقشين إضافيين — تبقى القائمة على المشرفين فقط
+      } catch (err) {
+        this.$toast?.error(`تعذّر تحميل اللجنة والمناقشين الخارجيين: ${err.normalized?.message || err.message}`)
       }
     },
 
-    /** إضافة مناقش خارجي دائم جديد ثم إتاحته فورًا في القوائم */
     async addExaminer() {
       const name = this.addEx.name.trim()
       if (!name) return
@@ -902,13 +890,12 @@ export default {
         this.examinerExtras = [...this.examinerExtras, { id: EXTERNAL_BASE + ex.id, name: display, group: 'external' }]
         this.$toast?.success(`أُضيف المناقش ${display}`)
         this.addEx = { open: false, name: '', title: '', whatsapp: '', saving: false }
-      } catch {
-        this.$toast?.error('تعذّر إضافة المناقش — تحقّق من الاسم ورقم الواتساب')
+      } catch (err) {
+        this.$toast?.error(`لم يُضف المناقش: ${err.normalized?.message || err.message}`)
         this.addEx.saving = false
       }
     },
 
-    /** بطاقة معلومات المشرف */
     openSup(id) {
       this.supSel = this.supList.find((x) => x.id === id) || null
     },
@@ -917,7 +904,6 @@ export default {
       return this.s.rooms[region] || []
     },
 
-    /** مفتاح فئة الصف = الجنس-التخصّص */
     dayKeyOf(row) {
       return `${row.gender}-s${row.g.specId ?? 'none'}`
     },
@@ -930,7 +916,6 @@ export default {
       return this.dayKeys.find((d) => d.key === this.dayKeyOf(row))?.label || ''
     },
 
-    /** صياغة مدة بالدقائق إلى ساعات ودقائق (مثل: 625 → «10 س 25 د») */
     hoursLabel(min) {
       const m = Math.max(0, Math.round(min))
       const h = Math.floor(m / 60)
@@ -940,9 +925,7 @@ export default {
       return `${r} د`
     },
 
-    /** يضمن تاريخًا افتراضيًا لكل فئة يوم ظهرت (تخصّص × جنس) دون المساس بما عدّله المستخدم */
     ensureDayDefaults() {
-      // حساب بتوقيت UTC لتفادي انزياح اليوم في المناطق الزمنية الموجبة
       const addDays = (iso, n) => {
         const [y, m, d] = iso.split('-').map(Number)
         return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
@@ -956,13 +939,11 @@ export default {
       })
     },
 
-    /** مدة مناقشة المجموعة: المدة المحفوظة مع الموعد أولًا (تطابق ما يفحصه الخادم)، وإلا حسب درجتها */
     durOf(row) {
       if (row && Number(row.duration) > 0) return Number(row.duration)
       return Math.max(5, Number(this.s.durations[row.g.degree]) || 30)
     },
 
-    /** ساعات مكان التواجد الإلزامية بالدقائق */
     windowOf(region) {
       const w = this.s.windows[region] || {}
       return [toMin(w.start), toMin(w.end)]
@@ -973,7 +954,6 @@ export default {
       return !!h?.start && !!h?.end && toMin(h.start) < toMin(h.end)
     },
 
-    /** النافذة الفعلية لقاعة = تقاطع ساعات القاعة مع ساعات مكانها */
     roomWindow(room, region) {
       const [ws, we] = this.windowOf(region)
       if (!this.roomHoursOk(room)) return [ws, we]
@@ -995,7 +975,6 @@ export default {
       return (this.plan.length ? this.plan.filter((r) => r.region === region) : this.groups.filter((g) => groupRegion(g) === region)).length
     },
 
-    /** إضافة قاعة كرقاقة (Enter أو فاصلة) — تقبل لصق عدة قاعات مفصولة بفواصل */
     addRoom(region) {
       const names = String(this.roomDraft[region] || '').split(/[،,]/).map((x) => x.trim()).filter(Boolean)
       if (names.length) this.s.rooms[region] = [...new Set([...this.s.rooms[region], ...names])]
@@ -1007,11 +986,10 @@ export default {
       this.s.rooms[region] = this.s.rooms[region].filter((x) => x !== room)
     },
 
-    /** هل الشخص مرتبط بمناقشة أخرى تتقاطع مع موعد هذا الصف؟ (لتمييزه في قائمة المناقشين) */
     isBusy(pid, row) {
       if (!row.date || !row.time) return false
       const a = toMin(row.time)
-      return this.plan.some((o) => o !== row && o.date === row.date && o.time && o.examiners.includes(pid) && a < toMin(o.time) + this.durOf(o) && toMin(o.time) < a + this.durOf(row))
+      return this.plan.some((o) => o !== row && o.date === row.date && o.time && (o.examiners.includes(pid) || o.g.supId === pid) && a < toMin(o.time) + this.durOf(o) && toMin(o.time) < a + this.durOf(row))
     },
 
     cell(time, room) {
@@ -1028,7 +1006,6 @@ export default {
       this.$nextTick(() => (this.roomPrint.rooms = [...this.printableRooms]))
     },
 
-    /** بدايات المناقشة الممكنة لمدة معيّنة ضمن ساعات المكان مع تخطّي الاستراحة */
     startsFor(region, dur) {
       const [from, end] = this.windowOf(region)
       const [bFrom, bTo] = this.breakRange || [0, 0]
@@ -1045,148 +1022,79 @@ export default {
       return out
     },
 
-    /**
-     * توليد جشِع بفترات متغيرة المدة (الدبلوم ≠ البكالوريوس): المجموعات مرتبة بالدرجة ثم رقم الشعبة،
-     * ولكل مجموعة أول بداية ضمن ساعات مكانها تكون فيها قاعة من قاعات مكانها فارغة، ومشرفها متاحًا، ومناقشان متاحان ليسا مشرفيها
-     * (يُفضَّل أقل المناقشين تحميلًا) — ponytail: جشِع بلا تراجع؛ يكفي لعشرات المجموعات، ويُستبدل بحلّال قيود إن كبر العدد
-     */
     generate() {
       if (this.badWindows.length) return this.$toast?.error(`ساعات المكان إلزامية — حدّدها لـ ${this.badWindows.map((k) => REGIONS[k]).join('، ')}`)
-      // تأكّد أن لكل تخصّص (طلاب/طالبات) تاريخ يوم قبل الجدولة
       this.ensureDayDefaults()
-      // قائمة المناقشين المتاحين = المحدَّدون بالشيك بوكس (مشرفون + لجنة + خارجيون)
       const picked = this.examinerAll.filter((e) => this.pickedSet.has(e.id))
       if (picked.length < 2) return this.$toast?.error('اختر مناقشَين على الأقل من قائمة «من يناقش؟»')
-      // القسم المستهدف للتوليد؛ باقي الأقسام تبقى كما هي ولا تُلمَس
       const scope = this.genDept
       const inScope = (g) => !scope || g.dept === scope
       if (!this.groups.some(inScope)) return this.$toast?.error('لا مجموعات في القسم المختار')
-      // لا يمكن توليد جدول بلا قاعات مطلقًا
       if (!this.roomTotal) return this.$toast?.error('أضف قاعة واحدة على الأقل في أحد الأماكن قبل التوليد')
-      // لكل مجموعة يلزم مناقشان غير مشرفها؛ تأكّد أن المحدَّدين يكفون لأقسى حالة (مشرف ضمن القائمة)
       const scopeSups = [...new Set(this.groups.filter(inScope).map((g) => g.supId))]
       if (scopeSups.some((sid) => picked.filter((x) => x.id !== sid).length < 2)) {
         return this.$toast?.error('عدد المناقشين المحدَّدين لا يكفي — يلزم مناقشان لكل مجموعة غير مشرفها. أضف مناقشًا آخر من «من يناقش؟»')
       }
 
-      const busy = new Map() // `${date}|${personId أو room:اسم}` → [[بداية، نهاية]]
-      const free = (key, a, b) => !(busy.get(key) || []).some(([x, y]) => a < y && x < b)
-      const take = (key, a, b) => busy.set(key, [...(busy.get(key) || []), [a, b]])
-      const load = Object.fromEntries(picked.map((x) => [x.id, 0]))
-      // الأماكن التي لها قاعات (البديل حين يكون مكان المجموعة بلا قاعات)، مع حِمل لتوزيع البديل بعدالة
       const withRooms = Object.keys(REGIONS).filter((k) => this.roomsOf(k).length)
-      const regionLoad = Object.fromEntries(withRooms.map((k) => [k, 0]))
+      const kept = this.plan.filter((r) => !inScope(r.g))
+      const regionLoad = Object.fromEntries(withRooms.map((k) => [k, kept.filter((r) => r.region === k).length]))
       let reassigned = 0
-      // حجز مواعيد الأقسام غير المستهدفة المجدولة مسبقًا حتى لا يتعارض التوليد معها، وموازنة الحِمل عادلة
-      this.plan.forEach((r) => {
-        if (inScope(r.g) || !r.time || !r.room) return
-        const a = toMin(r.time), b = a + this.durOf(r)
-        ;[r.g.supId, ...r.examiners].filter(Boolean).forEach((pid) => take(`${r.date}|${pid}`, a, b))
-        take(`${r.date}|room:${r.room}`, a, b)
-        r.examiners.filter(Boolean).forEach((id) => { if (id in load) load[id] += 1 })
-        if (r.region in regionLoad) regionLoad[r.region] += 1
-      })
-
-      // جدولة مجموعة واحدة في أول موعد/قاعة/مناقشَين متاحين، مع حجزها بخريطة الـ busy المشتركة
-      const placeGroup = (g) => {
-        // إعادة التوليد تحتفظ بالفئة والمكان المعدّلين يدويًا وبمعرّف الموعد المحفوظ (تحديث بدل تكرار)
+      const bySection = (a, b) => (a.dept || '').localeCompare(b.dept || '', 'ar') || (a.spec || '').localeCompare(b.spec || '', 'ar') || a.section.localeCompare(b.section, 'en', { numeric: true })
+      const newRows = this.groups.filter(inScope).sort(bySection).map((g) => {
         const prev = this.plan.find((p) => p.id === g.id)
-        // مكان المجموعة الطبيعي؛ فإن كان بلا قاعات نحوّلها لأقل الأماكن (ذات القاعات) حِملًا — فلا تبقى بلا موعد
-        const natural = prev?.region || groupRegion(g)
-        let region = natural
+        let region = prev?.region || groupRegion(g)
         if (!this.roomsOf(region).length) {
           region = withRooms.reduce((best, k) => (regionLoad[k] < regionLoad[best] ? k : best), withRooms[0])
           reassigned += 1
         }
-        regionLoad[region] = (regionLoad[region] || 0) + 1
-        const row = { id: g.id, g, gender: prev?.gender || groupGender(g), region, time: '', room: '', examiners: [null, null], note: '', discussionId: prev?.discussionId ?? null }
+        regionLoad[region] += 1
+        const row = { id: g.id, g, gender: prev?.gender || groupGender(g), region, time: '', room: '', examiners: [null, null], note: prev?.note || '', discussionId: prev?.discussionId ?? null }
         row.date = this.dayOf(row)
-        const dur = this.durOf(row)
-        const d = row.date
-        // ترتيب القاعة قبل الوقت: نملأ كل قاعة لآخرها قبل فتح التالية بدل توزيع المجموعات على قاعات كثيرة
-        place: for (const room of this.roomsOf(row.region)) {
-          for (const a of this.startsFor(row.region, dur)) {
-            const b = a + dur
-            if (!this.roomFits(room, row.region, a, b) || !free(`${d}|room:${room}`, a, b)) continue
-            // قاعدة التوليد: المناقش لا يناقش شعبته (x.id !== g.supId)، ويُفضَّل أقل المناقشين تحميلًا؛ المشرف لا يُحجز وقته لمجموعته
-            const ex = picked.filter((x) => x.id !== g.supId && free(`${d}|${x.id}`, a, b)).sort((x, y) => load[x.id] - load[y.id]).slice(0, 2).map((x) => x.id)
-            if (ex.length < 2) continue
-            ex.forEach((pid) => take(`${d}|${pid}`, a, b))
-            take(`${d}|room:${room}`, a, b)
-            ex.forEach((id) => (load[id] += 1))
-            Object.assign(row, { time: fromMin(a), room, examiners: ex })
-            break place
-          }
-        }
         return row
-      }
+      })
 
-      const inScopeGroups = this.groups.filter(inScope)
-      // الفرز حسب التخصّص ثم رقم الشعبة (بدل الدرجة) ليتجمّع كل تخصّص معًا داخل يومه
-      const bySection = (a, b) => (a.spec || '').localeCompare(b.spec || '', 'ar') || a.section.localeCompare(b.section, 'en', { numeric: true })
-      // نولّد كل قسم على حدة بالتتابع (قسم واحد عند تحديده، وإلا كل الأقسام): كل قسم يحجز مواعيده
-      // في نفس خريطة الـ busy فيتجنّبها القسم التالي — فلا تداخل بين الأقسام وكل جدول مستقل عن الآخر.
-      const deptOrder = [...new Set(inScopeGroups.map((g) => g.dept || ''))]
-      const newRows = []
-      for (const dept of deptOrder) {
-        for (const g of inScopeGroups.filter((g) => (g.dept || '') === dept).sort(bySection)) {
-          newRows.push(placeGroup(g))
-        }
-      }
+      const { placed, extended } = buildSchedule({
+        rows: newRows.map((r) => ({ id: r.id, date: r.date, region: r.region, supId: r.g.supId, duration: this.durOf(r) })),
+        examiners: picked.map((x) => x.id),
+        roomsOf: this.roomsOf,
+        roomWindow: this.roomWindow,
+        breakRange: this.breakRange,
+        taken: [
+          ...this.takenSlots,
+          ...kept.filter((r) => r.time && r.room).map((r) => ({ date: r.date, room: r.room, start: toMin(r.time), end: toMin(r.time) + this.durOf(r), supId: r.g.supId, examiners: r.examiners.filter(Boolean) }))
+        ]
+      })
+      newRows.forEach((r) => {
+        const slot = placed.get(r.id)
+        if (slot) Object.assign(r, { time: fromMin(slot.start), room: slot.room, examiners: slot.examiners })
+      })
 
-      // تمريرة ضمان: أي مجموعة تعذّر جدولتها ضمن ساعات مكانها نضمن لها موعدًا بتمديد ساعات المكان
-      // (وقاعاته) لآخر اليوم — فترات فاضية الكل متفرّغ فيها — بحيث لا يبقى أحد بلا موعد ولا يحدث تداخل.
-      const extendedRegions = new Set()
-      let unschedulable = 0
-      for (const u of newRows.filter((r) => !r.time)) {
-        // يتعذّر الضمان فقط إن لم يكن للمكان قاعات، أو لا يوجد مناقشان متاحان غير مشرف المجموعة
-        if (!this.roomsOf(u.region).length || picked.filter((x) => x.id !== u.g.supId).length < 2) { unschedulable += 1; continue }
-        const d = u.date
-        const dur = this.durOf(u)
-        for (let guard = 0; !u.time && guard < 300; guard += 1) {
-          // نفس ترتيب القاعة قبل الوقت: نملأ القاعة الأولى لآخرها قبل الانتقال للتالية
-          place: for (const room of this.roomsOf(u.region)) {
-            for (const a of this.startsFor(u.region, dur)) {
-              const b = a + dur
-              if (!this.roomFits(room, u.region, a, b) || !free(`${d}|room:${room}`, a, b)) continue
-              const ex = picked.filter((x) => x.id !== u.g.supId && free(`${d}|${x.id}`, a, b)).sort((x, y) => load[x.id] - load[y.id]).slice(0, 2).map((x) => x.id)
-              if (ex.length < 2) continue
-              ex.forEach((pid) => take(`${d}|${pid}`, a, b))
-              take(`${d}|room:${room}`, a, b)
-              ex.forEach((id) => (load[id] += 1))
-              Object.assign(u, { time: fromMin(a), room, examiners: ex })
-              break place
-            }
-          }
-          if (!u.time) {
-            // مدّد نهاية ساعات المكان وقاعاته بمقدار مدة مناقشة لإتاحة فترة جديدة فاضية
-            const w = this.s.windows[u.region]
-            const newEnd = toMin(w.end) + dur
-            w.end = fromMin(newEnd)
-            this.roomsOf(u.region).forEach((rm) => { const h = this.s.roomHours[rm]; if (h && toMin(h.end) < newEnd) h.end = fromMin(newEnd) })
-            extendedRegions.add(u.region)
-          }
-        }
-      }
-
-      // دمج: نُبقي صفوف الأقسام غير المستهدفة كما هي، ونستبدل المستهدفة بالجديدة، ثم ترتيب يُجمِّع كل قسم معًا
-      const kept = this.plan.filter((r) => !inScope(r.g))
-      this.plan = [...kept, ...newRows].sort((a, b) => (a.g.dept || '').localeCompare(b.g.dept || '', 'ar') || bySection(a.g, b.g))
+      this.plan = [...kept, ...newRows].sort((a, b) => bySection(a.g, b.g))
+      this.adoptWindows(this.plan)
       this.deptFilter = scope
       this.published = null
       this.settingsOpen = false
       this.$nextTick(() => document.getElementById('dp-table')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
-      const moved = reassigned ? ` ونُقلت ${reassigned} مجموعة إلى أماكن فيها قاعات` : ''
-      if (unschedulable) {
-        this.$toast?.error(`تعذّرت جدولة ${unschedulable} مجموعة — مكانها بلا قاعات أو لا يتوفّر مناقشان لها`)
-      } else if (extendedRegions.size) {
-        this.$toast?.success(`جُدولت ${newRows.length} مناقشة بلا تعارضات${moved} — مُدِّدت ساعات ${[...extendedRegions].map((k) => REGIONS[k]).join('، ')} لاستيعاب الجميع`)
+      const left = newRows.filter((r) => !r.time)
+      const moved = reassigned ? ` ونُقلت ${reassigned} مجموعة إلى مكان فيه قاعات` : ''
+      const longer = Object.keys(extended).length ? `. مُدِّدت ساعات ${Object.keys(extended).map((k) => REGIONS[k]).join('، ')} لأن القاعات لا تتسع للجميع` : ''
+      if (left.length) {
+        this.$toast?.error(`بقيت ${left.length} مجموعة بلا موعد حتى بعد تمديد الساعات (${left.slice(0, 5).map((r) => r.g.section).join('، ')}). أضف قاعة أو مناقشين أو وزّع التخصصات على أيام أكثر`)
       } else {
-        this.$toast?.success(`جُدولت ${newRows.length} مناقشة بلا تعارضات${moved}`)
+        this.$toast?.success(`جُدولت ${newRows.length} مناقشة بلا تعارضات${moved}${longer}`)
       }
     },
 
-    /** تحديد/إلغاء كل المناقشين في قائمة «من يناقش؟» */
+    roomOrder(room) {
+      const index = Object.values(this.s.rooms).flat().indexOf(room)
+      return index < 0 ? Infinity : index
+    },
+
+    showRoom(date, room) {
+      Object.assign(this, { view: 'list', day: date, roomFilter: room, deptFilter: '', onlyConflicts: false })
+    },
+
     toggleAllExaminers() {
       const all = this.examinerAll.map((e) => e.id)
       this.examinerPicks = this.examinerPicks.length >= all.length ? [] : all
@@ -1198,7 +1106,6 @@ export default {
         sup: this.supName(r.g.supId),
         members: r.g.members,
         date: r.date,
-        // start = الوقت بصيغة 24 ساعة للترتيب؛ time للعرض بصيغة 12 ساعة مع ص/م
         start: r.time,
         time: `${h12(toMin(r.time))} – ${h12(toMin(r.time) + this.durOf(r))} ${toMin(r.time) + this.durOf(r) >= 720 ? 'م' : 'ص'}`,
         room: r.room,
@@ -1219,12 +1126,10 @@ export default {
       }
     },
 
-    /** تصدير Word للجدول كاملًا (صفحة لكل يوم × درجة كنموذج الكلية) */
     downloadWord() {
       exportDiscussionsDoc(this.pdfRows())
     },
 
-    /** تصدير Word حسب القاعات المختارة في نافذة الطباعة */
     wordRooms() {
       const { day, rooms } = this.roomPrint
       exportDiscussionsDoc(this.pdfRows().filter((r) => rooms.includes(r.room) && (!day || r.date === day)), { byRoom: true })
@@ -1268,7 +1173,6 @@ export default {
       }
     },
 
-    /** إعادة رفع ملف Excel بعد تعديله: يُطابَق كل صف برقم الشعبة وتُحدَّث الحقول ثم يُعاد فحص التعارضات */
     async reupload(ev) {
       const file = ev.target.files[0]
       ev.target.value = ''
@@ -1302,55 +1206,49 @@ export default {
         })
         this.published = null
         this.$toast?.success(`حُدّث ${updated} موعدًا من الملف${this.conflictCount ? ` — ${this.conflictCount} تعارض يحتاج معالجة` : ''}`)
-      } catch {
-        this.$toast?.error('تعذّر قراءة الملف — استخدم ملف "تنزيل Excel" نفسه بعد تعديله')
+      } catch (err) {
+        this.$toast?.error(`تعذّرت قراءة «${file.name}»: ${err.message}. ارفع الملف الذي نزّلته من زر Excel بعد تعديله`)
       }
     },
 
-    /** يحفظ صفوف الجدول في الخادم: PUT للموجود و POST للجديد (لجنة المناقشة = أسماء المناقشَين) */
     async save(status) {
+      const rows = this.plan.filter((r) => r.date && r.time && r.room)
       this.saving = true
-      let ok = 0
-      const rows = this.plan.filter((r) => r.time && r.room)
-      for (const r of rows) {
-        const body = {
-          place: r.room,
-          discussion_date: r.date,
-          discussion_time: r.time,
-          // نحفظ المدة بالدقائق ليعرفها الخادم ويفحص تداخل الفترات (بدلها كان يُعاد احتسابها من الإعدادات عند التحميل فتظهر تداخلات وهمية)
-          duration: this.durOf(r),
-          // لجنة المناقشة = أسماء المناقشَين، والملاحظة بعد " | " (لا يوجد عمود ملاحظات في الخادم)
-          committee: [r.examiners.filter(Boolean).map(this.supName).join('، '), r.note].filter(Boolean).join(' | ') || '—',
-          status
-        }
-        try {
-          if (r.discussionId) {
-            await api.put(`/discussions/${r.discussionId}`, body)
-          } else {
-            const { data } = await api.post('/discussions', { ...body, project_id: r.g.projectId, supervisor_id: r.g.supId })
-            r.discussionId = data.id
-          }
-          r.status = status
-          ok += 1
-        } catch {
-          // يُحسب ضمن غير المحفوظ
-        }
+      try {
+        const { data } = await api.put('/discussions/schedule', {
+          status,
+          rows: rows.map((r) => ({
+            project_id: r.g.projectId,
+            place: r.room,
+            discussion_date: r.date,
+            discussion_time: r.time,
+            duration: this.durOf(r),
+            committee: [r.examiners.filter(Boolean).map(this.supName).join('، '), r.note].filter(Boolean).join(' | ') || '—'
+          }))
+        }, { timeout: 120000 })
+        const saved = Object.fromEntries(data.map((d) => [d.project_id, d]))
+        rows.forEach((r) => Object.assign(r, { discussionId: saved[r.g.projectId]?.id, status }))
+        return rows.length
+      } catch (err) {
+        this.$toast?.error(`لم يُحفظ الجدول: ${err.normalized?.message}`)
+        return 0
+      } finally {
+        this.saving = false
       }
-      this.saving = false
-      return { ok, total: rows.length }
     },
 
     async saveDraft() {
-      const { ok, total } = await this.save('pending')
-      this.$toast?.[ok === total ? 'success' : 'error'](`حُفظ ${ok} من ${total} موعدًا (بانتظار النشر)`)
+      const count = await this.save('pending')
+      const left = this.plan.length - count
+      if (count) this.$toast?.success(`حُفظ ${count} موعدًا كمسودة${left ? `، و${left} بلا موعد لم تُحفظ` : ''}`)
     },
 
-    /** النشر = حفظ كل المواعيد كمؤكَّدة، فيصل لكل مشرف وطلابه موعدهم من الخادم */
     async publish() {
       if (this.conflictCount) return
-      const { ok, total } = await this.save('confirmed')
+      const count = await this.save('confirmed')
+      if (!count) return
       this.snapshot()
-      this.$toast?.[ok === total ? 'success' : 'error'](`نُشر ${ok} من ${total} موعدًا — يظهر لكل مشرف جدول مناقشاته`)
+      this.$toast?.success(`نُشر ${count} موعدًا، ووصل الإشعار للطلاب والمشرفين والمناقشين`)
     },
 
     snapshot(onlyConfirmed = false) {
@@ -1360,15 +1258,6 @@ export default {
       }
     },
 
-    /**
-     * يستنتج تاريخ كل فئة (جنس×درجة) من المواعيد المحفوظة = التاريخ الأكثر تكرارًا لها،
-     * حتى لا يظهر الجدول المحفوظ كتعارضات "يوم غير مطابق"
-     */
-    /**
-     * يتبنّى تاريخ كل فئة يوم من المواعيد المحفوظة: التاريخ الأكثر تكرارًا بين صفوف الفئة.
-     * المفتاح هو نفسه مفتاح الفئة (التخصّص × الجنس) عبر dayKeyOf — وليس الدرجة — حتى تتطابق
-     * الأيام المحمّلة مع ما يتوقّعه كاشف التعارض، فلا تظهر «يجب أن يكون يوم …» على جدول محفوظ.
-     */
     adoptDays(rows) {
       const mode = (list) => Object.entries(list.reduce((m, d) => ({ ...m, [d]: (m[d] || 0) + 1 }), {})).sort((x, y) => y[1] - x[1])[0]?.[0]
       this.dayKeys.forEach((d) => {
@@ -1377,11 +1266,6 @@ export default {
       })
     },
 
-    /**
-     * يوسّع ساعات المكان وساعات القاعات المستخدمة لتشمل كل المواعيد المحفوظة — فجدولٌ وُلِّد بيوم
-     * مُمدَّد (تمريرة الضمان مدّدت ساعات المكان لاستيعاب الجميع) يبقى متّسقًا عند إعادة تحميله،
-     * ولا تظهر «خارج ساعات المكان/القاعة» على مواعيد كانت صحيحة وقت توليدها.
-     */
     adoptWindows(rows) {
       const regionBounds = {}
       const roomBounds = {}
@@ -1410,7 +1294,6 @@ export default {
       })
     },
 
-    /** يبني الجدول من مواعيد المناقشات المحفوظة في الخادم */
     fromDiscussions(list) {
       const byProject = Object.fromEntries(list.map((d) => [d.project_id, d]))
       const byName = (n) => this.idByName.get(n) ?? null
@@ -1440,3 +1323,19 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.dp-usage { display: grid; gap: 8px; margin-bottom: 16px; }
+.dp-usage-day { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dp-usage-day > b { min-width: 92px; font-size: 13px; color: var(--color-text-700); }
+.dp-usage-room { position: relative; overflow: hidden; padding: 6px 12px 9px; border-radius: 4px; font-size: 12.5px; color: var(--color-text-700); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); transition: box-shadow .2s ease; }
+.dp-usage-room:hover { box-shadow: inset 0 0 0 1px var(--ucas-blue); }
+.dp-usage-room i { position: absolute; inset-block-end: 0; inset-inline-start: 0; height: 3px; background: var(--ucas-blue); }
+.dp-depts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.dp-depts button { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding-inline: 14px; border-radius: 4px; font-size: 13.5px; font-weight: 700; color: var(--color-text-700); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); transition: background-color .2s ease, box-shadow .2s ease; }
+.dp-depts button.is-active { color: var(--ucas-blue); background: color-mix(in srgb, var(--ucas-blue) 7%, var(--color-surface)); box-shadow: inset -3px 0 0 var(--ucas-blue), inset 0 0 0 1px color-mix(in srgb, var(--ucas-blue) 35%, transparent); }
+.dp-depts button:disabled { cursor: not-allowed; color: var(--color-text-400); background: var(--color-bg); }
+.dp-depts span { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-text-600); }
+.dp-depts button:disabled span { color: inherit; }
+.dp-table tr.dp-why.is-notice td { color: var(--color-text-600); }
+</style>
