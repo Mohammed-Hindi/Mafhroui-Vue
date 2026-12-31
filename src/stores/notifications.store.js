@@ -21,7 +21,8 @@ const TYPE_TITLES = {
   ticket: 'رد على شكوى',
   evaluation_corrected: 'تعديل على تقييمك',
   archive_approval: 'موافقة على الأرشفة',
-  project_archived: 'أرشفة المشروع'
+  project_archived: 'أرشفة المشروع',
+  message_failed: 'رسالة لم تصل'
 }
 
 const TASKS = { student: { name: 'student-tasks' }, supervisor: { name: 'supervisor-tasks', query: { tab: 'mine' } }, committee: { name: 'committee-assignments', query: { tab: 'mine' } }, super_admin: { name: 'committee-assignments', query: { tab: 'tasks' } } }
