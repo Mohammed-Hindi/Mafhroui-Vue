@@ -19,16 +19,11 @@ export const useTeamsStore = defineStore('teams', () => {
   const departmentsLoading = ref(false)
   const departmentsError = ref(null)
 
-  /** اسم التخصص من الـ id — بديل لعرض الرقم مباشرة */
   const specializationName = (id) => {
     const spec = specializations.value.find((s) => s.id === id)
     return spec?.name || 'غير محدد'
   }
 
-  /**
-   * فلاتر الهيكل الأكاديمي مصدرها دليل الأقسام/التخصصات لا صفوف الصفحة:
-   * أي قسم أو تخصص يُضاف من «الهيكل الأكاديمي» يظهر فورًا في كل الفلاتر حتى لو لم تكن له فرق بعد.
-   */
   const sortedByName = (list) => [...list].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'))
 
   const departmentFilterOptions = computed(() =>
@@ -47,25 +42,20 @@ export const useTeamsStore = defineStore('teams', () => {
     sortedByName(specializations.value).map((s) => ({ id: s.id, value: s.id, name: s.name, label: s.name }))
   )
 
-  /** تتابع قسم→تخصص: تخصصات القسم المحدَّد فقط (deptName فارغ = كل التخصصات) */
   const deptNameById = (id) => departments.value.find((d) => d.id === id)?.name || ''
   const specsForDept = (deptName) =>
     sortedByName(specializations.value).filter(
       (s) => !deptName || (s.department?.name || deptNameById(s.department_id)) === deptName
     )
-  /** خيارات التخصص (بالاسم) لقسمٍ محدَّد — لفلاتر تعتمد الاسم */
   const specializationFilterOptionsForDept = (deptName) =>
     specsForDept(deptName).map((s) => ({ value: s.name, label: s.name }))
-  /** خيارات التخصص (بالـid) لقسمٍ محدَّد — لفلاتر/قوائم تعتمد الـid */
   const specializationIdOptionsForDept = (deptName) =>
     specsForDept(deptName).map((s) => ({ value: s.id, label: s.name }))
 
-  /** تحميل دليل الهيكل الأكاديمي كاملًا (أقسام + تخصصات) لصفحة تستخدم الفلاتر */
   const fetchOrgCatalog = async () => {
     await Promise.all([fetchDepartments(), fetchSpecializations()])
   }
 
-  /** تسطيح فريق واحد بشكل جاهز للعرض — مشتركة بين الفرق النشطة والمحذوفة */
   const mapTeamForDisplay = (team) => ({
     id: team.id,
     name: team.name,
@@ -88,10 +78,8 @@ export const useTeamsStore = defineStore('teams', () => {
     }))
   })
 
-  /** الفرق بشكل جاهز للعرض بالصفحة (تسطيح البيانات المتداخلة) */
   const teamsForDisplay = computed(() => teams.value.map(mapTeamForDisplay))
 
-  /** بعد حفظ نوع المشروع (PATCH /projects/{id}) — تحديث الفريق محليًا */
   const setProjectTypes = (teamId, types) => {
     const team = teams.value.find((t) => t.id === teamId)
     if (team?.project) team.project.types = types
@@ -100,10 +88,8 @@ export const useTeamsStore = defineStore('teams', () => {
   const trashedTeams = ref([])
   const trashedTeamsLoading = ref(false)
 
-  /** الفرق المحذوفة (soft-deleted) بشكل جاهز للعرض */
   const trashedTeamsForDisplay = computed(() => trashedTeams.value.map(mapTeamForDisplay))
 
-  // GET /teams
   const fetchTeams = async () => {
     teamsLoading.value = true
     teamsError.value = null
@@ -120,7 +106,6 @@ export const useTeamsStore = defineStore('teams', () => {
     }
   }
 
-  // GET /departments
   const fetchDepartments = async () => {
     departmentsLoading.value = true
     departmentsError.value = null
@@ -136,14 +121,12 @@ export const useTeamsStore = defineStore('teams', () => {
     }
   }
 
-  // GET /specializations
   const fetchSpecializations = async () => {
     specializationsLoading.value = true
     specializationsError.value = null
     try {
       const { data } = await api.get('/specializations')
       const all = data.data || data
-      // عضو لجنة الإشراف يرى تخصصاته فقط (قد يكون مرتبطًا بتخصصين — الخادم يقيّد البيانات بنفس التخصصات)
       const me = useAuthStore().user
       const mine = me?.role === ROLES.COMMITTEE
         ? (me.specialization_ids?.length ? me.specialization_ids : [me.specialization_id]).filter(Boolean)
@@ -158,59 +141,50 @@ export const useTeamsStore = defineStore('teams', () => {
     }
   }
 
-  // POST /departments
   const createDepartment = async (payload) => {
     const { data } = await api.post('/departments', payload)
     await fetchDepartments()
     return data
   }
 
-  // PUT /departments/{id}
   const updateDepartment = async (id, payload) => {
     const { data } = await api.put(`/departments/${id}`, payload)
     await fetchDepartments()
     return data
   }
 
-  // GET /{departments|specializations}/{id}/impact
   const fetchDeleteImpact = async (type, id) => {
     const { data } = await api.get(`/${type === 'department' ? 'departments' : 'specializations'}/${id}/impact`)
     return data
   }
 
-  // DELETE /departments/{id}
   const deleteDepartment = async (id) => {
     await api.delete(`/departments/${id}`)
     await Promise.all([fetchDepartments(), fetchSpecializations()])
   }
 
-  // POST /specializations
   const createSpecialization = async (payload) => {
     const { data } = await api.post('/specializations', payload)
     await fetchSpecializations()
     return data
   }
 
-  // PUT /specializations/{id}
   const updateSpecialization = async (id, payload) => {
     const { data } = await api.put(`/specializations/${id}`, payload)
     await fetchSpecializations()
     return data
   }
 
-  // DELETE /specializations/{id}
   const deleteSpecialization = async (id) => {
     await api.delete(`/specializations/${id}`)
     await fetchSpecializations()
   }
 
-  // GET /teams/{id}/progress → { total, done, percentage }
   const fetchTeamProgress = async (id) => {
     const { data } = await api.get(`/teams/${id}/progress`)
     return data
   }
 
-  // PUT /teams/{id}
   const updateTeam = async (id, payload) => {
     const { data } = await api.put(`/teams/${id}`, payload)
     const updated = data.data || data
@@ -219,13 +193,11 @@ export const useTeamsStore = defineStore('teams', () => {
     return updated
   }
 
-  // DELETE /teams/{id}
   const deleteTeam = async (id) => {
     await api.delete(`/teams/${id}`)
     teams.value = teams.value.filter((t) => t.id !== id)
   }
 
-  // GET /teams/trashed
   const fetchTrashedTeams = async () => {
     trashedTeamsLoading.value = true
     try {
@@ -237,7 +209,6 @@ export const useTeamsStore = defineStore('teams', () => {
     }
   }
 
-  // POST /teams/{id}/restore
   const restoreTeam = async (id) => {
     const { data } = await api.post(`/teams/${id}/restore`)
     const restored = data.data || data
@@ -246,7 +217,6 @@ export const useTeamsStore = defineStore('teams', () => {
     return restored
   }
 
-  // POST /teams — { name, supervisor_id, specialization_id, member_ids, leader_id }
   const createTeam = async (payload) => {
     const { data } = await api.post('/teams', payload)
     const created = data.data || data
@@ -259,7 +229,6 @@ export const useTeamsStore = defineStore('teams', () => {
     if (index !== -1) teams.value[index] = updated
   }
 
-  // POST /teams/{id}/members
   const addTeamMember = async (teamId, studentId) => {
     const { data } = await api.post(`/teams/${teamId}/members`, { student_id: studentId })
     const updated = data.data || data
@@ -267,7 +236,6 @@ export const useTeamsStore = defineStore('teams', () => {
     return updated
   }
 
-  // DELETE /teams/{id}/members/{memberId}
   const removeTeamMember = async (teamId, memberId) => {
     const { data } = await api.delete(`/teams/${teamId}/members/${memberId}`)
     const updated = data.data || data
@@ -275,7 +243,6 @@ export const useTeamsStore = defineStore('teams', () => {
     return updated
   }
 
-  // PATCH /teams/{id}/leader
   const updateTeamLeader = async (teamId, studentId) => {
     const { data } = await api.patch(`/teams/${teamId}/leader`, { student_id: studentId })
     const updated = data.data || data
@@ -287,7 +254,6 @@ export const useTeamsStore = defineStore('teams', () => {
   const tasksLoading = ref(false)
   const tasksError = ref(null)
 
-  // GET /teams/{id}/tasks
   const fetchTasks = async (teamId) => {
     tasksLoading.value = true
     tasksError.value = null
@@ -303,14 +269,12 @@ export const useTeamsStore = defineStore('teams', () => {
     }
   }
 
-  // POST /teams/{id}/tasks
   const createTask = async (teamId, payload) => {
     const { data } = await api.post(`/teams/${teamId}/tasks`, payload)
     tasks.value.push(data.data || data)
     return data
   }
 
-  // PATCH /tasks/{id}/status
   const changeTaskStatus = async (taskId, status) => {
     const { data } = await api.patch(`/tasks/${taskId}/status`, { status })
     const updated = data.data || data
@@ -319,13 +283,11 @@ export const useTeamsStore = defineStore('teams', () => {
     return updated
   }
 
-  // DELETE /tasks/{id} (أرشفة — soft delete)
   const deleteTask = async (taskId) => {
     await api.delete(`/tasks/${taskId}`)
     tasks.value = tasks.value.filter((t) => t.id !== taskId)
   }
 
-  // PUT /tasks/{id}
   const updateTask = async (taskId, payload) => {
     const { data } = await api.put(`/tasks/${taskId}`, payload)
     const updated = data.data || data
@@ -337,7 +299,6 @@ export const useTeamsStore = defineStore('teams', () => {
   const trashedTasks = ref([])
   const trashedTasksLoading = ref(false)
 
-  // GET /teams/{id}/tasks/trashed
   const fetchTrashedTasks = async (teamId) => {
     trashedTasksLoading.value = true
     try {
@@ -349,7 +310,6 @@ export const useTeamsStore = defineStore('teams', () => {
     }
   }
 
-  // POST /tasks/{id}/restore
   const restoreTask = async (taskId) => {
     const { data } = await api.post(`/tasks/${taskId}/restore`)
     const restored = data.data || data
@@ -358,7 +318,6 @@ export const useTeamsStore = defineStore('teams', () => {
     return restored
   }
 
-  // DELETE /tasks/{id}/force
   const forceDeleteTask = async (taskId) => {
     await api.delete(`/tasks/${taskId}/force`)
     trashedTasks.value = trashedTasks.value.filter((t) => t.id !== taskId)
@@ -367,7 +326,6 @@ export const useTeamsStore = defineStore('teams', () => {
   const taskNotes = ref({})
   const taskNotesLoading = ref({})
 
-  // GET /tasks/{id}/notes
   const fetchTaskNotes = async (taskId) => {
     taskNotesLoading.value = { ...taskNotesLoading.value, [taskId]: true }
     try {
@@ -379,7 +337,6 @@ export const useTeamsStore = defineStore('teams', () => {
     }
   }
 
-  // POST /tasks/{id}/notes
   const addTaskNote = async (taskId, note) => {
     await api.post(`/tasks/${taskId}/notes`, { note })
     return fetchTaskNotes(taskId)
@@ -388,7 +345,6 @@ export const useTeamsStore = defineStore('teams', () => {
   const meetings = ref([])
   const meetingsLoading = ref(false)
 
-  // GET /teams/{id}/meetings
   const fetchMeetings = async (teamId) => {
     meetingsLoading.value = true
     try {
@@ -400,20 +356,17 @@ export const useTeamsStore = defineStore('teams', () => {
     }
   }
 
-  // POST /teams/{id}/meetings
   const createMeeting = async (teamId, payload) => {
     const { data } = await api.post(`/teams/${teamId}/meetings`, payload)
     meetings.value.unshift(data.data || data)
     return data
   }
 
-  // DELETE /meetings/{id}
   const deleteMeeting = async (id) => {
     await api.delete(`/meetings/${id}`)
     meetings.value = meetings.value.filter((m) => m.id !== id)
   }
 
-  // POST /proposals (multipart)
   const submitProposal = async (payload) => {
     const form = new FormData()
     Object.entries(payload).forEach(([key, value]) => form.append(key, value))
@@ -421,7 +374,6 @@ export const useTeamsStore = defineStore('teams', () => {
     return data
   }
 
-  // PUT /proposals/{id} (multipart — resubmission after rejection)
   const updateProposal = async (id, payload) => {
     const form = new FormData()
     Object.entries(payload).forEach(([key, value]) => form.append(key, value))
@@ -430,15 +382,12 @@ export const useTeamsStore = defineStore('teams', () => {
     return data
   }
 
-  // يفتح ملف محمي بتوكن بتبويب جديد — بدل ما نجيب الملف كـblob عبر JS ونفتحه (كان بيفشل بصمت
-  // بمتصفحات/إضافات كتير)، منجيب من الباك-إند رابط موقّع مؤقت (صالح ٥ دقايق) ومنخلي المتصفح
-  // يتنقّل له بشكل طبيعي زي أي رابط — بدون أي blob أو DOM tricks
   const openProtectedFile = async (url) => {
     try {
       const { data } = await api.get(`${url}-link`)
       const win = window.open(data.url, '_blank')
       if (!win) {
-        useUiStore().pushToast({ type: 'error', message: 'المتصفح منع فتح تبويب جديد — تحقّقي من إعدادات حاجب النوافذ المنبثقة (popup blocker) وحاولي مرة أخرى' })
+        useUiStore().pushToast({ type: 'error', message: 'منع المتصفح فتح نافذة جديدة. اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة.' })
       }
     } catch (err) {
       const message = err.normalized?.message || 'تعذّر فتح الملف'
@@ -447,52 +396,27 @@ export const useTeamsStore = defineStore('teams', () => {
     }
   }
 
-  // POST /proposals/{id}/approve
   const approveProposal = async (id) => {
     const { data } = await api.post(`/proposals/${id}/approve`)
     return data
   }
 
-  // POST /proposals/{id}/reject
   const rejectProposal = async (id, reason) => {
     const { data } = await api.post(`/proposals/${id}/reject`, { rejection_reason: reason })
     return data
   }
 
-  // POST /projects/{id}/final-reports (multipart)
+  const submitReportSource = async (reportId, file) => {
+    const form = new FormData()
+    form.append('file', file)
+    const { data } = await api.post(`/final-reports/${reportId}/source`, form)
+    return data.data || data
+  }
+
   const submitFinalReport = async (projectId, payload) => {
     const form = new FormData()
     Object.entries(payload).forEach(([key, value]) => { if (value !== null && value !== undefined && value !== '') form.append(key, value) })
     const { data } = await api.post(`/projects/${projectId}/final-reports`, form, { headers: { 'Content-Type': 'multipart/form-data' } })
-    return data
-  }
-
-  const projectArchive = ref([])
-  const projectArchiveLoading = ref(false)
-
-  // GET /projects/archive — مكتملة عبر كل الفصول (لجنة: الكل، مشرف: مشاريعه فقط)
-  const fetchProjectArchive = async () => {
-    projectArchiveLoading.value = true
-    try {
-      const { data } = await api.get('/projects/archive')
-      projectArchive.value = data.data || data
-      return projectArchive.value
-    } finally {
-      projectArchiveLoading.value = false
-    }
-  }
-
-  // GET /projects/{id} — يشمل الفصول السابقة أيضًا
-  const fetchProject = async (id) => {
-    const { data } = await api.get(`/projects/${id}`)
-    return data
-  }
-
-  // PATCH /projects/{id}
-  const updateProject = async (id, payload) => {
-    const { data } = await api.patch(`/projects/${id}`, payload)
-    const index = projectArchive.value.findIndex((p) => p.id === id)
-    if (index !== -1) projectArchive.value[index] = { ...projectArchive.value[index], ...data }
     return data
   }
 
@@ -559,6 +483,7 @@ export const useTeamsStore = defineStore('teams', () => {
     submitProposal,
     updateProposal,
     submitFinalReport,
+    submitReportSource,
     openProtectedFile,
     approveProposal,
     rejectProposal,
@@ -566,11 +491,6 @@ export const useTeamsStore = defineStore('teams', () => {
     meetingsLoading,
     fetchMeetings,
     createMeeting,
-    deleteMeeting,
-    projectArchive,
-    projectArchiveLoading,
-    fetchProjectArchive,
-    fetchProject,
-    updateProject
+    deleteMeeting
   }
 })

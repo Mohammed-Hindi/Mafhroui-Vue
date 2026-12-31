@@ -4,23 +4,17 @@ const DashboardPageCommittee = () => import('@/views/committee/DashboardPage.vue
 const TeamsPageCommittee = () => import('@/views/committee/TeamsPage.vue')
 const MembersPageCommittee = () => import('@/views/committee/MembersPage.vue')
 const ProposalsPageCommittee = () => import('@/views/committee/ProposalsPage.vue')
-const ProjectArchivePageCommittee = () => import('@/views/committee/ProjectArchivePage.vue')
-const ProjectDetailPageCommittee = () => import('@/views/committee/ProjectDetailPage.vue')
 const ProgressPageCommittee = () => import('@/views/committee/ProgressPage.vue')
 const EvaluationsPageCommittee = () => import('@/views/super-admin/EvaluationsPage.vue')
 const AssistantPageCommittee = () => import('@/views/committee/AssistantPage.vue')
 
-// تحميل كسول + جلب مسبق وقت الفراغ (router/index.js) — حزمة أولى أصغر مع بقاء التنقّل فوريًا
 const DashboardPage = () => import('@/views/committee/DashboardPage.vue')
 const TeamsPage = () => import('@/views/committee/TeamsPage.vue')
 const MembersPage = () => import('@/views/committee/MembersPage.vue')
 const ProposalsPage = () => import('@/views/committee/ProposalsPage.vue')
-const ProjectArchivePage = () => import('@/views/committee/ProjectArchivePage.vue')
-const ProjectDetailPage = () => import('@/views/committee/ProjectDetailPage.vue')
 const ProgressPage = () => import('@/views/committee/ProgressPage.vue')
 const AssistantPage = () => import('@/views/committee/AssistantPage.vue')
 
-/** مسارات لوحة لجنة الإشراف — تعيد استخدام صفحات الفرق/المقترحات/المواعيد/الأرشيف/التقدّم من دور المشرف */
 export default [
   {
     path: '/committee',
@@ -66,14 +60,14 @@ export default [
       {
         path: 'project-archive',
         name: 'committee-project-archive',
-        component: ProjectArchivePageCommittee,
+        component: () => import('@/views/super-admin/ArchiveBoard.vue'),
         meta: { title: 'أرشيف المشاريع' }
       },
       {
-        path: 'project-archive/:id',
-        name: 'committee-project-detail',
-        component: ProjectDetailPageCommittee,
-        meta: { title: 'تفاصيل المشروع' }
+        path: 'archive-queue',
+        name: 'committee-archive-queue',
+        component: () => import('@/views/super-admin/ArchiveQueue.vue'),
+        meta: { title: 'بانتظار الأرشفة' }
       },
       {
         path: 'progress',
@@ -87,7 +81,6 @@ export default [
         redirect: { name: 'committee-assignments', query: { tab: 'mine' } }
       },
       {
-        // دُمجت «الإعلانات والملفات» ضمن صفحة التواصل الموحّدة — يُحوّل لوجه الوارد
         path: 'announcements',
         name: 'committee-announcements',
         redirect: { name: 'committee-assignments', query: { tab: 'inbox' } }

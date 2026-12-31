@@ -3,6 +3,7 @@ import api from '@/services/api'
 const PATHS = {
   task: (id) => `/task-files/${id}/download`,
   project: (id) => `/project-files/${id}/download`,
+  source: (id) => `/final-reports/${id}/source`,
   announcement: (id) => `/announcements/attachments/${id}/download`,
 }
 

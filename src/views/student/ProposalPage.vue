@@ -1,19 +1,13 @@
 <template>
-  <!-- مقترحات الطالب — صفحة واحدة متكيّسة بلا تبويبات ولا خطوات:
-       قبل اعتماد المقترح يظهر أعلاه هو (تقديم ← مراجعة ← إعادة تقديم)، وبعد الاعتماد يختفي ويحل محله التقرير النهائي.
-       المقترح: تقديم (نموذج مسطّح) ← مراجعة (اعتماد / طلب تعديل / رفض) ← إعادة تقديم
-       التقرير النهائي (بعد الاعتماد): رفع (فيديو + PDF) ← موافقة المشرف ← اعتماد لجنة الإشراف ← أرشفة -->
   <div class="dash hd-page">
     <div v-if="!teamsLoaded && !myTeam" class="dash-card"><SkeletonLoader :rows="4" /></div>
 
-    <!-- المقترح: أي حالة قبل الاعتماد (لم يُرسل / قيد المراجعة / مرفوض) -->
     <section v-else-if="!proposalApproved" class="dash-card sp-card">
       <div class="dash-card-head">
         <h3 class="portal-title">المقترح المشروع</h3>
         <span :class="['rv-pill', proposalState.pill]">{{ proposalState.label }}</span>
       </div>
 
-      <!-- رفض أو طلب تعديل: السبب، وعند نفاد المحاولات التنبيه -->
       <p v-if="proposal?.status === 'rejected'" :class="['palert', changesRequested ? 'is-info' : 'is-error']">
         <component :is="changesRequested ? 'PencilLine' : 'XCircle'" :size="18" />
         <span><b>{{ changesRequested ? 'المطلوب تعديله:' : 'سبب الرفض:' }}</b> {{ reasonText || '—' }}</span>
@@ -23,8 +17,6 @@
         <span>تم استنفاد محاولات إعادة التقديم المسموحة — تواصلوا مع لجنة الإشراف.</span>
       </p>
 
-      <!-- نموذج التقديم (أو إعادة التقديم بعد الرفض/طلب التعديل): مكدّس بلا خطوات
-           نوع المشروع يحدده الطالب مع كل تقديم (الخادم يشترطه أول مرة ويحدّثه عند إعادة التقديم) -->
       <form v-if="showForm" class="sp-form" @submit.prevent="submit">
         <p v-if="!canSubmit" class="palert is-info"><Lock :size="18" /><span>عرض تجريبي — لم يُسجَّل مشروع لفريقك بعد، ويُتاح الإرسال بعد تسجيله.</span></p>
 
@@ -58,7 +50,6 @@
           </div>
         </section>
 
-        <!-- فكرة المشروع: البيانات اليدوية الاختيارية — القسم مسكرّ افتراضيًا ويفتحه الطالب إن لم يرفق ملفًا (التسليم إما ملف أو بيانات) -->
         <section class="tk-sec">
           <button
             type="button" class="tk-sec-head sp-acc-head" :class="ideaOpen && 'is-open'"
@@ -105,7 +96,6 @@
         </footer>
       </form>
 
-      <!-- ما سُلِّم: البيانات والفكرة، والملف وإعادة المحاولة -->
       <template v-else>
         <section class="tk-sec">
           <header class="tk-sec-head"><h4>بيانات المشروع</h4><span class="pt-muted mono">{{ day(proposal.created_at) }}</span></header>
@@ -135,14 +125,12 @@
       </template>
     </section>
 
-    <!-- التقرير النهائي: بعد اعتماد المقترح فقط — يحل محل المقترح لا يجاوره -->
     <section v-else class="dash-card sp-card">
       <div class="dash-card-head">
         <h3 class="portal-title">التقرير النهائي للمشروع</h3>
         <span class="rv-pill is-approved">المقترح معتمد</span>
       </div>
 
-      <!-- المقترح المعتمد يبقى ظاهرًا بعد الاعتماد (لا يختفي): ملخّصه وزر فتح ملفه، ثم يليه مسار التقرير النهائي -->
       <section class="tk-sec sp-approved">
         <header class="tk-sec-head"><h4>المقترح المعتمد</h4><span class="pt-muted mono">{{ day(proposal.updated_at) }}</span></header>
         <div class="tk-sec-body">
@@ -154,20 +142,18 @@
         </div>
       </section>
 
-      <!-- رُفض التقرير: السبب + إعادة التسليم -->
       <p v-if="reportRejected && !reportEditing" class="palert is-error">
         <XCircle :size="18" />
-        <span><b>رُفض التقرير من {{ rejectedBy(finalReport) }}:</b> {{ finalReport.review_note || '—' }} — عدّل التقرير وأعد تسليمه.</span>
+        <span><b>تعديلات مطلوبة من {{ rejectedBy(finalReport) }}:</b> {{ finalReport.review_note || 'لم يُكتب سبب' }}. عدّل التقرير وأعد تسليمه.</span>
       </p>
 
-      <!-- التسليم: مكدّس بلا خطوات — الخادم لا يشترط اعتماد المقترح داخليًا لكن القسم لا يظهر إلا بعد الاعتماد -->
       <form v-if="showReportForm" class="sp-form" @submit.prevent="submitReport">
         <p v-if="!canSubmit" class="palert is-info"><Lock :size="18" /><span>عرض تجريبي — لم يُسجَّل مشروع لفريقك بعد، ويُتاح التسليم بعد تسجيله.</span></p>
 
         <section class="tk-sec">
           <header class="tk-sec-head"><h4>التقرير النهائي (PDF) <b class="as-req">*</b></h4></header>
           <div class="tk-sec-body">
-            <FileDropzone v-model="reportForm.files" :max-mb="100" />
+            <FileDropzone v-model="reportForm.files" :max-mb="90" accept=".pdf" />
           </div>
         </section>
 
@@ -180,7 +166,6 @@
             </label>
             <div class="pfield">
               <span>صورة غلاف الفيديو <small class="pt-muted">(اختيارية)</small></span>
-              <!-- الصورة غلاف الفيديو في معرض المشاريع، والضغط عليها يشغّل الفيديو -->
               <label :class="['sp-cover', coverPreview && 'has-image']">
                 <img v-if="coverPreview" :src="coverPreview" alt="معاينة صورة المشروع">
                 <span v-else><ImagePlus :size="30" /><b>اختر صورة تعبّر عن المشروع</b><small class="pt-muted">تظهر في معرض المشاريع غلافًا للفيديو — PNG أو JPG أو WEBP حتى 5MB، ويفضّل أن تكون عرضية (16:10)</small></span>
@@ -196,8 +181,7 @@
         <section class="tk-sec">
           <header class="tk-sec-head"><h4>الملفات المضغوطة</h4></header>
           <div class="tk-sec-body">
-            <!-- ponytail: الملفات المضغوطة placeholder — لا تُرسل حتى يوفّر الخادم حقلها -->
-            <FileDropzone v-model="reportForm.zip" :max-mb="100" />
+            <FileDropzone v-model="reportForm.zip" :max-mb="90" accept=".zip,.rar" />
             <small class="pt-muted">الكود المصدري والمخرجات (ZIP / RAR) — اختياري.</small>
           </div>
         </section>
@@ -211,7 +195,6 @@
         </footer>
       </form>
 
-      <!-- بعد التسليم: الملفات المسلّمة فقط -->
       <section v-else class="tk-sec">
         <header class="tk-sec-head"><h4>الملفات المسلّمة</h4><span class="pt-muted mono">{{ day(finalReport.created_at) }}</span></header>
         <div class="tk-sec-body">
@@ -231,6 +214,14 @@
               <span><b>فيديو العرض</b><small class="pt-muted mono sp-link">{{ finalReport.video_url }}</small></span>
               <a :href="finalReport.video_url" target="_blank" rel="noopener" class="pbtn is-outline is-sm">مشاهدة</a>
             </li>
+            <li>
+              <FileArchive :size="20" />
+              <span><b>ملفات الكود المصدري</b><small class="pt-muted">{{ finalReport.source_name || 'لم تُرفع، ZIP أو RAR حتى 90MB' }}</small></span>
+              <label v-if="!myTeam?.project?.archived_at" :class="['pbtn is-outline is-sm', uploading && 'is-busy']">
+                {{ uploading ? 'جارٍ الرفع…' : finalReport.source_name ? 'استبدال' : 'إرفاق' }}
+                <input type="file" accept=".zip,.rar" hidden :disabled="uploading" @change="attachSource">
+              </label>
+            </li>
           </ul>
           <button v-if="reportRejected && canSubmit" type="button" class="pbtn is-cyan sp-retry" @click="startReportEdit"><RotateCcw :size="16" /> إعادة تسليم التقرير</button>
         </div>
@@ -241,7 +232,7 @@
 
 <script>
 import { mapState, mapActions } from 'pinia'
-import { ChevronDown, ImagePlus, Lock, PencilLine, RotateCcw, FileText, PlayCircle, Send, XCircle } from 'lucide-vue-next'
+import { ChevronDown, FileArchive, ImagePlus, Lock, PencilLine, RotateCcw, FileText, PlayCircle, Send, XCircle } from 'lucide-vue-next'
 import { latestReport, rejectedBy } from '@/utils/finalReport'
 import FileDropzone from '@/components/shared/FileDropzone.vue'
 import { PROJECT_TYPES, PROPOSAL_CHANGES_PREFIX, isOtherType } from '@/utils/constants'
@@ -249,7 +240,6 @@ import { proposalPdfFile } from '@/utils/ucasReports'
 import { useTeamsStore } from '@/stores/teams.store'
 import { useAuthStore } from '@/stores/auth.store'
 
-/** محاولات التقديم المسموحة (تقديم أولي + محاولتا إعادة) — تطابق ProposalService::MAX_REJECTIONS في الخادم */
 const MAX_ATTEMPTS = 3
 
 const PROPOSAL_STATE = {
@@ -263,7 +253,7 @@ const PROPOSAL_STATE = {
 export default {
   name: 'StudentProposalPage',
 
-  components: { ChevronDown, ImagePlus, Lock, PencilLine, RotateCcw, FileText, PlayCircle, Send, XCircle, FileDropzone },
+  components: { ChevronDown, FileArchive, ImagePlus, Lock, PencilLine, RotateCcw, FileText, PlayCircle, Send, XCircle, FileDropzone },
 
   data() {
     return {
@@ -294,12 +284,10 @@ export default {
       return this.myTeam?.project?.proposal || null
     },
 
-    /** بعد الاعتماد يختفي قسم المقترح ويحل محله التقرير النهائي */
     proposalApproved() {
       return this.proposal?.status === 'approved'
     },
 
-    // الخادم يعرف pending/approved/rejected فقط — "طلب تعديل" رفضٌ سببه يبدأ بالبادئة (كما في ProposalsReview)
     changesRequested() {
       return this.proposal?.status === 'rejected' && (this.proposal.rejection_reason || '').startsWith(PROPOSAL_CHANGES_PREFIX)
     },
@@ -313,7 +301,6 @@ export default {
       return PROPOSAL_STATE[this.changesRequested ? 'changes' : this.proposal.status] || PROPOSAL_STATE.pending
     },
 
-    /** الخادم يمنع إعادة التقديم بعد MAX_ATTEMPTS مرات رفض (ProposalService::MAX_REJECTIONS) */
     attemptsLeft() {
       return Math.max(0, MAX_ATTEMPTS - (this.proposal?.rejection_count || 0))
     },
@@ -328,7 +315,6 @@ export default {
       ].filter((s) => s.value)
     },
 
-    // أي طالب في الفريق يرفع المقترح والتقرير النهائي (الخادم يسمح لكل أعضاء الفريق)
     canSubmit() {
       return !!this.myTeam?.project
     },
@@ -338,7 +324,6 @@ export default {
     },
 
     showForm() {
-      // بلا مشروع مسجّل: النموذج يظهر كعرض تجريبي (placeholder) والإرسال معطّل
       return !this.proposal || (this.canResubmit && this.editing)
     },
 
@@ -378,7 +363,6 @@ export default {
       return this.reportStatus === 'rejected'
     },
 
-    /** أول تسليم، أو إعادة التسليم بعد الرفض */
     showReportForm() {
       return !this.finalReport || (this.canSubmit && this.reportRejected && this.reportEditing)
     },
@@ -392,7 +376,6 @@ export default {
   },
 
   watch: {
-    // معاينة صورة المشروع المختارة (تُحرّر الذاكرة عند الاستبدال)
     'reportForm.cover'(file) {
       if (this.coverPreview) URL.revokeObjectURL(this.coverPreview)
       this.coverPreview = file ? URL.createObjectURL(file) : ''
@@ -401,7 +384,6 @@ export default {
 
   async created() {
     await this.fetchTeams()
-    // أول تقديم: نوع المشروع المسجّل مسبقًا (إن وُجد) محدد مبدئيًا ويمكن تغييره
     if (!this.proposal) this.form.types = this.projectTypes.slice(0, 3)
   },
 
@@ -410,7 +392,6 @@ export default {
   },
 
   methods: {
-    /** صورة المشروع: صورة فقط وحتى 5MB */
     pickCover(e) {
       const file = e.target.files?.[0]
       e.target.value = ''
@@ -419,7 +400,7 @@ export default {
       if (!this.coverError) this.reportForm.cover = file
     },
 
-    ...mapActions(useTeamsStore, ['fetchTeams', 'openProtectedFile', 'submitProposal', 'updateProposal', 'submitFinalReport']),
+    ...mapActions(useTeamsStore, ['fetchTeams', 'openProtectedFile', 'submitProposal', 'updateProposal', 'submitFinalReport', 'submitReportSource']),
     rejectedBy,
 
     day(v) {
@@ -435,12 +416,13 @@ export default {
       this.openProtectedFile(`/final-reports/${this.finalReport.id}/download`, 'التقرير-النهائي.pdf').catch(() => {})
     },
 
-    // POST /projects/{id}/final-reports — تقرير جديد يبدأ مسار الاعتماد من المشرف
     async submitReport() {
       this.uploading = true
       try {
-        await this.submitFinalReport(this.myTeam.project.id, { file: this.reportForm.files[0], video_url: this.reportForm.video_url, cover: this.reportForm.cover })
-        this.$toast?.success('تم رفع التقرير — بانتظار موافقة المشرف')
+        const [source] = this.reportForm.zip
+        const report = await this.submitFinalReport(this.myTeam.project.id, { file: this.reportForm.files[0], video_url: this.reportForm.video_url, cover: this.reportForm.cover })
+        this.$toast?.success('تم رفع التقرير، وهو بانتظار موافقة المشرف')
+        if (source) await this.sendSource(report.id, source)
         this.reportForm = { files: [], video_url: '', cover: null, zip: [] }
         this.reportEditing = false
         await this.fetchTeams()
@@ -451,14 +433,35 @@ export default {
       }
     },
 
+    async sendSource(id, file) {
+      try {
+        await this.submitReportSource(id, file)
+        this.$toast?.success('رُفعت ملفات الكود المصدري')
+      } catch (err) {
+        this.$toast?.error(`لم تُرفع ملفات الكود المصدري: ${err.normalized?.message}`)
+      }
+    },
+
+    async attachSource(e) {
+      const file = e.target.files?.[0]
+      e.target.value = ''
+      if (!file) return
+      if (file.size > 90 * 1024 * 1024) {
+        this.$toast?.error('حجم الملف أكبر من 90MB')
+        return
+      }
+      this.uploading = true
+      await this.sendSource(this.finalReport.id, file)
+      await this.fetchTeams()
+      this.uploading = false
+    },
+
     startReportEdit() {
       this.reportEditing = true
     },
 
-    /** Shift+Enter داخل الحقل النصي يبدأ بندًا جديدًا (• ) عند موضع المؤشر */
     bullet(e, key) {
       const el = e.target
-      // أول بند: يُضاف • للسطر الأول أيضًا
       const head = this.form[key].trim() && !this.form[key].startsWith('• ') ? '• ' : ''
       const v = head + this.form[key]
       const at = el.selectionStart + head.length
@@ -467,7 +470,6 @@ export default {
       this.$nextTick(() => el.setSelectionRange(at + ins.length, at + ins.length))
     },
 
-    // "أخرى": يفتح حقلًا نصيًا، وقيمته تُحفظ نوعًا ضمن form.types
     toggleOther() {
       if (this.otherOn) {
         this.otherOpen = false
@@ -485,11 +487,9 @@ export default {
       const p = this.proposal
       this.form = { name: p.name || '', description: p.description || '', problems: p.problems || '', solutions: p.solutions || '', features_value: p.features_value || '', types: this.projectTypes.slice(0, 3), files: [] }
       this.editing = true
-      // إعادة الإرسال: القسم المطويّ يفتح نفسه إن كان في بيانات مكتوبة مسبقًا
       this.ideaOpen = this.proposalTexts.length > 0
     },
 
-    /** POST /proposals (أول تقديم) أو PUT /proposals/{id} (إعادة تقديم بعد الرفض أو طلب التعديل) */
     async submit() {
       const { files, ...fields } = this.form
       const types = fields.types.map((t) => t.trim()).filter(Boolean)
@@ -499,7 +499,6 @@ export default {
       types.forEach((t, i) => { payload[`types[${i}]`] = t })
       this.sending = true
       try {
-        // أول تقديم بلا ملف مرفوع: يُنشأ ملف PDF من بيانات النموذج (الخادم يشترط ملفًا)
         if (!payload.pdf && !this.proposal) payload.pdf = await proposalPdfFile({ ...this.form, ...payload, types }, this.myTeam?.name || '')
         if (this.proposal) await this.updateProposal(this.proposal.id, payload)
         else await this.submitProposal({ ...payload, project_id: this.myTeam.project.id })

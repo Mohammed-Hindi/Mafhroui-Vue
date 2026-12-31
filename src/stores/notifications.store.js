@@ -2,7 +2,6 @@ import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
 import api from '@/services/api'
 
-/** عنوان عربي مختصر لكل نوع إشعار حقيقي من الباك إند — الرسالة نفسها تحمل التفاصيل الكاملة */
 const TYPE_TITLES = {
   task_created: 'مهمة جديدة',
   project_file_uploaded: 'ملف مشروع جديد',
@@ -20,7 +19,9 @@ const TYPE_TITLES = {
   final_report_reviewed: 'مراجعة التقرير النهائي',
   proposal_submitted: 'مقترح جديد',
   ticket: 'رد على شكوى',
-  evaluation_corrected: 'تعديل على تقييمك'
+  evaluation_corrected: 'تعديل على تقييمك',
+  archive_approval: 'موافقة على الأرشفة',
+  project_archived: 'أرشفة المشروع'
 }
 
 const TASKS = { student: { name: 'student-tasks' }, supervisor: { name: 'supervisor-tasks', query: { tab: 'mine' } }, committee: { name: 'committee-assignments', query: { tab: 'mine' } }, super_admin: { name: 'committee-assignments', query: { tab: 'tasks' } } }
@@ -29,7 +30,8 @@ const PROPOSALS = { student: { name: 'student-proposal' }, supervisor: { name: '
 const MEETINGS = { student: { name: 'student-meetings' }, supervisor: { name: 'supervisor-meetings' } }
 const DISCUSSIONS = { supervisor: { name: 'supervisor-appointments' }, committee: { name: 'committee-appointments' }, super_admin: { name: 'committee-appointments' } }
 const TICKETS = { student: { name: 'student-tickets' }, committee: { name: 'committee-tickets' }, super_admin: { name: 'committee-tickets' } }
-const REPORTS = { student: { name: 'student-proposal' }, supervisor: { name: 'supervisor-project-archive' }, committee: { name: 'committee-project-archive' }, super_admin: { name: 'committee-project-archive' } }
+const REPORTS = { student: { name: 'student-proposal' }, supervisor: { name: 'supervisor-archive-queue' }, committee: { name: 'committee-archive-queue' }, super_admin: { name: 'committee-archive-queue' } }
+const ARCHIVE = { student: { name: 'student-proposal' }, supervisor: { name: 'supervisor-project-archive' }, committee: { name: 'committee-project-archive' }, super_admin: { name: 'committee-project-archive' } }
 
 const EVALUATIONS = { supervisor: { name: 'supervisor-evaluations' }, committee: { name: 'committee-evaluations' }, super_admin: { name: 'committee-evaluations' } }
 
@@ -39,7 +41,7 @@ const TARGETS = {
   announcement: INBOX, admin_announcement: INBOX, admin_file: INBOX, admin_rating: INBOX,
   proposal_approved: PROPOSALS, proposal_rejected: PROPOSALS, proposal_submitted: PROPOSALS, proposal_review: PROPOSALS,
   meeting: MEETINGS, meeting_reminder: MEETINGS, discussion_scheduled: DISCUSSIONS, ticket: TICKETS,
-  final_report_uploaded: REPORTS, final_report_reviewed: REPORTS, report_review: REPORTS
+  final_report_uploaded: REPORTS, final_report_reviewed: REPORTS, report_review: REPORTS, archive_approval: REPORTS, project_archived: ARCHIVE
 }
 
 export const notificationTarget = (type, role) => TARGETS[type]?.[role] || null
@@ -55,7 +57,6 @@ export const useNotificationsStore = defineStore('notifications', () => {
 
   const mapItem = (n) => ({ ...n, title: TYPE_TITLES[n.type] || 'إشعار' })
 
-  // GET /notifications
   const fetchNotifications = async () => {
     isLoading.value = true
     error.value = null
@@ -71,7 +72,6 @@ export const useNotificationsStore = defineStore('notifications', () => {
     }
   }
 
-  // POST /notifications/{id}/read
   const markAsRead = async (id) => {
     const item = items.value.find((n) => n.id === id)
     if (!item || item.is_read) return
@@ -84,7 +84,6 @@ export const useNotificationsStore = defineStore('notifications', () => {
     }
   }
 
-  // POST /notifications/read-all
   const markAllAsRead = async () => {
     const previouslyUnread = items.value.filter((n) => !n.is_read)
     items.value.forEach((n) => { n.is_read = true })
