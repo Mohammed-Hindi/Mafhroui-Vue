@@ -30,8 +30,7 @@ export default [
       {
         path: 'roster-sync',
         name: 'super-admin-roster-sync',
-        component: () => import('@/views/super-admin/RosterSyncPage.vue'),
-        meta: { title: 'مزامنة كشف الطلبة', hideIdentity: true }
+        redirect: { name: 'committee-sync' }
       },
       {
         // سجلّ حركات المنصّة — للإدارة العامة فقط (ملاحظة #29)

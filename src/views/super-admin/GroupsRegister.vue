@@ -11,8 +11,8 @@
       <div class="gr-card-actions">
         <slot name="actions" />
         <span class="gr-actions-sep" aria-hidden="true" />
-        <BaseButton v-if="!isSupervisor" variant="outline" :icon="FileSpreadsheet" :disabled="!rows.length || !!exporting" @click="exportExcel">
-          {{ exporting === 'excel' ? 'جارٍ التجهيز…' : 'تصدير Excel' }}
+        <BaseButton v-if="!isSupervisor" variant="outline" :icon="FileSpreadsheet"  @click="exportOpen = true">
+          تصدير Excel
         </BaseButton>
         <BaseButton variant="outline" :icon="Printer" :disabled="!rows.length || !!exporting" @click="exportSupReport">
           {{ exporting === 'sups' ? 'جارٍ التجهيز…' : isSupervisor ? 'طباعة تقرير المجموعات' : 'طباعة تقرير المشرفين' }}
@@ -212,6 +212,8 @@
     </div>
 
 
+    <SyncExportModal v-model="exportOpen" :preselected="exportSpecializations" />
+
     <ProfileModal v-model="profile.open" :kind="profile.kind" :person-id="profile.id" :name="profile.name" />
 
     <!-- تفاصيل مهمة/إعلان -->
@@ -240,7 +242,7 @@ import { Search, ChevronLeft, FileSpreadsheet, Printer, Archive, ListTodo, Megap
 import ProfileModal from '@/components/shared/ProfileModal.vue'
 import { DEGREES, GENDERS, REGIONS, PROJECT_STATUS as STATUS, level } from '@/utils/progressData'
 import { exportSupervisorsPdf } from '@/utils/ucasReports'
-import { exportStyledExcel } from '@/utils/exportReport'
+import SyncExportModal from '@/components/sync/SyncExportModal.vue'
 import api from '@/services/api'
 import { mapState } from 'pinia'
 import { useAuthStore } from '@/stores/auth.store'
@@ -271,7 +273,7 @@ export default {
 
   emits: ['open-trashed'],
 
-  components: { SlideTable, ProjectTypes, BaseSelect, BaseButton, BaseModal, Search, ChevronLeft, FileSpreadsheet, Printer, Archive, ProfileModal, X },
+  components: { SyncExportModal, SlideTable, ProjectTypes, BaseSelect, BaseButton, BaseModal, Search, ChevronLeft, FileSpreadsheet, Printer, Archive, ProfileModal, X },
 
   data() {
     return {
@@ -292,6 +294,7 @@ export default {
       f: { ...EMPTY_FILTERS },
       openIds: [],
       exporting: '',
+      exportOpen: false,
       profile: { open: false, kind: 'student', id: null, name: '' },
       tlItem: { open: false, item: null }
     }
@@ -388,6 +391,14 @@ export default {
         DEGREES[f.degree], { male: 'طلاب', female: 'طالبات' }[f.gender], REGIONS[f.region], f.spec,
         this.supList.find((s) => s.id === f.sup)?.name, STATUS[f.status], this.q && `بحث: ${this.q}`
       ].filter(Boolean).join(' · ')
+    },
+
+    exportSpecializations() {
+      const { spec, dept, degree } = this.f
+      if (!spec && !dept && !degree) return []
+      return useTeamsStore().specializations
+        .filter((s) => (!spec || s.name === spec) && (!dept || this.deptSpecNameSet.has(s.name)) && (!degree || s.degree === degree))
+        .map((s) => s.id)
     },
 
     hasFilters() {
@@ -492,37 +503,6 @@ export default {
 
     openTlItem(item) {
       this.tlItem = { open: true, item }
-    },
-
-    async exportExcel() {
-      this.exporting = 'excel'
-      try {
-        await exportStyledExcel({
-          fileName: 'مجموعات-مشاريع-التخرج.xlsx',
-          sheetTitle: 'المجموعات',
-          columns: [
-            { key: 'section', label: 'الشعبة', width: 12 },
-            { key: 'spec', label: 'التخصص' },
-            { key: 'degree', label: 'الدرجة', width: 14 },
-            { key: 'project', label: 'المشروع', width: 30 },
-            { key: 'status', label: 'حالة المشروع', width: 16 },
-            { key: 'sup', label: 'المشرف' },
-            { key: 'name', label: 'الطالب', width: 26 },
-            { key: 'uni', label: 'الرقم الجامعي', width: 16 },
-            { key: 'gender', label: 'الجنس', width: 10 },
-            { key: 'region', label: 'مكان التواجد', width: 14 },
-            { key: 'progress', label: 'التقدّم', width: 10 }
-          ],
-          rowGroups: this.rows.map((g) => g.shown.map((m) => ({
-            section: g.section, spec: g.spec, degree: DEGREES[g.degree], project: g.project,
-            status: STATUS[g.projectStatus] || 'غير محدّد', sup: g.supName,
-            name: m.name, uni: m.uni, gender: GENDERS[m.gender], region: REGIONS[m.region], progress: `${m.percentage}%`
-          }))),
-          mergeKeys: ['section', 'spec', 'degree', 'project', 'status', 'sup']
-        })
-      } finally {
-        this.exporting = ''
-      }
     },
 
     /** تقرير كل مشرف ومجموعاته (نوع المشروع، الدرجة، طلاب/طالبات، مكان التواجد) — بنفس الفلترة الحالية */

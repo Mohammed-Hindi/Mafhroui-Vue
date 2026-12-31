@@ -5,7 +5,7 @@
       <div class="flex flex-wrap gap-3">
         <BaseButton :icon="UserPlus" @click="openAddStudent">إضافة طالب</BaseButton>
         <BaseButton variant="outline" :icon="UserPlus" @click="openAddSupervisor">إضافة مشرف</BaseButton>
-        <BaseButton variant="outline" :icon="Upload" class="mf-import" @click="openImport">استيراد من Excel</BaseButton>
+        <BaseButton variant="outline" :icon="Upload" class="mf-import" @click="$router.push({ name: 'committee-sync' })">استيراد من Excel</BaseButton>
       </div>
       <div class="flex flex-wrap gap-2">
         <BaseButton variant="outline" :icon="Archive" @click="openTrashed">المجموعات المحذوفة</BaseButton>
@@ -38,7 +38,7 @@
       <template v-if="userRole === 'super_admin'" #actions>
         <BaseButton :icon="UserPlus" @click="openAddStudent">إضافة طالب</BaseButton>
         <BaseButton variant="outline" :icon="UserPlus" @click="openAddSupervisor">إضافة مشرف</BaseButton>
-        <BaseButton variant="outline" :icon="Upload" class="mf-import" @click="openImport">استيراد من Excel</BaseButton>
+        <BaseButton variant="outline" :icon="Upload" class="mf-import" @click="$router.push({ name: 'committee-sync' })">استيراد من Excel</BaseButton>
       </template>
     </GroupsRegister>
 
@@ -178,28 +178,6 @@
       </template>
     </BaseModal>
 
-    <!-- استيراد من Excel -->
-    <BaseModal v-model="importModal" title="استيراد طلاب من Excel" description="الأعمدة المطلوبة بالترتيب: الاسم، البريد، الرقم الجامعي، الواتساب" size="lg">
-      <ImportRevertBar :batch="lastImport" :labels="{ students: 'طالب', teams: 'فريق' }" :reverting="reverting" @revert="doRevertImport" />
-      <div v-if="!importPreview">
-        <FileDropzone label="ملف الطلاب" accept=".xlsx" hint="Excel (.xlsx) — الأعمدة بالترتيب: الاسم، البريد، الرقم الجامعي، الواتساب" @update:model-value="onFileSelected($event[0])" />
-      </div>
-      <div v-else class="flex flex-col gap-4">
-        <BaseSelect v-model="importSpecId" label="التخصص لكل الطلاب المستوردين" placeholder="اختاري التخصص" :options="specializationSelectOptions" />
-        <div v-if="importPreview.valid.length" class="text-body-sm text-success font-bold">{{ importPreview.valid.length }} سجل صالح جاهز للإضافة</div>
-        <div v-if="importPreview.invalid.length" class="flex flex-col gap-1.5 max-h-40 overflow-y-auto">
-          <p class="text-body-sm text-error font-bold">{{ importPreview.invalid.length }} سجل به أخطاء (لن تُستورد):</p>
-          <div v-for="row in importPreview.invalid" :key="row.row" class="text-caption text-error bg-error-bg px-3 py-2 rounded-sm">
-            صف {{ row.row }}: {{ row.errors.join('، ') }}
-          </div>
-        </div>
-      </div>
-      <template #footer>
-        <BaseButton variant="ghost" @click="importModal = false">إلغاء</BaseButton>
-        <BaseButton v-if="importPreview" :icon="Check" :loading="submitting" :disabled="!importPreview.valid.length || !importSpecId" @click="submitImport">تأكيد الاستيراد ({{ importPreview?.valid.length || 0 }})</BaseButton>
-      </template>
-    </BaseModal>
-
     <!-- إضافة طالب لفريق -->
     <BaseModal v-model="addMemberModal" title="إضافة طالب للفريق" :description="addMemberTarget ? `إضافة عضو إلى ${addMemberTarget.name}` : ''">
       <BaseSelect v-model="addMemberStudentId" label="الطالب" placeholder="اختاري طالبًا غير منضم" :options="unassignedOptions" />
@@ -293,8 +271,6 @@ import { useUsersStore } from '@/stores/users.store'
 import { exportStyledExcel, exportGroupsPdf } from '@/utils/exportReport'
 import { APP_NAME, PORTAL_ROLES } from '@/utils/constants'
 import { sendEmail, sendWhatsapp } from '@/services/api'
-import FileDropzone from '@/components/shared/FileDropzone.vue'
-import ImportRevertBar from '@/components/shared/ImportRevertBar.vue'
 import EmailComposeModal from '@/components/shared/EmailComposeModal.vue'
 import TeamMembersPanel from '@/components/shared/TeamMembersPanel.vue'
 import ProjectTypes from '@/components/shared/ProjectTypes.vue'
@@ -314,7 +290,7 @@ const emptySupervisorForm = () => ({ name: '', employee_number: '', email: '', w
 export default {
   name: 'CommitteeTeamsPage',
 
-  components: { Search, ChevronLeft, MessageCircle, Mail, Pencil, Trash2, BaseButton, BaseSelect, BaseInput, BaseBadge, BaseModal, EmptyState, SkeletonLoader, Pagination, FileDropzone, EmailComposeModal, TeamMembersPanel, GroupsRegister, ProjectTypes, ImportRevertBar },
+  components: { Search, ChevronLeft, MessageCircle, Mail, Pencil, Trash2, BaseButton, BaseSelect, BaseInput, BaseBadge, BaseModal, EmptyState, SkeletonLoader, Pagination, EmailComposeModal, TeamMembersPanel, GroupsRegister, ProjectTypes },
 
   data() {
     return {
@@ -349,13 +325,6 @@ export default {
       inviteLink: '',
       inviteTarget: null,
 
-      importModal: false,
-      importPreview: null,
-      importSpecId: '',
-      importRows: [],
-      importFileName: '',
-      lastImport: null,
-      reverting: false,
 
       addMemberModal: false,
       addMemberTarget: null,
@@ -492,7 +461,7 @@ export default {
   },
 
   methods: {
-    ...mapActions(useTeamsStore, ['fetchTeams', 'fetchSpecializations', 'specializationName', 'createTeam', 'updateTeam', 'deleteTeam', 'addTeamMember', 'removeTeamMember', 'updateTeamLeader', 'previewTeamImport', 'confirmTeamImport', 'latestTeamImport', 'revertTeamImport', 'fetchTrashedTeams', 'restoreTeam']),
+    ...mapActions(useTeamsStore, ['fetchTeams', 'fetchSpecializations', 'specializationName', 'createTeam', 'updateTeam', 'deleteTeam', 'addTeamMember', 'removeTeamMember', 'updateTeamLeader', 'fetchTrashedTeams', 'restoreTeam']),
     ...mapActions(useUsersStore, ['fetchUsers', 'createUser', 'updateUser', 'setUserPassword']),
 
     /** فتح مجموعة بعينها قادمة من البحث الشامل (?focus=id): الانتقال لصفحتها، فردها، التمرير إليها وإبرازها */
@@ -672,202 +641,6 @@ export default {
       }
     },
 
-    async openImport() {
-      this.importPreview = null
-      this.importSpecId = ''
-      this.importRows = []
-      this.importFileName = ''
-      this.importModal = true
-      try {
-        this.lastImport = await this.latestTeamImport()
-      } catch {
-        this.lastImport = null
-      }
-    },
-    async onFileSelected(file) {
-      if (!file) return
-      this.importFileName = file.name
-      this.submitting = true
-      try {
-        const result = await this.previewTeamImport(file)
-        this.importPreview = result
-        this.importRows = result.valid
-      } catch (err) {
-        this.$toast?.error(err.normalized?.message || 'تعذّر قراءة الملف')
-      } finally {
-        this.submitting = false
-      }
-    },
-    async submitImport() {
-      if (!this.importRows.length || !this.importSpecId) return
-      this.submitting = true
-      try {
-        await this.confirmTeamImport(this.importRows, this.importSpecId, this.importFileName || null)
-        this.importModal = false
-        this.$toast?.success(`تم إنشاء ${this.importRows.length} حساب طالب`)
-        await this.fetchTeams()
-      } catch (err) {
-        this.$toast?.error(err.normalized?.message || 'تعذّر تأكيد الاستيراد')
-      } finally {
-        this.submitting = false
-      }
-    },
-    async doRevertImport() {
-      this.reverting = true
-      try {
-        this.lastImport = await this.revertTeamImport()
-        this.$toast?.success('تم التراجع عن آخر استيراد فرق.')
-        await this.fetchTeams()
-      } catch (err) {
-        this.$toast?.error(err.normalized?.message || 'تعذّر التراجع عن الاستيراد')
-      } finally {
-        this.reverting = false
-      }
-    },
-
-    async openAddMember(group) {
-      this.addMemberTarget = group
-      this.addMemberStudentId = ''
-      this.addMemberModal = true
-      try {
-        const students = await this.fetchUsers('student', { unassigned: 1 })
-        this.unassignedOptions = students.map((s) => ({ value: s.id, label: s.name }))
-      } catch {
-        this.$toast?.error('تعذّر تحميل الطلاب المتاحين')
-      }
-    },
-    async submitAddMember() {
-      if (!this.addMemberStudentId) return
-      this.submitting = true
-      try {
-        await this.addTeamMember(this.addMemberTarget.id, this.addMemberStudentId)
-        this.addMemberModal = false
-        this.$toast?.success('تم إضافة الطالب للفريق')
-      } catch (err) {
-        this.$toast?.error(err.normalized?.message || 'تعذّر إضافة الطالب')
-      } finally {
-        this.submitting = false
-      }
-    },
-
-    openEditMember(group, member) {
-      this.editMemberTargetId = member.studentId
-      this.editMemberForm = { name: member.name, university_number: member.uid || '', whatsapp: member.whats || '' }
-      this.editMemberModal = true
-    },
-    async saveEditMember() {
-      if (!this.editMemberForm.name) {
-        this.$toast?.error('يرجى إدخال الاسم')
-        return
-      }
-      this.submitting = true
-      try {
-        await this.updateUser(this.editMemberTargetId, this.editMemberForm)
-        this.editMemberModal = false
-        this.$toast?.success('تم حفظ التعديلات')
-        await this.fetchTeams()
-      } catch (err) {
-        this.$toast?.error(err.normalized?.message || 'تعذّر حفظ التعديلات')
-      } finally {
-        this.submitting = false
-      }
-    },
-
-    requestRemoveMember(group, member) {
-      this.removeMemberTarget = { group, member }
-      this.removeMemberModal = true
-    },
-    async confirmRemoveMember() {
-      this.submitting = true
-      try {
-        const { group, member } = this.removeMemberTarget
-        // الخادم يشترط عضوًا مسؤولًا (leader_id) لكل فريق — عند إزالته تنتقل المسؤولية تلقائيًا لعضو آخر بلا أي واجهة
-        if (member.leader) {
-          const next = group.members.find((m) => m.memberId !== member.memberId)
-          if (next) await this.updateTeamLeader(group.id, next.studentId)
-        }
-        await this.removeTeamMember(group.id, member.memberId)
-        this.removeMemberModal = false
-        this.$toast?.success('تمت إزالة العضو من الفريق')
-      } catch (err) {
-        this.$toast?.error(err.normalized?.message || 'تعذّر إزالة العضو')
-      } finally {
-        this.submitting = false
-      }
-    },
-
-    openEditGroup(group) {
-      this.editGroupTargetId = group.id
-      this.editGroupForm = { name: group.name, section: group.section, supervisor_id: group.supId, specialization_id: group.specId }
-      this.editGroupModal = true
-    },
-    async saveEditGroup() {
-      this.submitting = true
-      try {
-        await this.updateTeam(this.editGroupTargetId, this.editGroupForm)
-        this.editGroupModal = false
-        this.$toast?.success('تم حفظ التعديلات')
-      } catch (err) {
-        this.$toast?.error(err.normalized?.message || 'تعذّر حفظ التعديلات')
-      } finally {
-        this.submitting = false
-      }
-    },
-
-    openDeleteGroup(group) {
-      this.deleteTarget = group
-      this.deleteModal = true
-    },
-    async confirmDelete() {
-      this.submitting = true
-      try {
-        await this.deleteTeam(this.deleteTarget.id)
-        this.deleteModal = false
-        this.$toast?.success('تم حذف الفريق')
-      } catch (err) {
-        this.$toast?.error(err.normalized?.message || 'تعذّر حذف الفريق')
-      } finally {
-        this.submitting = false
-      }
-    },
-
-    async openTrashed() {
-      this.trashedModal = true
-      try {
-        await this.fetchTrashedTeams()
-      } catch (err) {
-        this.$toast?.error(err.normalized?.message || 'تعذّر تحميل المجموعات المحذوفة')
-      }
-    },
-    async confirmRestore(group) {
-      this.restoringId = group.id
-      try {
-        await this.restoreTeam(group.id)
-        this.$toast?.success(`تم استرجاع فريق ${group.name}`)
-      } catch (err) {
-        this.$toast?.error(err.normalized?.message || 'تعذّر استرجاع الفريق')
-      } finally {
-        this.restoringId = null
-      }
-    },
-
-    sendWhats(whats) {
-      if (!whats) return
-      const num = digitsOnly(whats)
-      const full = num.startsWith('970') || num.startsWith('972') ? num : `970${num}`
-      window.open(`https://wa.me/${full}`, '_blank')
-    },
-    sendMail(mail) {
-      if (!mail) return
-      this.emailComposeTarget = mail
-      this.emailComposeOpen = true
-    },
-    sendWhatsAll() {
-      const contacts = this.groups.flatMap((g) => g.members).filter((m) => m.whats)
-      if (!contacts.length) return
-      if (!window.confirm(`سيتم فتح ${contacts.length} محادثة واتساب في تبويبات منفصلة. متابعة؟`)) return
-      contacts.forEach((c, i) => setTimeout(() => this.sendWhats(c.whats), i * 300))
-    },
     sendMailAll() {
       const emails = this.groups.flatMap((g) => g.members.map((m) => m.mail))
       const url = `https://mail.google.com/mail/?view=cm&fs=1&bcc=${encodeURIComponent(emails.join(','))}&su=${encodeURIComponent('تعميم لطلاب مشاريع التخرج')}`

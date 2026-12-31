@@ -283,32 +283,6 @@ export const useTeamsStore = defineStore('teams', () => {
     return updated
   }
 
-  // POST /teams/import/preview (multipart)
-  const previewTeamImport = async (file) => {
-    const form = new FormData()
-    form.append('file', file)
-    const { data } = await api.post('/teams/import/preview', form, { headers: { 'Content-Type': 'multipart/form-data' } })
-    return data
-  }
-
-  // POST /teams/import/confirm
-  const confirmTeamImport = async (rows, specializationId, filename = null) => {
-    const { data } = await api.post('/teams/import/confirm', { rows, specialization_id: specializationId, filename })
-    return data
-  }
-
-  // GET /teams/import/latest — حالة آخر استيراد فرق (لإتاحة زر التراجع)
-  const latestTeamImport = async () => {
-    const { data } = await api.get('/teams/import/latest')
-    return data.batch
-  }
-
-  // POST /teams/import/revert — تراجع عن آخر استيراد فرق (خطوة واحدة)
-  const revertTeamImport = async () => {
-    const { data } = await api.post('/teams/import/revert')
-    return data.batch
-  }
-
   const tasks = ref([])
   const tasksLoading = ref(false)
   const tasksError = ref(null)
@@ -582,10 +556,6 @@ export const useTeamsStore = defineStore('teams', () => {
     addTeamMember,
     removeTeamMember,
     updateTeamLeader,
-    previewTeamImport,
-    confirmTeamImport,
-    latestTeamImport,
-    revertTeamImport,
     submitProposal,
     updateProposal,
     submitFinalReport,
