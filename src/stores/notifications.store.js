@@ -19,7 +19,8 @@ const TYPE_TITLES = {
   admin_rating: 'تقييم جديد',
   final_report_reviewed: 'مراجعة التقرير النهائي',
   proposal_submitted: 'مقترح جديد',
-  ticket: 'رد على شكوى'
+  ticket: 'رد على شكوى',
+  evaluation_corrected: 'تعديل على تقييمك'
 }
 
 const TASKS = { student: { name: 'student-tasks' }, supervisor: { name: 'supervisor-tasks', query: { tab: 'mine' } }, committee: { name: 'committee-assignments', query: { tab: 'mine' } }, super_admin: { name: 'committee-assignments', query: { tab: 'tasks' } } }
@@ -30,7 +31,10 @@ const DISCUSSIONS = { supervisor: { name: 'supervisor-appointments' }, committee
 const TICKETS = { student: { name: 'student-tickets' }, committee: { name: 'committee-tickets' }, super_admin: { name: 'committee-tickets' } }
 const REPORTS = { student: { name: 'student-proposal' }, supervisor: { name: 'supervisor-project-archive' }, committee: { name: 'committee-project-archive' }, super_admin: { name: 'committee-project-archive' } }
 
+const EVALUATIONS = { supervisor: { name: 'supervisor-evaluations' }, committee: { name: 'committee-evaluations' }, super_admin: { name: 'committee-evaluations' } }
+
 const TARGETS = {
+  evaluation_corrected: EVALUATIONS,
   task_created: TASKS, task_file_uploaded: TASKS,
   announcement: INBOX, admin_announcement: INBOX, admin_file: INBOX, admin_rating: INBOX,
   proposal_approved: PROPOSALS, proposal_rejected: PROPOSALS, proposal_submitted: PROPOSALS, proposal_review: PROPOSALS,

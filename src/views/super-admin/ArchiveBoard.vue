@@ -1,10 +1,6 @@
 <template>
   <div class="dash">
-    <!-- أرشيف المشاريع للإدارة العامة بهوية البوابة: ستيبر العروض (كل/مرموقة/مؤرشفة/غير مؤرشفة) بأعدادها + أرشفة الكل،
-         بحث وفلتر التخصص (قائمة) والدرجة، مجلدات المشاريع، ومجلد المشروع (ملفاته + معاينة تسليماته) — ملفات تجريبية بلا تخزين بعد -->
-    <!-- مجلد المشروع -->
     <section v-if="current" class="dash-card ad-card">
-        <!-- معرض أعمال المشروع: شريط تنقّل (رجوع / السابق والتالي / نافذة جديدة)، مسرح الغلاف أو الفيديو، وبطاقة بيانات المشروع -->
         <nav class="ab-sbar" aria-label="تنقّل المشاريع">
           <button type="button" class="pbtn is-cyan" @click="current = null"><ArrowRight :size="16" /> كل المشاريع</button>
           <span v-if="curIndex >= 0" class="ab-sbar-pos">{{ curIndex + 1 }} / {{ visible.length }}</span>
@@ -32,7 +28,6 @@
               <span :class="['rv-pill', REVIEW[stageOf(current)].tone]">{{ REVIEW[stageOf(current)].short }}</span>
               <span class="ab-info-done">{{ doneCount }} من {{ files.length }} تسليمات</span>
             </span>
-            <!-- تقييم المشروع: نجوم مميّز (ترشيح المناقشين) + تاج مرموق (تصنيف الإدارة) — للطاقم فقط -->
             <ProjectRating :stars="current.stars" :featured="current.featured" :featured-by="current.featuredBy" :featured-at="current.featuredAt" :size="16" />
             <dl class="ab-info-data">
               <div><dt><UserRound :size="14" /> المشرف</dt><dd>{{ current.supName }}</dd></div>
@@ -43,17 +38,15 @@
               <li v-for="m in current.members" :key="m.id || m.name">{{ m.name }}</li>
               <li v-if="!current.members.length" class="pt-muted">لا يوجد طلاب</li>
             </ul>
-            <button v-if="!isSup" type="button" :class="['pbtn ar-feature', current.featured ? 'is-green' : 'is-outline']" :aria-pressed="current.featured" @click="toggleFeatured(current)">
+            <button v-if="canFeature" type="button" :class="['pbtn ar-feature', current.featured ? 'is-green' : 'is-outline']" :aria-pressed="current.featured" @click="toggleFeatured(current)">
               <Crown :size="15" /> {{ current.featured ? 'مرموق — معروض في المعرض' : 'تصنيف المشروع كمرموق (يظهر في المعرض)' }}
             </button>
-            <!-- أرشفة المشروع: متاحة بعد اكتماله (اعتماد اللجنة)؛ المكتمل غير المؤرشف ينتظر الأرشفة (#31/#32) -->
             <button v-if="!isSup && current.completed" type="button" :class="['pbtn', current.archived ? 'is-outline' : 'is-green']" :disabled="archiving" @click="toggleArchive(current)">
               <Archive :size="15" /> {{ current.archived ? 'مؤرشف — إلغاء الأرشفة' : 'أرشفة المشروع' }}
             </button>
           </aside>
         </div>
 
-        <!-- مسار الاعتماد: رفع التقرير ← موافقة المشرف ← اعتماد لجنة الإشراف ← الأرشفة -->
         <section class="ad-flow" aria-label="مسار اعتماد التقرير النهائي">
           <ol class="ad-flow-steps">
             <li v-for="st in flow" :key="st.key" :class="['ad-flow-step', `is-${st.state}`]">
@@ -79,7 +72,6 @@
 
         <h4 class="ad-sub">ملفات المشروع</h4>
         <div class="ad-files">
-          <!-- كل ملف: الضغط يعرضه في نافذة العرض، وفيها أزرار التنزيل والفتح في نافذة جديدة -->
           <div
             v-for="file in files" :key="file.key" :class="['ad-file', `is-${file.kind}`, !file.ok && 'is-missing']" role="button" :tabindex="file.ok ? 0 : -1"
             :title="file.ok ? 'عرض الملف' : 'لم يُرفع بعد'" @click="file.ok && (viewing = file)" @keydown.enter="file.ok && (viewing = file)"
@@ -95,11 +87,9 @@
 
     </section>
 
-    <!-- عرض المشاريع: فلاتر بجانب البحث + تبديل معرض/جدول (بنية جداولنا القياسية) -->
     <section v-else :class="['gr', 'gr-card', 'evp-card', isSup && 'sup-tall-card']">
       <div class="gr-filters" aria-label="تصفية المشاريع">
         <label class="gr-search"><Search :size="16" /><input v-model.trim="q" type="search" placeholder="بحث بالمشروع أو الشعبة أو المشرف أو الطالب…"></label>
-        <!-- تبديل معرض/جدول: أيقونتان مدمجتان بجانب البحث -->
         <div class="ab-viewtog" role="group" aria-label="طريقة العرض">
           <button type="button" :class="['ab-viewtog-btn', layout === 'gallery' && 'is-active']" :aria-pressed="layout === 'gallery'" title="معرض الأعمال" @click="layout = 'gallery'"><LayoutGrid :size="17" /></button>
           <button type="button" :class="['ab-viewtog-btn', layout === 'table' && 'is-active']" :aria-pressed="layout === 'table'" title="جدول" @click="layout = 'table'"><List :size="17" /></button>
@@ -121,7 +111,6 @@
             <option v-for="(l, k) in DEGREES" :key="k" :value="k">{{ l }}</option>
           </select>
         </label>
-        <!-- المشرف: فلترا التخصص والجنس فقط -->
         <label v-else class="gr-pick">
           <select v-model="f.gender" class="gr-select" aria-label="الفئة">
             <option value="">طلاب وطالبات</option>
@@ -136,25 +125,19 @@
             <option :value="100">100</option>
           </select>
         </label>
-        <!-- أرشفة كل المشاريع المكتملة المنتظِرة دفعة واحدة (#31/#32) -->
         <button v-if="!isSup && archivableCount" type="button" class="pbtn is-green is-sm ab-archive-all" :disabled="archiving" @click="archiveAll">
           <Archive :size="15" /> أرشفة الكل ({{ archivableCount }})
         </button>
       </div>
 
         <SkeletonLoader v-if="loading" :rows="5" height="44px" />
-        <!-- جدول المشاريع بالسلايدر والشريط الأخضر: موافقة المشرف + موافقة لجنة الإشراف ← أرشفة -->
-        <!-- معرض الأعمال: بطاقة لكل مشروع (الشعبة، التخصص، الطلبة، المشرف، حالة الاعتماد)، الضغط يفتح مجلد المشروع -->
       <template v-else-if="layout === 'gallery'">
         <div class="sup-tall-slide">
-          <!-- مجلد لكل تخصص (كأنظمة إدارة الملفات): العدد، المؤرشفة، المرموقة، والدرجات — الضغط يفتح مشاريع التخصص -->
           <template v-if="!f.spec && !q">
             <p v-if="!folders.length" class="gr-empty">لا توجد مشاريع</p>
-            <!-- المجلدات في السلايدر الموحّد (أرقام الشرائح + السابق/التالي + شريط التقدّم أسفلها) -->
             <SlideTable v-else :rows="folders" :size="pageSize" label="التخصصات" v-slot="{ rows: shownFolders }">
             <div class="ab-folders">
               <div v-for="fd in shownFolders" :key="fd.spec" class="ab-folder" role="button" tabindex="0" @click="f.spec = fd.spec" @keydown.enter="f.spec = fd.spec">
-                <!-- عند المرور: صور مشاريع التخصص تخرج من المجلد على شكل قوس (غلاف التقرير، وإلا بطاقة بهوية مسار) -->
                 <span class="ab-fan" aria-hidden="true">
                   <span v-for="(it, i) in fd.items" :key="it.id" class="ab-fan-card" :style="{ '--i': i, '--n': fd.items.length }">
                     <img v-if="it.cover" :src="it.cover" alt="" loading="lazy">
@@ -189,8 +172,6 @@
             <SlideTable v-else :rows="visible" :size="pageSize" label="المشاريع">
               <template #default="{ rows: pageRows }">
                 <div class="ab-gallery">
-                  <!-- بطاقة معرض أعمال: الغلاف أولًا (عند المرور يغمق ويظهر "عرض المشروع")، ثم التخصص، العنوان، المشرف والفريق كصور دائرية،
-                       وتذييل بسطر واحد: الحالة + أزرار أيقونات (الرئيسية، نافذة جديدة) -->
                   <article v-for="p in pageRows" :key="p.id" class="ab-card ab-pf" tabindex="0" @click="openProject(p)" @keydown.enter="openProject(p)">
                     <div class="ab-card-media">
                       <img v-if="p.report?.cover_url" :src="p.report.cover_url" alt="" class="ab-card-cover" loading="lazy">
@@ -203,13 +184,11 @@
                     <div class="ab-card-body">
                       <small>{{ p.spec }} · {{ DEGREES[p.degree] }}</small>
                       <h4>{{ p.project }}</h4>
-                      <!-- المشرف ثم أسماء الطلاب كشارات (صورة الحرف + الاسم الأول والعائلة) -->
                       <span class="ab-pf-sup"><UserRound :size="14" /> {{ p.supName }}</span>
                       <ul class="ab-pf-names" aria-label="فريق المشروع">
                         <li v-for="m in p.members" :key="m.id || m.name">{{ m.name }}</li>
                         <li v-if="!p.members.length" class="is-empty">لا يوجد طلاب</li>
                       </ul>
-                      <!-- تقييم المشروع: نجوم مميّز (ترشيح المناقشين) + تاج مرموق (تصنيف الإدارة) -->
                       <ProjectRating :stars="p.stars" :featured="p.featured" :featured-by="p.featuredBy" :featured-at="p.featuredAt" :size="13" />
                     </div>
                     <footer class="ab-card-foot" @click.stop>
@@ -217,7 +196,7 @@
                       <button v-if="isSup && stageOf(p) === 'pending_supervisor'" type="button" class="pbtn is-green is-sm" :disabled="reviewing" @click="review(p, true)"><CheckCircle2 :size="14" /> موافقة</button>
                       <button v-else-if="!isSup && stageOf(p) === 'pending_committee'" type="button" class="pbtn is-green is-sm" :disabled="reviewing" @click="review(p, true)"><CheckCircle2 :size="14" /> موافقة اللجنة</button>
                       <span class="ab-pf-icons">
-                        <button v-if="!isSup" type="button" :class="['ab-pf-ic', p.featured && 'is-on']" :aria-pressed="p.featured" :title="featuredTitle(p)" @click="toggleFeatured(p)">
+                        <button v-if="canFeature" type="button" :class="['ab-pf-ic', p.featured && 'is-on']" :aria-pressed="p.featured" :title="featuredTitle(p)" @click="toggleFeatured(p)">
                           <Crown :size="15" />
                         </button>
                         <button type="button" class="ab-pf-ic" title="فتح في نافذة جديدة" aria-label="فتح في نافذة جديدة" @click="openInNewTab({ project: p.id })"><ExternalLink :size="15" /></button>
@@ -248,7 +227,7 @@
                     <th class="hm-center">تسليم التقرير</th>
                     <th class="hm-center">مسار الاعتماد</th>
                     <th class="hm-center">الحالة</th>
-                    <th v-if="!isSup" class="hm-center">مرموق</th>
+                    <th v-if="canFeature" class="hm-center">مرموق</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -258,12 +237,10 @@
                       <b>{{ p.project }}</b>
                       <span class="ad-proj-spec">{{ p.spec }} · {{ DEGREES[p.degree] }}</span>
                       <span class="pt-muted"><Users :size="13" /> {{ p.members.map((m) => m.name).join('، ') || '—' }}</span>
-                      <!-- تقييم المشروع: نجوم مميّز (ترشيح المناقشين) + تاج مرموق (تصنيف الإدارة) -->
                       <ProjectRating :stars="p.stars" :featured="p.featured" :featured-by="p.featuredBy" :featured-at="p.featuredAt" :size="13" />
                     </td>
                     <td class="hm-center ad-nowrap">{{ p.supName }}</td>
                     <td class="hm-center ad-nowrap">{{ p.report ? formatDate(p.report.created_at) : '—' }}</td>
-                    <!-- موافقة المشرف ثم لجنة الإشراف في خانة واحدة (زر الموافقة لصاحب الدور) -->
                     <td class="hm-center">
                       <span class="ad-approvals">
                         <button v-if="isSup && stageOf(p) === 'pending_supervisor'" type="button" class="pbtn is-green is-sm" :disabled="reviewing" @click.stop="review(p, true)"><CheckCircle2 :size="14" /> موافقة</button>
@@ -273,14 +250,13 @@
                       </span>
                     </td>
                     <td class="hm-center"><span :class="['rv-pill', REVIEW[stageOf(p)].tone]">{{ REVIEW[stageOf(p)].short }}</span></td>
-                    <!-- تصنيف المشروع كمرموق (يظهر في المعرض): لجنة الإشراف والإدارة العامة فقط -->
-                    <td v-if="!isSup" class="hm-center">
+                    <td v-if="canFeature" class="hm-center">
                       <button type="button" :class="['pbtn is-sm ar-feature', p.featured ? 'is-green' : 'is-outline']" :aria-pressed="p.featured" :title="featuredTitle(p)" @click.stop="toggleFeatured(p)">
                         <Crown :size="14" /> {{ p.featured ? 'مرموق' : 'تصنيف كمرموق' }}
                       </button>
                     </td>
                   </tr>
-                  <tr v-if="!visible.length"><td :colspan="isSup ? 6 : 7" class="gr-empty">لا توجد مشاريع مطابقة</td></tr>
+                  <tr v-if="!visible.length"><td :colspan="canFeature ? 7 : 6" class="gr-empty">لا توجد مشاريع مطابقة</td></tr>
                 </tbody>
               </table>
             </div>
@@ -315,7 +291,6 @@ import { loadGroups } from '@/services/adminData'
 import { REVIEW, latestReport, rejectedBy, reviewReport } from '@/utils/finalReport'
 import { formatDate } from '@/utils/formatters'
 
-/** عشوائي ثابت لكل مشروع (نفس النتيجة في كل مرة) */
 const seeded = (n) => () => { n = (n * 9301 + 49297) % 233280; return n / 233280 }
 
 export default {
@@ -346,29 +321,27 @@ export default {
   computed: {
     ...mapState(useAuthStore, ['userRole']),
     ...mapState(useTeamsStore, ['specializationFilterOptions']),
-    // المشرف: مشاريعه فقط (loadGroups) ويوافق على التقرير أولًا، ثم تعتمده لجنة الإشراف
+    canFeature() {
+      return useAuthStore().userRole === 'committee'
+    },
     isSup() {
       return this.userRole === 'supervisor'
     },
     waitStage() {
       return this.isSup ? 'pending_supervisor' : 'pending_committee'
     },
-    /** تقارير تنتظر موافقة المستخدم الحالي (المشرف أو اللجنة) */
     readyCount() {
       return this.projects.filter((p) => this.stageOf(p) === this.waitStage).length
     },
-    /** مشاريع مكتملة (معتمدة) تنتظر الأرشفة — تُؤرشف دفعة واحدة (#31/#32) */
     archivableCount() {
       return this.projects.filter((p) => p.completed && !p.archived).length
     },
     report() {
       return this.current?.report || null
     },
-    /** موقع المشروع المفتوح داخل القائمة الظاهرة (للسابق/التالي) */
     curIndex() {
       return this.current ? this.visible.findIndex((p) => p.id === this.current.id) : -1
     },
-    /** مراحل مسار الاعتماد للمشروع المفتوح: done / current / bad / todo */
     flow() {
       const r = this.report
       const st = r?.review_status
@@ -399,7 +372,6 @@ export default {
         { key: 'pending', label: 'غير مؤرشفة', icon: Clock, count: n((p) => p.completed && !p.archived) }
       ]
     },
-    /** مشاريع العرض الحالي (القائمة الجانبية) والبحث — أساس أعداد الفلتر */
     inView() {
       const q = this.q
       return this.projects.filter((p) =>
@@ -407,7 +379,6 @@ export default {
         (!q || `${p.project} ${p.section} ${p.supName} ${p.members.map((m) => m.name).join(' ')}`.includes(q))
       )
     },
-    /** مجلد لكل تخصص من مشاريع العرض الحالي (بعد فلتر الدرجة/الجنس) */
     folders() {
       const base = this.inView.filter((p) => (!this.f.degree || p.degree === this.f.degree) && (!this.f.gender || groupGender(p) === this.f.gender))
       return this.specs.map((spec) => {
@@ -418,22 +389,16 @@ export default {
           archived: list.filter((p) => p.archived).length,
           featured: list.filter((p) => p.featured).length,
           degrees: [...new Set(list.map((p) => DEGREES[p.degree]).filter(Boolean))].join(' · ') || '—',
-          // حتى 4 مشاريع لقوس الصور عند المرور
           items: list.slice(0, 4).map((p) => ({ id: p.id, title: p.project, cover: p.report?.cover_url || '' }))
         }
       }).filter((x) => x.count)
     },
-    /** التخصصات من دليل الهيكل الأكاديمي — تظهر الإضافات الجديدة ولو بلا مشاريع مؤرشفة */
     specs() {
       return this.specializationFilterOptions.map((o) => o.value)
     },
     visible() {
       return this.inView.filter((p) => (!this.f.spec || p.spec === this.f.spec) && (!this.f.degree || p.degree === this.f.degree) && (!this.f.gender || groupGender(p) === this.f.gender))
     },
-    /**
-     * ملفات مجلد المشروع بنمط الصورة (مجلد · برومو · تقرير · وورد).
-     * ponytail: ملفات تجريبية ثابتة لكل مشروع (المؤرشف مكتمل) — تُستبدل بملفات التخزين عند ربطه.
-     */
     files() {
       const p = this.current
       if (!p) return []
@@ -470,12 +435,9 @@ export default {
   async created() {
     useTeamsStore().fetchOrgCatalog().catch(() => {})
     try {
-      // مشاريع الفصل الحالي (المجموعات التي لها مشروع) + آخر تقرير نهائي لكل مشروع من GET /teams
       const [groups, teams] = await Promise.all([loadGroups(), api.get('/teams').then(({ data }) => data.data || data).catch(() => [])])
       const reports = Object.fromEntries(teams.filter((t) => t.project).map((t) => [t.project.id, latestReport(t.project)]))
-      // «مؤرشف» = له archived_at (مُنقَل للأرشيف فعلًا)، لا مجرّد «مكتمل» — المكتمل غير المؤرشف ينتظر الأرشفة (#31/#32)
       this.projects = groups.filter((g) => g.projectId).map((g) => ({ ...g, completed: g.projectStatus === 'completed', archived: !!g.archivedAt, archivedAt: g.archivedAt || '', report: reports[g.projectId] || null }))
-      // فتح مباشر من رابط "نافذة جديدة"
       const { spec, project } = this.$route.query
       if (spec) this.f.spec = String(spec)
       const target = project && this.projects.find((x) => String(x.id) === String(project))
@@ -488,7 +450,6 @@ export default {
   },
 
   methods: {
-    /** نافذة جديدة لنفس الصفحة مفتوحة على تخصص أو مشروع (?spec= / ?project=) */
     openInNewTab(query) {
       window.open(this.$router.resolve({ path: this.$route.path, query }).href, '_blank', 'noopener')
     },
@@ -509,12 +470,10 @@ export default {
       return p.report?.review_status || 'none'
     },
 
-    /** POST /final-reports/{id}/review — اعتماد اللجنة يؤرشف المشروع، والرفض يعيده للطلاب بملاحظة */
     async review(p, approve) {
       this.reviewing = true
       try {
         p.report = { ...p.report, ...(await reviewReport(p.report.id, approve, approve ? null : this.rejectNote)) }
-        // اعتماد اللجنة يكمّل المشروع ويجعله «جاهزًا للأرشفة»، والأرشفة خطوة لاحقة مستقلّة (#31/#32)
         if (approve && !this.isSup) p.completed = true
         this.rejecting = false
         this.rejectNote = ''
@@ -528,7 +487,6 @@ export default {
 
     formatDate,
 
-    /** حالة موافقة المشرف في الجدول */
     supState(p) {
       const r = p.report
       if (!r) return { cls: '', icon: Minus, text: 'لا تقرير' }
@@ -537,7 +495,6 @@ export default {
       return { cls: 'is-wait', icon: Hourglass, text: 'بانتظاره' }
     },
 
-    /** حالة لجنة الإشراف (حين لا يظهر زر الموافقة) */
     comState(p) {
       const r = p.report
       if (r?.review_status === 'approved') return { cls: 'is-ok', icon: Check, text: `وافقت ${formatDate(r.committee_reviewed_at)}` }
@@ -545,15 +502,11 @@ export default {
       return { cls: '', icon: Minus, text: 'بعد موافقة المشرف' }
     },
 
-    /** تلميح زر المرموق: الحالة + مَن صنّفه ومتى (#30) */
     featuredTitle(p) {
       if (!p.featured) return 'تصنيف المشروع كمرموق (يظهر في المعرض)'
-      if (!p.featuredBy) return 'مرموق — اضغط للإزالة من المعرض'
-      const when = p.featuredAt ? ` (${String(p.featuredAt).slice(0, 10)})` : ''
-      return `مرموق — صنّفه ${p.featuredBy}${when} · اضغط للإزالة من المعرض`
+      return 'اضغط لإزالته من المرموقة ومن المعرض'
     },
 
-    /** تصنيف المشروع كمرموق (PATCH /projects/{id} is_featured — لجنة الإشراف والإدارة العامة؛ يظهر في المعرض) */
     async toggleFeatured(p) {
       p.featured = !p.featured
       try {
@@ -567,7 +520,6 @@ export default {
       }
     },
 
-    /** أرشفة/إلغاء أرشفة مشروع واحد (PATCH /projects/{id} { archived }) — لجنة الإشراف والإدارة العامة (#31/#32) */
     async toggleArchive(p) {
       const next = !p.archived
       this.archiving = true
@@ -583,12 +535,10 @@ export default {
       }
     },
 
-    /** أرشفة كل المشاريع المكتملة غير المؤرشفة دفعة واحدة (POST /projects/archive-all) (#31/#32) */
     async archiveAll() {
       this.archiving = true
       try {
         const { data } = await api.post('/projects/archive-all')
-        // تحديث محلّي فوري: كل مكتمل غير مؤرشف صار مؤرشفًا
         const now = new Date().toISOString()
         this.projects.forEach((p) => {
           if (p.completed && !p.archived) {

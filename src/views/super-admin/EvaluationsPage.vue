@@ -1,9 +1,5 @@
 <template>
-  <!-- التقييمات — هوية المسار المسطّحة (نفس المواعيد/التقدّم/المقترحات):
-       إعداد النماذج كبطاقة قابلة للطي أعلى الصفحة (للإدارة واللجنة) ← مؤشرات سريعة ← بطاقة "تقييم المجموعات"
-       (فلاتر بنمطنا + جدول منزلق + شريط ملخّص) ← بطاقة "نتائج الطلاب". بلا عنوان صفحة مكرّر (التوب بار يعرضه). -->
   <div class="dash evp-page">
-    <!-- 1) إعداد نماذج التقييم — بطاقة قابلة للطي أعلى الصفحة (كإعدادات الجدولة) -->
     <section v-if="isStaff" id="ev-forms" class="dash-card">
       <div class="dash-card-head dp-set-head">
         <button type="button" class="dp-set-toggle" :aria-expanded="formsOpen" @click="formsOpen = !formsOpen">
@@ -19,18 +15,22 @@
       </div>
     </section>
 
-    <!-- 2) مؤشرات سريعة -->
+    <nav v-if="!isStaff" class="evp-modes" aria-label="نوع التقييم">
+      <button v-for="m in modes" :key="m.key" type="button" :class="mode === m.key && 'is-active'" :aria-pressed="mode === m.key" @click="mode = m.key">
+        <b>{{ m.label }}</b><small>{{ m.hint }}</small><span v-if="m.left">بانتظارك {{ m.left }}</span>
+      </button>
+    </nav>
+
     <div class="dp-kpis evp-kpis">
-      <div class="dp-kpi"><b>{{ groupsWithStatus.length }}</b><span>{{ isStaff ? 'المجموعات' : 'مجموعات أناقشها' }}</span></div>
+      <div class="dp-kpi"><b>{{ groupsWithStatus.length }}</b><span>{{ isStaff ? 'المجموعات' : mode === 'own' ? 'مجموعاتي' : 'مجموعات أناقشها' }}</span></div>
       <div class="dp-kpi is-good"><b>{{ statusCount('done') }}</b><span>مكتمل التقييم</span></div>
       <div class="dp-kpi is-warn"><b>{{ statusCount('partial') }}</b><span>قيد التقييم</span></div>
       <div class="dp-kpi"><b>{{ avg }}</b><span>متوسط الدرجات</span></div>
     </div>
 
-    <!-- 3) تقييم المجموعات -->
     <section class="gr gr-card evp-card">
       <div class="gr-card-title">
-        <h3>تقييم المجموعات</h3>
+        <h3>{{ isStaff ? 'تقييم المجموعات' : mode === 'own' ? 'تقييم مجموعاتي' : 'تقييم المجموعات التي أناقشها' }}</h3>
         <span class="dash-chip">{{ groupTable.length }} من {{ groupsWithStatus.length }} مجموعة</span>
       </div>
 
@@ -82,8 +82,8 @@
                   <th>المشروع والطلبة</th>
                   <th v-if="isStaff">المشرف</th>
                   <th>الدرجة</th>
-                  <th class="hm-center">المشرف</th>
-                  <th class="hm-center">اللجنة</th>
+                  <th v-if="isStaff" class="hm-center">المشرف</th>
+                  <th v-if="isStaff" class="hm-center">اللجنة</th>
                   <th class="hm-center">الحالة</th>
                   <th aria-label="إجراء" />
                 </tr>
@@ -99,17 +99,17 @@
                   </td>
                   <td v-if="isStaff" class="pt-strong"><button v-if="g.supId" type="button" class="ev-suplink" title="عرض بروفايل المشرف ومجموعاته" @click.stop="openPerson('supervisor', g.supId, g.sup)">{{ g.sup }}</button><span v-else>{{ g.sup }}</span></td>
                   <td>{{ g.degree }}</td>
-                  <td class="hm-center"><span :class="['rv-pill', g.supMark ? 'is-approved' : '']">{{ g.supMark ? 'تم' : 'لم يتم' }}</span></td>
-                  <td class="hm-center"><span :class="['rv-pill', g.comMark ? 'is-approved' : '']">{{ g.comMark ? 'تم' : 'لم يتم' }}</span></td>
+                  <td v-if="isStaff" class="hm-center"><span :class="['rv-pill', g.supMark ? 'is-approved' : '']">{{ g.supMark ? 'تم' : 'لم يتم' }}</span></td>
+                  <td v-if="isStaff" class="hm-center"><span :class="['rv-pill', g.comMark ? 'is-approved' : '']">{{ g.comMark ? 'تم' : 'لم يتم' }}</span></td>
                   <td class="hm-center"><span :class="['rv-pill', STATUS_PILL[g.status]]">{{ STATUS[g.status].label }}</span></td>
                   <td @click.stop>
                     <button type="button" class="pbtn is-cyan is-sm" @click="openSheet(g.id)">
-                      <ClipboardPen :size="15" /> {{ g.examining ? 'عرض العلامة' : g.status === 'none' ? 'تقييم' : 'فتح التقييم' }}
+                      <ClipboardPen :size="15" /> {{ g.status === 'none' && !isStaff ? 'ابدأ التقييم' : g.status === 'partial' && !isStaff ? 'أكمل التقييم' : 'فتح التقييم' }}
                     </button>
                   </td>
                 </tr>
-                <SkeletonLoader v-if="loading && !groupTable.length" variant="table" :cols="isStaff ? 8 : 7" :rows="5" />
-                <tr v-else-if="!groupTable.length"><td :colspan="isStaff ? 8 : 7" class="gr-empty">لا توجد مجموعات مطابقة</td></tr>
+                <SkeletonLoader v-if="loading && !groupTable.length" variant="table" :cols="isStaff ? 8 : 5" :rows="5" />
+                <tr v-else-if="!groupTable.length"><td :colspan="isStaff ? 8 : 5" class="gr-empty">{{ emptyText }}</td></tr>
               </tbody>
             </table>
           </div>
@@ -124,8 +124,7 @@
       </SlideTable>
     </section>
 
-    <!-- 4) نتائج المجموعات -->
-    <section class="gr gr-card evp-card">
+    <section v-if="isStaff || mode === 'own'" class="gr gr-card evp-card">
       <div class="gr-card-title">
         <h3>نتائج المجموعات</h3>
         <span class="dash-chip">{{ resultTable.length }} طالبًا</span>
@@ -212,16 +211,17 @@
                     <span class="evp-sub"><span class="mono">{{ r.number }}</span> · {{ r.gender }} · {{ r.section }}</span>
                   </td>
                   <td>
-                    <span class="gr-name">{{ r.projectName }}<Crown v-if="r.featured" :size="12" fill="currentColor" class="ev-star" title="مرموق" /></span>
+                    <span class="gr-name">{{ r.projectName }}<Crown v-if="r.featured" :size="12" fill="currentColor" class="ev-star" /></span>
+                    <span v-if="r.featured" class="evp-sub">مرموق: {{ r.featuredBy ? `اختاره ${r.featuredBy}` : 'لم يُسجَّل من اختاره' }}</span>
                     <span class="evp-sub"><button v-if="r.supId" type="button" class="ev-suplink" title="عرض بروفايل المشرف ومجموعاته" @click.stop="openPerson('supervisor', r.supId, r.supName)">{{ r.supName }}</button><template v-else>{{ r.supName }}</template></span>
                   </td>
                   <td>{{ r.degree }}</td>
-                  <td class="hm-center"><span class="mono">{{ r.supScore ?? 0 }}</span></td>
-                  <td class="hm-center"><span class="mono">{{ r.comScore ?? 0 }}</span></td>
+                  <td class="hm-center"><span class="mono">{{ r.supScore ?? '—' }}</span></td>
+                  <td class="hm-center"><span class="mono">{{ r.comScore ?? '—' }}</span></td>
                   <td class="hm-center">
                     <span class="evp-score">
                       <span class="evp-score-bar"><span :style="{ width: Math.min(100, Number(r.score) || 0) + '%' }" /></span>
-                      <b class="mono">{{ r.score ?? 0 }}</b>
+                      <b class="mono">{{ r.score ?? '—' }}</b>
                     </span>
                   </td>
                   <td class="hm-center"><span :class="['rv-pill', VARIANT_PILL[r.variant]]">{{ r.gradeLabel }}</span></td>
@@ -287,6 +287,7 @@ export default {
     return {
       DEGREES, REGIONS, STATUS, STATUS_PILL, VARIANT_PILL, GRADE_NAMES: Object.keys(GRADE_VARIANTS),
       ClipboardPen,
+      mode: 'own',
       formsOpen: (() => { try { return localStorage.getItem('ev-forms-open') === '1' } catch { return false } })(),
       groups: [],
       examining: [],
@@ -300,11 +301,9 @@ export default {
   },
 
   watch: {
-    // تذكّر حالة بطاقة إعداد النماذج (مفتوحة/مطوية) بين التحديثات
     formsOpen(open) {
-      try { localStorage.setItem('ev-forms-open', open ? '1' : '0') } catch { /* تجاهل */ }
+      try { localStorage.setItem('ev-forms-open', open ? '1' : '0') } catch { return }
     },
-    // تتابع قسم→تخصص: تغيير القسم يصفّر التخصص الخارج عن نطاقه
     gDept() {
       if (this.gSpec && !this.gSpecOptions.some((o) => o.value === this.gSpec)) this.gSpec = ''
     },
@@ -314,19 +313,17 @@ export default {
   },
 
   computed: {
-    ...mapState(useAuthStore, ['userRole']),
+    ...mapState(useAuthStore, ['userRole', 'user']),
     ...mapState(useTeamsStore, ['departmentFilterOptions']),
     isStaff() {
       return this.userRole === 'super_admin' || this.userRole === 'committee'
     },
-    /** تخصصات القسم المحدَّد (تتابع قسم→تخصص) — لكل جدول فلتره */
     gSpecOptions() {
       return useTeamsStore().specializationFilterOptionsForDept(this.gDept)
     },
     rSpecOptions() {
       return useTeamsStore().specializationFilterOptionsForDept(this.f.dept)
     },
-    /** قسم/تخصص كل مجموعة حسب معرّفها — لفلترة النتائج بالقسم/التخصص عبر الفريق */
     groupInfoById() {
       const m = {}
       this.groups.forEach((g) => { m[g.id] = { dept: g.dept, spec: g.spec } })
@@ -346,17 +343,29 @@ export default {
     regionSelectOptions() {
       return Object.entries(REGIONS).map(([value, label]) => ({ value, label }))
     },
-    /**
-     * حالة تقييم كل مجموعة.
-     * الإدارة/اللجنة: كل المجموعات. المشرف: المجموعات التي يناقشها فقط (كلجنة مناقشة) — لا مجموعاته التي يشرف عليها.
-     */
+    ownGroups() {
+      return this.groups.filter((g) => g.sup.id === this.user?.id).map((g) => {
+        const marked = g.members.filter((m) => this.results.some((r) => r.team?.id === g.id && r.student?.id === m.id && r.supervisor_score != null)).length
+        return { ...g, ev: { status: !marked ? 'none' : marked < g.members.length ? 'partial' : 'done' } }
+      })
+    },
+    examinedGroups() {
+      return this.examining.map((t) => ({ ...t, sup: t.supervisor || { id: null, name: '—' }, ev: { status: t.status } }))
+    },
+    modes() {
+      const left = (list) => list.filter((g) => g.ev.status !== 'done').length
+      return [
+        { key: 'own', label: 'مجموعاتي', hint: 'نموذج المشرف للمجموعات التي أشرف عليها', left: left(this.ownGroups) },
+        { key: 'examining', label: 'مجموعات أناقشها', hint: 'نموذج المناقش، ولا يراه باقي المناقشين', left: left(this.examinedGroups) }
+      ]
+    },
+    emptyText() {
+      if (this.groupsWithStatus.length) return 'لا توجد مجموعات مطابقة للفلاتر'
+      if (this.isStaff) return 'لا توجد مجموعات في هذا الفصل'
+      return this.mode === 'own' ? 'لا توجد مجموعات تشرف عليها في هذا الفصل' : 'لم تُنشر بعد مناقشات أنت مناقش فيها'
+    },
     groupsWithStatus() {
-      if (!this.isStaff) {
-        return this.examining.map((t) => {
-          const com = t.members.length > 0 && t.members.every((m) => t.results.some((r) => r.student_id === m.id && r.committee_score != null))
-          return { ...t, examining: true, sup: t.supervisor || { id: null, name: '—' }, ev: { sup: false, com, status: com ? 'done' : t.results.length ? 'partial' : 'none' } }
-        })
-      }
+      if (!this.isStaff) return this.mode === 'own' ? this.ownGroups : this.examinedGroups
       const byTeam = {}
       this.results.forEach((r) => (byTeam[r.team?.id] ||= []).push(r))
       return this.groups.map((g) => {
@@ -386,8 +395,7 @@ export default {
           degree: DEGREES[g.degree] || '—',
           supMark: g.ev.sup,
           comMark: g.ev.com,
-          status: g.ev.status,
-          examining: !!g.examining
+          status: g.ev.status
         }))
     },
     rank() {
@@ -420,6 +428,7 @@ export default {
             section: r.team?.section ? `شعبة ${r.team.section}` : r.team?.name || '—',
             projectName: r.project?.name || '—',
             featured: !!r.project?.is_featured,
+            featuredBy: r.project?.featured_by || '',
             supName: r.supervisor?.name || '',
             supId: r.supervisor?.id ?? null,
             degree: DEGREES[r.degree] || '—',
@@ -435,7 +444,7 @@ export default {
       return (k) => this.groupsWithStatus.filter((g) => g.ev.status === k).length
     },
     avg() {
-      const scored = this.results.filter((r) => r.score != null && !Number.isNaN(Number(r.score)))
+      const scored = this.results.filter((r) => this.isDone(r))
       return scored.length ? Math.round(scored.reduce((n, r) => n + Number(r.score), 0) / scored.length) : '—'
     }
   },
@@ -444,14 +453,14 @@ export default {
     useTeamsStore().fetchOrgCatalog().catch(() => {})
     const [groups] = await Promise.allSettled([fetchGroups(), this.loadResults(), this.loadExamining()])
     this.groups = groups.value || []
-    if (groups.status === 'rejected') this.$toast?.error('تعذّر تحميل المجموعات')
+    if (groups.status === 'rejected') this.$toast?.error(`تعذّر تحميل المجموعات: ${groups.reason?.normalized?.message}`)
+    if (!this.isStaff && !this.ownGroups.length && this.examining.length) this.mode = 'examining'
     this.loading = false
   },
 
   methods: {
     grade,
 
-    /** فتح بروفايل المشرف (مع مجموعاته) */
     openPerson(kind, id, name) {
       if (!id) return
       this.profile = { open: true, kind, id, name }
@@ -461,8 +470,8 @@ export default {
       try {
         const { data } = await api.get('/evaluations')
         this.results = data.data || data
-      } catch {
-        this.$toast?.error('تعذّر تحميل نتائج التقييمات')
+      } catch (err) {
+        this.$toast?.error(`تعذّر تحميل نتائج التقييمات: ${err.normalized?.message}`)
       }
     },
 
@@ -471,8 +480,8 @@ export default {
       try {
         const { data } = await api.get('/evaluations/examining')
         this.examining = data
-      } catch {
-        this.$toast?.error('تعذّر تحميل المجموعات التي تناقشها')
+      } catch (err) {
+        this.$toast?.error(`تعذّر تحميل المجموعات التي تناقشها: ${err.normalized?.message}`)
       }
     },
 
@@ -490,3 +499,14 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.evp-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.evp-modes button { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; padding: 16px 18px; border-radius: 4px; text-align: start; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); transition: background-color .25s ease, box-shadow .25s ease; }
+.evp-modes button:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ucas-blue) 45%, transparent); }
+.evp-modes button.is-active { background: color-mix(in srgb, var(--ucas-blue) 7%, var(--color-surface)); box-shadow: inset -4px 0 0 var(--ucas-blue), inset 0 0 0 1px color-mix(in srgb, var(--ucas-blue) 40%, transparent); }
+.evp-modes b { font-size: 16px; font-weight: 800; color: var(--color-text-900); }
+.evp-modes small { grid-column: 1; font-size: 13px; color: var(--color-text-600); }
+.evp-modes span { grid-area: 1 / 2 / 3; padding: 4px 10px; border-radius: 4px; font-size: 12.5px; font-weight: 700; color: var(--color-surface); background: var(--ucas-blue); }
+@media (max-width: 639.98px) { .evp-modes { grid-template-columns: 1fr; } }
+</style>

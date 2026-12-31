@@ -6948,9 +6948,7 @@ td.dp-me { font-weight: 800; color: var(--portal-cyan); }
 .pj-rating-stars svg { color: var(--color-text-300); }
 .pj-rating-stars svg.is-on { color: #F5A623; }
 .pj-rating-stars small { margin-inline-start: 4px; font-size: 12.5px; font-weight: 700; color: var(--color-text-500); }
-/* تاج «مميّز» — أرقى وبلون ذهبي مختلف عن النجوم البرتقالية وأزرار التمييز الخضراء */
-.pj-rating-crown { display: inline-flex; align-items: center; gap: 5px; padding: 3px 11px; border-radius: 999px; background: linear-gradient(135deg, #C9971E, #E9B949 55%, #B8860B); color: #FFFFFF; font-size: 12px; font-weight: 800; box-shadow: 0 3px 9px rgba(160, 120, 10, .28); }
-.pj-rating-crown svg { color: #FFFFFF; }
+.pj-rating-crown { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 4px; background: var(--color-warning-bg); color: var(--color-warning-text); font-size: 12px; font-weight: 800; box-shadow: inset 0 0 0 1px var(--color-warning-border); }
 
 /* مواعيد المناقشات: مراحل العمل بتبويبات العرض المعتمدة */
 .dp-tabs-bar { margin: 0; }
