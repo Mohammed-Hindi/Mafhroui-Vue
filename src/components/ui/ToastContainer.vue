@@ -1,5 +1,5 @@
 <template>
-  <div class="fixed top-4 left-1/2 -translate-x-1/2 z-toast flex flex-col gap-2 w-[min(400px,calc(100vw-2rem))]">
+  <div class="fixed top-4 left-1/2 -translate-x-1/2 z-toast flex flex-col gap-2 w-[min(460px,calc(100vw-2rem))] max-h-[calc(100vh-2rem)] overflow-y-auto">
     <transition-group
       enter-active-class="transition duration-base ease-standard"
       enter-from-class="opacity-0 -translate-y-2"
@@ -14,7 +14,10 @@
         role="alert"
       >
         <component :is="iconFor(toast.type)" :size="19" class="shrink-0 mt-0.5" />
-        <p class="flex-1 text-body-sm text-text-900">{{ toast.message }}</p>
+        <div class="flex-1 min-w-0 text-body-sm text-text-900">
+          <p class="break-words">{{ toast.message }}</p>
+          <ErrorDetails v-if="toast.details" :info="toast.details" class="mt-2" />
+        </div>
         <button
           type="button"
           class="shrink-0 text-text-400 hover:text-text-900 transition-colors duration-fast"
@@ -32,11 +35,12 @@
 import { mapState, mapActions } from 'pinia'
 import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-vue-next'
 import { useUiStore } from '@/stores/ui.store'
+import ErrorDetails from './ErrorDetails.vue'
 
 export default {
   name: 'ToastContainer',
 
-  components: { X },
+  components: { ErrorDetails, X },
 
   computed: {
     ...mapState(useUiStore, ['toasts'])

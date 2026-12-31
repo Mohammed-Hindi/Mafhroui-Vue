@@ -99,7 +99,7 @@
                             <thead><tr><th>الطالب</th><th>الموكلة</th><th>المنجزة</th><th>المتأخرة</th><th>نسبة الإنجاز</th><th>آخر نشاط</th></tr></thead>
                             <tbody>
                               <tr v-for="m in g.members" :key="m.id">
-                                <td class="pt-strong"><button type="button" class="pb-link" @click.stop="openStudent(g, m)">{{ m.name }}</button></td>
+                                <td class="pt-strong"><button type="button" class="pb-link" @click.stop="openStudent(g, m)">{{ m.name }}</button> <small v-if="m.archived" class="pt-muted">(حساب مؤرشف)</small></td>
                                 <td>{{ m.total }}</td>
                                 <td>{{ m.done }}</td>
                                 <td><span :class="lateClass(studentLate(g.id, m.id))">{{ studentLate(g.id, m.id) ?? '…' }}</span></td>

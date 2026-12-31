@@ -3,7 +3,7 @@
   <NewPasswordCards
     title="تعيين كلمة مرور جديدة" subtitle="اختر كلمة مرور قوية لحسابك في المنصة"
     :done="submitted" :blocked="blocked" :loading="isLoading || checking"
-    :error="pageError || authError || ''" :server-errors="serverErrors" @submit="handleSubmit"
+    :error="pageError || authError || ''" :server-errors="serverErrors" :ask-email="!email" @submit="handleSubmit"
   />
 </template>
 
@@ -13,10 +13,10 @@ import { useAuthStore } from '@/stores/auth.store'
 import NewPasswordCards from '@/components/auth/NewPasswordCards.vue'
 
 const INVITE_ERRORS = {
-  used: 'تم استخدام رابط الدعوة هذا مسبقًا لتعيين كلمة المرور. سجّل/سجّلي الدخول مباشرة بالبريد الإلكتروني وكلمة المرور.',
-  expired: 'انتهت صلاحية رابط الدعوة. اطلب/اطلبي رابط دعوة جديد من المشرف.',
+  used: 'استُخدم هذا الرابط من قبل لتعيين كلمة المرور. سجّل الدخول بها، أو اطلب رابطًا جديدًا من «نسيت كلمة المرور».',
+  expired: 'انتهت صلاحية هذا الرابط. اطلب رابطًا جديدًا من «نسيت كلمة المرور».',
   restricted: 'تم إيقاف هذا الحساب، يرجى التواصل مع العمادة.',
-  invalid: 'رابط الدعوة غير صالح.'
+  invalid: 'هذا الرابط غير صحيح أو ناقص: انسخه كاملًا من الرسالة، أو اطلب رابطًا جديدًا من «نسيت كلمة المرور».'
 }
 
 export default {
@@ -55,9 +55,9 @@ export default {
         this.blocked = true
         this.pageError = INVITE_ERRORS[status] || INVITE_ERRORS.invalid
       }
-    } catch {
+    } catch (err) {
       this.blocked = true
-      this.pageError = INVITE_ERRORS.invalid
+      this.pageError = err.normalized?.status === 404 ? INVITE_ERRORS.invalid : [err.normalized?.message || err.message, err.normalized?.hint].filter(Boolean).join(' ')
     } finally {
       this.checking = false
     }
@@ -68,7 +68,7 @@ export default {
 
     async handleSubmit(form) {
       try {
-        await this.acceptInvite(this.token, { ...form, email: this.email })
+        await this.acceptInvite(this.token, { ...form, email: this.email || form.email })
         this.submitted = true
       } catch (err) {
         this.serverErrors = err.normalized?.errors || {}

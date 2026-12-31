@@ -21,6 +21,15 @@
         <li :class="['au-pass-req', checks.number && 'is-ok']"><component :is="checks.number ? 'CheckCircle2' : 'Circle'" :size="15" /> رقم <bdi dir="ltr">(0–9)</bdi></li>
       </ul>
 
+      <label v-if="askEmail" class="au-split-field">
+        <span>البريد الجامعي</span>
+        <span :class="['au-split-input', errors.email && 'is-invalid']">
+          <Mail :size="18" />
+          <input v-model.trim="form.email" type="email" autocomplete="username" dir="ltr" @blur="validateEmail">
+        </span>
+        <small v-if="errors.email" class="au-split-error">{{ errors.email }}</small>
+      </label>
+
       <label class="au-split-field">
         <span>كلمة المرور الجديدة</span>
         <span :class="['au-split-input', errors.password && 'is-invalid']">
@@ -51,7 +60,7 @@
 </template>
 
 <script>
-import { AlertCircle, Check, CheckCircle2, Circle, Eye, EyeOff, Lock, LogIn, ShieldCheck } from 'lucide-vue-next'
+import { AlertCircle, Check, CheckCircle2, Circle, Eye, EyeOff, Lock, LogIn, Mail, ShieldCheck } from 'lucide-vue-next'
 import AuthSplit from '@/components/auth/AuthSplit.vue'
 import PasswordStrengthMeter from '@/components/shared/PasswordStrengthMeter.vue'
 import { required, strongPassword, matches, passwordStrength } from '@/utils/validators'
@@ -59,7 +68,7 @@ import { required, strongPassword, matches, passwordStrength } from '@/utils/val
 export default {
   name: 'NewPasswordCards',
 
-  components: { AlertCircle, AuthSplit, Check, CheckCircle2, Circle, Eye, EyeOff, Lock, LogIn, PasswordStrengthMeter, ShieldCheck },
+  components: { AlertCircle, AuthSplit, Check, CheckCircle2, Circle, Eye, EyeOff, Lock, LogIn, Mail, PasswordStrengthMeter, ShieldCheck },
 
   props: {
     title: { type: String, default: 'تغيير كلمة المرور' },
@@ -71,6 +80,7 @@ export default {
     /** رابط غير صالح/مستخدم/منتهٍ: يُخفى الفورم ويُعرض الخطأ مع زر الدخول */
     blocked: { type: Boolean, default: false },
     loading: { type: Boolean, default: false },
+    askEmail: { type: Boolean, default: false },
     error: { type: String, default: '' },
     /** أخطاء حقول الخادم بعد الإرسال */
     serverErrors: { type: Object, default: () => ({}) }
@@ -81,8 +91,8 @@ export default {
   data() {
     return {
       show: false,
-      form: { password: '', password_confirmation: '' },
-      errors: { password: '', password_confirmation: '' }
+      form: { email: '', password: '', password_confirmation: '' },
+      errors: { email: '', password: '', password_confirmation: '' }
     }
   },
 
@@ -96,10 +106,16 @@ export default {
   watch: {
     serverErrors(v) {
       this.errors.password = v.password?.[0] || this.errors.password
+      this.errors.email = v.email?.[0] || ''
     }
   },
 
   methods: {
+    validateEmail() {
+      this.errors.email = this.askEmail && !/^\S+@\S+\.\S+$/.test(this.form.email) ? 'أدخل البريد الجامعي الذي وصلتك عليه الرسالة' : ''
+      return !this.errors.email
+    },
+
     validatePassword() {
       this.errors.password = required(this.form.password, 'كلمة المرور') || strongPassword(this.form.password)
       return !this.errors.password
@@ -113,7 +129,7 @@ export default {
     },
 
     submit() {
-      const ok = [this.validatePassword(), this.validateConfirmation()].every(Boolean)
+      const ok = [this.validateEmail(), this.validatePassword(), this.validateConfirmation()].every(Boolean)
       if (ok) this.$emit('submit', { ...this.form })
     }
   }

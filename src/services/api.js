@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { STORAGE_KEYS } from '@/utils/constants'
+import { normalizeError, readBlobError } from '@/utils/errorDetails'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api',
@@ -44,7 +45,7 @@ api.interceptors.request.use((config) => {
   }
 
   // رفع الملفات (multipart) والعمليات الجماعية الثقيلة (استيراد/تراجع، إشعار جماعي، مهام دفعة)
-  // قد تتجاوز المهلة الافتراضية (20s) فيُلغى الطلب ويظهر "حدث خطأ غير متوقع" رغم أن الخادم
+  // قد تتجاوز المهلة الافتراضية (20s) فيُلغى الطلب رغم أن الخادم
   // قد يكون أتمّ العملية — امنحها مهلة أوسع.
   const isUpload = typeof FormData !== 'undefined' && config.data instanceof FormData
   const isBulk = /\/(import\/(confirm|revert)|notify\/bulk\/send|tasks\/batch)/.test(config.url || '')
@@ -54,16 +55,6 @@ api.interceptors.request.use((config) => {
 
   return config
 })
-
-function normalizeError(error) {
-  const data = error.response?.data
-
-  return {
-    status: error.response?.status ?? null,
-    message: data?.message || 'حدث خطأ غير متوقع، حاول مرة أخرى.',
-    errors: data?.errors || {},
-  }
-}
 
 api.interceptors.response.use(
   (response) => response,
@@ -76,6 +67,7 @@ api.interceptors.response.use(
       return api(config)
     }
 
+    await readBlobError(error)
     error.normalized = normalizeError(error)
 
     if (error.response) {
