@@ -1,6 +1,4 @@
 <template>
-  <!-- مواعيد المناقشات للمشرف بنمط البوابة: كارت واحد فيه جدول يملأ الشاشة ورأسه ثابت أثناء التمرير،
-       الشعبة كزر يفتح تفاصيل المجموعة (المشروع + الأعضاء)، والموعد في خانة واحدة + شريط الملخص الأخضر -->
   <div class="dash aps-page">
     <section class="gr gr-card sup-tall-card">
       <div class="sup-tall-slide">
@@ -12,6 +10,7 @@
                 <thead>
                   <tr>
                     <th class="hm-center">الشعبة</th>
+                    <th class="hm-center">دورك</th>
                     <th>المجموعة</th>
                     <th>المشروع</th>
                     <th>الطلاب وأماكن تواجدهم</th>
@@ -21,36 +20,38 @@
                 </thead>
                 <tbody>
                   <tr v-for="r in shown" :key="r.id" class="gr-row">
-                    <!-- الشعبة: زر يفتح تفاصيل المجموعة -->
                     <td class="hm-center">
-                      <button type="button" class="ev-sec-chip aps-sec" :title="`تفاصيل ${r.team}`" @click="openTeam(r.teamId)">شعبة {{ r.section }}</button>
+                      <button v-if="r.mine" type="button" class="ev-sec-chip aps-sec" :title="`تفاصيل ${r.team}`" @click="openTeam(r.teamId)">شعبة {{ r.section }}</button>
+                      <span v-else class="ev-sec-chip">شعبة {{ r.section }}</span>
                     </td>
+                    <td class="hm-center"><span :class="['aps-role', r.mine && 'is-mine']">{{ r.mine ? 'مشرف' : 'مناقش' }}</span></td>
                     <td><b>{{ r.team }}</b></td>
                     <td class="ad-proj-cell">
                       <b>{{ r.project }}</b>
                       <span v-if="r.spec" class="ad-proj-spec">{{ r.spec }}</span>
                     </td>
                     <td>
-                      <ul class="dp-students">
+                      <span v-if="!r.mine">المشرف: {{ r.supervisor }}</span>
+                      <ul v-else class="dp-students">
                         <li v-for="m in r.members" :key="m.id">{{ m.name }} <span class="pt-muted">— {{ REGIONS[m.region] || 'غير محدد' }}</span></li>
                         <li v-if="!r.members.length" class="pt-muted">—</li>
                       </ul>
                     </td>
-                    <!-- الموعد: التاريخ بارز والوقت سطر ثانوي -->
                     <td class="hm-center">
                       <span class="mono aps-date">{{ r.date }}</span>
                       <span class="svm-when">{{ r.time }}</span>
                     </td>
                     <td class="hm-center"><bdi>{{ r.room }}</bdi></td>
                   </tr>
-                  <tr v-if="!rows.length"><td colspan="6" class="gr-empty">لم تُنشر مواعيد مناقشات لمجموعاتك بعد</td></tr>
+                  <tr v-if="!rows.length"><td colspan="7" class="gr-empty">لم تُنشر مناقشات لمجموعاتك أو مناقشات تشارك فيها بعد</td></tr>
                 </tbody>
               </table>
             </div>
           </template>
           <template #after>
             <div class="gr-sumbar dp-sumbar">
-              <span>عدد المناقشات: {{ rows.length }}</span>
+              <span>مناقشات مجموعاتك: {{ rows.filter((r) => r.mine).length }}</span>
+              <span>تناقش فيها: {{ rows.filter((r) => !r.mine).length }}</span>
               <span>القاعات: {{ [...new Set(rows.map((r) => r.room))].join('، ') || '—' }}</span>
               <span>الأيام: {{ new Set(rows.map((r) => r.date)).size }}</span>
             </div>
@@ -59,7 +60,6 @@
       </div>
     </section>
 
-    <!-- تفاصيل المجموعة (مشتركة مع صفحة الاجتماعات) -->
     <TeamDetailsModal v-model="teamOpen" :team-id="teamId" :spec="specOf(teamId)" />
   </div>
 </template>
@@ -86,16 +86,19 @@ export default {
     ...mapState(useDiscussionsStore, ['discussions', 'discussionsLoading']),
     ...mapState(useAuthStore, ['user']),
 
-    /** GET /discussions — المنشورة (confirmed) لمجموعات المشرف فقط، مرتبة بالموعد */
     rows() {
       const me = this.user?.id
+      const supervises = (d) => d.supervisor_id === me || d.project?.team?.supervisor_id === me
+      const examines = (d) => String(d.committee || '').split(' | ')[0].split(/[،,]/).some((name) => name.trim() === this.user?.name)
       return this.discussions
-        .filter((d) => d.status === 'confirmed' && (d.supervisor_id === me || d.project?.team?.supervisor_id === me))
+        .filter((d) => d.status === 'confirmed' && (supervises(d) || examines(d)))
         .map((d) => {
           const teamId = d.project?.team?.id ?? d.project?.team_id ?? null
           const g = this.groups.find((x) => x.id === teamId)
           return {
             id: d.id,
+            mine: supervises(d),
+            supervisor: d.supervisor?.name || '—',
             teamId,
             section: d.project?.team?.section || g?.section || '—',
             team: d.project?.team?.name || g?.teamName || '—',
@@ -112,20 +115,17 @@ export default {
   },
 
   created() {
-    this.fetchDiscussions().catch(() => this.$toast?.error('تعذّر تحميل مواعيد المناقشات'))
-    // مجموعات المشرف (GET /progress) — الأعضاء وأماكن تواجدهم وبيانات التخصص
+    this.fetchDiscussions().catch((err) => this.$toast?.error(`تعذّر تحميل مواعيد المناقشات: ${err.normalized?.message}`))
     loadGroups().then((gs) => { this.groups = gs }).catch(() => {})
   },
 
   methods: {
     ...mapActions(useDiscussionsStore, ['fetchDiscussions']),
 
-    /** تخصص المجموعة (لسطر العنوان الفرعي في نافذة التفاصيل) */
     specOf(teamId) {
       return this.groups.find((g) => g.id === teamId)?.spec || ''
     },
 
-    /** فتح تفاصيل المجموعة (النافذة المشتركة مع صفحة الاجتماعات) */
     openTeam(teamId) {
       if (!teamId) return
       this.teamId = teamId
@@ -134,3 +134,9 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.aps-table .aps-date, .aps-table .ev-sec-chip { white-space: nowrap; }
+.aps-role { display: inline-block; padding: 3px 10px; border-radius: 4px; font-size: 12.5px; font-weight: 700; color: var(--color-success); background: color-mix(in srgb, var(--color-success) 10%, var(--color-surface)); }
+.aps-role.is-mine { color: var(--ucas-blue); background: color-mix(in srgb, var(--ucas-blue) 9%, var(--color-surface)); }
+</style>

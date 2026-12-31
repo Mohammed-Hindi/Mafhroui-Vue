@@ -4,7 +4,6 @@ const DashboardPageCommittee = () => import('@/views/committee/DashboardPage.vue
 const TeamsPageCommittee = () => import('@/views/committee/TeamsPage.vue')
 const MembersPageCommittee = () => import('@/views/committee/MembersPage.vue')
 const ProposalsPageCommittee = () => import('@/views/committee/ProposalsPage.vue')
-const AppointmentsPageCommittee = () => import('@/views/committee/AppointmentsPage.vue')
 const ProjectArchivePageCommittee = () => import('@/views/committee/ProjectArchivePage.vue')
 const ProjectDetailPageCommittee = () => import('@/views/committee/ProjectDetailPage.vue')
 const ProgressPageCommittee = () => import('@/views/committee/ProgressPage.vue')
@@ -16,7 +15,6 @@ const DashboardPage = () => import('@/views/committee/DashboardPage.vue')
 const TeamsPage = () => import('@/views/committee/TeamsPage.vue')
 const MembersPage = () => import('@/views/committee/MembersPage.vue')
 const ProposalsPage = () => import('@/views/committee/ProposalsPage.vue')
-const AppointmentsPage = () => import('@/views/committee/AppointmentsPage.vue')
 const ProjectArchivePage = () => import('@/views/committee/ProjectArchivePage.vue')
 const ProjectDetailPage = () => import('@/views/committee/ProjectDetailPage.vue')
 const ProgressPage = () => import('@/views/committee/ProgressPage.vue')
@@ -62,7 +60,7 @@ export default [
       {
         path: 'appointments',
         name: 'committee-appointments',
-        component: AppointmentsPageCommittee,
+        component: () => import('@/views/super-admin/DiscussionsTools.vue'),
         meta: { title: 'مواعيد المناقشات' }
       },
       {
