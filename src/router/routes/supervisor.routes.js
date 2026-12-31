@@ -7,7 +7,6 @@ const AppointmentsPageSupervisor = () => import('@/views/supervisor/Appointments
 const EvaluationsPageSupervisor = () => import('@/views/super-admin/EvaluationsPage.vue')
 const AssistantPageSupervisor = () => import('@/views/supervisor/AssistantPage.vue')
 
-// تحميل كسول + جلب مسبق وقت الفراغ (router/index.js) — حزمة أولى أصغر مع بقاء التنقّل فوريًا
 const ProfilePage = () => import('@/views/supervisor/ProfilePage.vue')
 const TeamsPage = () => import('@/views/supervisor/TeamsPage.vue')
 const TasksPage = () => import('@/views/supervisor/TasksPage.vue')
@@ -15,7 +14,6 @@ const MeetingsPage = () => import('@/views/supervisor/MeetingsPage.vue')
 const AppointmentsPage = () => import('@/views/supervisor/AppointmentsPage.vue')
 const AssistantPage = () => import('@/views/supervisor/AssistantPage.vue')
 
-/** مسارات لوحة المشرف — تُضاف صفحة بصفحة حسب الوصف */
 export default [
   {
     path: '/supervisor',
@@ -48,14 +46,12 @@ export default [
       {
         path: 'teams',
         name: 'supervisor-teams',
-        // المجموعات: سجل البوابة نفسه (فلاتر + تفاصيل + بروفايلات + طباعة تقرير)، والخادم يعيد مجموعات المشرف فقط
         component: () => import('@/views/super-admin/GroupsRegister.vue'),
         meta: { title: 'المجموعات' }
       },
       {
         path: 'proposals',
         name: 'supervisor-proposals',
-        // نفس صفحة المقترحات للإدارة العامة، بصلاحيات المشرف
         component: () => import('@/views/super-admin/ProposalsReview.vue'),
         meta: { title: 'المقترحات' }
       },
@@ -66,7 +62,6 @@ export default [
         meta: { title: 'المهام والتواصل' }
       },
       {
-        // دمجت «مهامي» ضمن صفحة المهام — يُحوّل للوجه المناسب
         path: 'my-tasks',
         name: 'supervisor-my-tasks',
         redirect: { name: 'supervisor-tasks', query: { tab: 'mine' } }
@@ -84,21 +79,24 @@ export default [
         meta: { title: 'مواعيد المناقشات' }
       },
       {
+        path: 'archive-queue',
+        name: 'supervisor-archive-queue',
+        component: () => import('@/views/super-admin/ArchiveQueue.vue'),
+        meta: { title: 'بانتظار الأرشفة' }
+      },
+      {
         path: 'project-archive',
         name: 'supervisor-project-archive',
-        // نفس أرشيف الإدارة العامة: مشاريع المشرف فقط + موافقته على التقارير النهائية
         component: () => import('@/views/super-admin/ArchiveBoard.vue'),
         meta: { title: 'أرشيف المشاريع' }
       },
       {
         path: 'progress',
         name: 'supervisor-progress',
-        // نفس تقدّم المشاريع للإدارة العامة: مجموعات المشرف فقط
         component: () => import('@/views/super-admin/ProgressBoard.vue'),
         meta: { title: 'تقدّم المشاريع' }
       },
       {
-        // دُمجت «الإعلانات والملفات» ضمن صفحة التواصل الموحّدة — يُحوّل لوجه الوارد
         path: 'announcements',
         name: 'supervisor-announcements',
         redirect: { name: 'supervisor-tasks', query: { tab: 'inbox' } }

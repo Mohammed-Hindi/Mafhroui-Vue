@@ -1,21 +1,15 @@
 <template>
-  <!-- مقترحات مشاريع التخرج للإدارة العامة — بطاقة بنمط البوابة:
-       تبويبات الحالة بعدّادات ← فلاتر منفصلة تُرسل للخادم (GET /proposals) ← جدول برأس سماوي
-       ← "عرض المقترح": نافذة منبثقة (المقترح / محاولات الرفض / التقارير) مع لوحة جانبية بالقرار -->
   <section :class="['gr', 'gr-card', isSupervisor && 'sup-tall-card']">
-    <!-- فلاتر مستقلة (الحالة + الدرجة/التخصص + الفئة + المشرف) ثم عدد الصفوف — بلا عنوان مكرّر فالتوب بار يعرضه -->
     <div class="gr-filters" aria-label="تصفية المقترحات">
       <label class="gr-search">
         <Search :size="16" />
         <input :value="f.search" type="search" :placeholder="isSupervisor ? 'بحث بالمشروع أو الفريق أو الشعبة…' : 'بحث بالمشروع أو الفريق أو الشعبة أو المشرف…'" @input="onSearch($event.target.value)">
       </label>
-      <!-- الحالة فلتر بدل شريط التبويبات (العدّ بين قوسين) -->
       <label class="gr-pick">
         <select :value="f.status" class="gr-select" aria-label="الحالة" @change="setFilter('status', $event.target.value)">
           <option v-for="t in tabs" :key="t.value" :value="t.value">{{ t.label }} ({{ count(t.value) }})</option>
         </select>
       </label>
-      <!-- المشرف: فلتر التخصص (محليًا — الخادم لا يفلتر به) -->
       <label v-if="isSupervisor" class="gr-pick">
         <select :value="f.spec" class="gr-select" aria-label="التخصص" @change="setFilter('spec', $event.target.value)">
           <option value="">كل التخصصات</option>
@@ -48,7 +42,6 @@
       </label>
     </div>
 
-    <!-- المشرف: الجدول يملأ ارتفاع الشاشة ورأسه يثبت أثناء التمرير -->
     <div :class="isSupervisor && 'sup-tall-slide'">
       <SlideTable :rows="rows" :size="pageSize" label="المقترحات">
         <template #default="{ rows: slideRows }">
@@ -79,7 +72,6 @@
           </div>
         </template>
 
-        <!-- شريط الملخص الأخضر أسفل الجدول (نفس سجل المجموعات) — يتبع الفلاتر -->
         <template #after>
           <div class="gr-sumbar">
             <span>عدد المقترحات: {{ rows.length }}</span>
@@ -91,10 +83,8 @@
       </SlideTable>
     </div>
 
-    <!-- عرض المقترح: نافذة منبثقة (رأس بالحالة والتنقّل ← المحتوى + لوحة جانبية بالقرار) -->
     <BaseModal :model-value="!!view.p" :title="view.p?.name || ''" size="xl" @update:model-value="!$event && close()">
       <div v-if="view.p" class="prd prd-modal">
-        <!-- رأس المقترح: الشعبة في خانة مستقلة، ثم الفريق والحالة والمشرف والدرجة ونوع المشروع، والأدوات (التنقّل + ملف المقترح) -->
         <header class="prd-head prd-hero">
           <span class="prd-hero-sec"><small>الشعبة</small><b>{{ view.p.team?.section || '—' }}</b></span>
           <div class="prd-title">
@@ -119,7 +109,6 @@
           </div>
         </header>
 
-        <!-- سبب الرفض: فقط لمقترح مرفوض (أو مطلوب تعديله)، في مكان بارز أعلى النافذة -->
         <div v-if="['rejected', 'changes'].includes(view.p.status) && view.p.rejection_reason" class="prd-reject" role="alert">
           <span class="prd-reject-ic"><XCircle :size="20" /></span>
           <div>
@@ -128,9 +117,7 @@
           </div>
         </div>
 
-        <!-- بوب أب واحد مكدّس: القرار ← محاولات الرفض (عند وجودها) ← التقارير ← سجل التقديم، بلا تبويبات ولا تكرار لزر الملف -->
         <div class="prd-body">
-          <!-- بطاقة المشرف: تظهر عند الضغط على اسمه بالرأس — ملخّص إشرافه من القائمة الحالية -->
           <section v-if="supOpen && view.p.supervisor" class="prd-sec prd-supinfo">
             <h4 class="prd-sec-h"><UserRound :size="17" /> المشرف: {{ view.p.supervisor.name }}
               <button type="button" class="prd-sec-close" aria-label="إغلاق بطاقة المشرف" @click="supOpen = false"><X :size="16" /></button>
@@ -148,7 +135,6 @@
             </ul>
           </section>
 
-          <!-- 1) القرار: اعتماد/رفض/طلب تعديل، أو تفاصيل القرار إن بُتّ -->
           <section :class="['prd-verdict', `is-${view.p.status}`]">
             <header>
               <span class="prd-verdict-ic"><component :is="view.p.status === 'approved' ? CheckCircle2 : view.p.status === 'pending' ? Hourglass : view.p.status === 'changes' ? PencilLine : XCircle" :size="20" /></span>
@@ -160,7 +146,6 @@
               <div><dt>تاريخ القرار</dt><dd class="mono">{{ day(view.p.updated_at) }}</dd></div>
               <div v-if="view.p.rejection_reason" class="is-wide"><dt>{{ view.p.status === 'changes' ? 'المطلوب تعديله' : 'سبب الرفض' }}</dt><dd>{{ view.p.rejection_reason }}</dd></div>
             </dl>
-            <!-- لم يُبتّ بعد ويملك صلاحية البتّ: خانة القرار (موافقة / طلب تعديل / رفض) -->
             <form v-else-if="canReviewProposals" class="prd-decide" @submit.prevent="decide('approved')">
               <label class="pfield">
                 <span>ملاحظات على المقترح <small>(مطلوبة للرفض وطلب التعديل)</small></span>
@@ -172,11 +157,9 @@
                 <button type="button" class="pbtn is-red" :disabled="!draft.projectNote || deciding" @click="decide('rejected')"><X :size="16" /> رفض المقترح</button>
               </div>
             </form>
-            <!-- لم يُبتّ بعد وبلا صلاحية بتّ: عرض فقط (الافتراضي للمشرف حتى تمنحه العمادة الصلاحية) -->
             <p v-else class="prd-readonly"><Eye :size="16" /> لديك صلاحية عرض فقط — لا يمكنك اعتماد المقترح أو رفضه. تواصل مع العمادة لتعديل صلاحياتك.</p>
           </section>
 
-          <!-- 2) محاولات التقديم والرفض: العدّاد + كل رفض بسببه (يظهر فقط عند وجود رفض) -->
           <section v-if="rejections.length || rejectedReports.length" class="prd-sec">
             <h4 class="prd-sec-h"><XCircle :size="17" /> محاولات التقديم والرفض <span class="prd-sec-n">{{ Math.max(rejectCount(view.p), rejections.length) + rejectedReports.length }}</span></h4>
             <div class="pr-meter">
@@ -202,7 +185,6 @@
               </li>
             </ol>
 
-            <!-- التقارير النهائية المرفوضة: كل نسخة مرفوضة بملفها وسبب رفضها ومن رفضها -->
             <template v-if="rejectedReports.length">
               <h4 class="pr-h">التقارير المرفوضة</h4>
               <ol class="pr-rejects">
@@ -223,7 +205,6 @@
             </template>
           </section>
 
-          <!-- 3) التقارير النهائية: المعتمد (والمشرف يرى الأحدث بانتظار موافقته) -->
           <section v-if="view.p.final_reports.length" class="prd-sec">
             <h4 class="prd-sec-h"><Check :size="17" /> التقارير النهائية <span class="prd-sec-n">{{ shownReports.length }}</span></h4>
             <p v-if="!shownReports.length" class="pt-muted">لا يوجد تقرير معتمد بعد.</p>
@@ -233,14 +214,12 @@
                 <div>
                   <b>{{ r.status === 'approved' ? 'التقرير المعتمد' : 'بانتظار موافقتك' }} <small class="pt-muted">نسخة {{ r.no }}</small></b>
                   <span class="pt-muted">{{ day(r.created_at) }} · رفعه {{ r.uploaded_by || '—' }}</span>
-                  <!-- مسار الاعتماد: من اعتمد التقرير في المرة الأولى (المشرف) والثانية (لجنة الإشراف) -->
                   <span v-if="reportInfo(r)" class="pr-review">
                     <span :class="['rv-pill', REVIEW[reportInfo(r).review_status || 'pending_supervisor']?.tone]">{{ REVIEW[reportInfo(r).review_status || 'pending_supervisor']?.label }}</span>
                     <span v-if="reportInfo(r).supervisor_reviewer" class="pt-muted">اعتماد المشرف: {{ reportInfo(r).supervisor_reviewer.name }}</span>
                     <span v-if="reportInfo(r).committee_reviewer" class="pt-muted">اعتماد اللجنة: {{ reportInfo(r).committee_reviewer.name }}</span>
                     <span v-if="reportInfo(r).review_note" class="pt-muted">الملاحظة: {{ reportInfo(r).review_note }}</span>
                   </span>
-                  <!-- المشرف: موافقته ترفع التقرير للجنة الإشراف -->
                   <span v-if="isSupervisor && reportInfo(r)?.review_status === 'pending_supervisor'" class="pr-review-act">
                     <input v-model.trim="reportNote" type="text" class="ev-input" placeholder="سبب الرفض (مطلوب عند الرفض)">
                     <button type="button" class="pbtn is-red is-sm" :disabled="reviewing || !reportNote" @click="reviewLatest(r, false)">رفض</button>
@@ -252,7 +231,6 @@
             </ul>
           </section>
 
-          <!-- 4) سجل التقديم -->
           <section v-if="view.history.length" class="prd-sec">
             <h4 class="prd-sec-h"><FileText :size="17" /> سجل التقديم</h4>
             <ol class="tl-log">
@@ -288,7 +266,6 @@ const STATUS = {
   rejected: { label: 'مرفوض', pill: 'is-rejected' }
 }
 const CHANGES_PREFIX = PROPOSAL_CHANGES_PREFIX
-/** محاولات التقديم المسموحة — تطابق ProposalService::MAX_REJECTIONS (نفس ثابت صفحة مقترح الطالب) */
 const MAX_ATTEMPTS = 3
 const HISTORY = { submit: 'قدّم المقترح', resubmit: 'أعاد تقديم المقترح', reject: 'رفض المقترح' }
 const EMPTY = { status: '', degree: '', gender: '', supervisor_id: '', search: '', spec: '' }
@@ -330,20 +307,16 @@ export default {
   computed: {
     ...mapState(useAuthStore, ['userRole', 'user', 'canReviewProposals']),
     ...mapState(useTeamsStore, ['specializationFilterOptions']),
-    /** الصفوف المعروضة: كل الفلاتر مجتمعة (متتالية ومنطقية) + البحث — محليًا */
     rows() {
       return this.all.filter((p) => this.passes(p, this.f))
     },
-    /** التخصصات من دليل الهيكل الأكاديمي — تظهر الإضافات الجديدة ولو بلا مقترحات */
     specs() {
       return this.specializationFilterOptions.map((o) => o.value)
     },
-    /** الدرجات المتاحة حسب باقي الفلاتر */
     degreeOptions() {
       const present = new Set(this.baseExcept('degree').map((p) => String(p.degree)))
       return Object.entries(DEGREES).filter(([k]) => present.has(String(k))).map(([value, label]) => ({ value, label }))
     },
-    /** الفئة (طلاب/طالبات) المتاحة حسب باقي الفلاتر */
     genderOptions() {
       const g = new Set()
       this.baseExcept('gender').forEach((p) => (p.members || []).forEach((m) => m.gender && g.add(m.gender)))
@@ -352,7 +325,6 @@ export default {
       if (g.has('female')) opts.push({ value: 'female', label: 'طالبات' })
       return opts
     },
-    /** ملخّص المشرف المفتوح: عدد مقترحاته وتخصصاته ومجموعاته (من القائمة الحالية، بلا طلب إضافي) */
     supInfo() {
       const sid = this.view.p?.supervisor?.id
       if (!sid) return { count: 0, specs: [], groups: [] }
@@ -363,21 +335,17 @@ export default {
         groups: list.map((p) => ({ id: p.id, section: p.team?.section || '—', project: p.name, status: p.status }))
       }
     },
-    /** المشرف: نفس الصفحة بصلاحياته — مقترحات مجموعاته (الخادم يقيّدها) + موافقته على التقرير النهائي */
     isSupervisor() {
       return this.userRole === 'supervisor'
     },
-    /** موقع المقترح المفتوح ضمن القائمة الحالية (للتنقّل السابق/التالي) */
     viewIndex() {
       return this.view.p ? this.rows.findIndex((r) => r.id === this.view.p.id) : -1
     },
-    /** المشرفون المتاحون حسب باقي الفلاتر (مثلًا عند اختيار طالبات: مشرفو الطالبات فقط) */
     supervisors() {
       const map = new Map()
       this.baseExcept('supervisor_id').forEach((p) => p.supervisor && map.set(p.supervisor.id, p.supervisor))
       return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'ar'))
     },
-    /** نسخ التقرير النهائي مع رقم النسخة (final_reports الأحدث أولًا) وحالة اعتمادها من GET /projects/{id}/final-reports */
     reportVersions() {
       const list = this.view.p?.final_reports || []
       return list.map((r, i) => {
@@ -388,11 +356,9 @@ export default {
     rejectedReports() {
       return this.reportVersions.filter((r) => r.status === 'rejected')
     },
-    /** تبويب التقرير: المعتمد فقط، والمشرف يرى معه الأحدث بانتظار موافقته */
     shownReports() {
       return this.reportVersions.filter((r, i) => r.status === 'approved' || (this.isSupervisor && i === 0 && r.status === 'pending_supervisor'))
     },
-    /** المحاولات المستخدمة: عدد مرات التقديم (أولي + إعادات)، ولا يقل عن مرات الرفض */
     attemptsUsed() {
       const subs = this.view.raw.filter((h) => ['submit', 'resubmit'].includes(h.action)).length
       return Math.min(MAX_ATTEMPTS, Math.max(subs, this.rejections.length + (this.view.p?.status === 'pending' ? 1 : 0), 1))
@@ -402,11 +368,9 @@ export default {
       const list = this.view.raw.map((h, i) => ({ h, i })).filter(({ h }) => h.action === 'reject').map(({ h, i }) => {
         const reason = h.meta?.reason || ''
         const changes = reason.startsWith(CHANGES_PREFIX)
-        // التقديم الذي رُفض: آخر تقديم/إعادة تقديم قبل هذا الرفض
         const sub = this.view.raw.slice(0, i).reverse().find((x) => ['submit', 'resubmit'].includes(x.action))
         return { changes, reason: changes ? reason.slice(CHANGES_PREFIX.length) : reason, who: h.user?.name || '—', at: fmt(h.created_at), submittedAt: sub ? fmt(sub.created_at) : '', submittedBy: sub?.user?.name || '' }
       })
-      // سجلات قديمة بلا سجل مراجعة: نعرض الرفض الحالي على الأقل
       const p = this.view.p
       if (!list.length && p && ['rejected', 'changes'].includes(p.status) && p.rejection_reason) {
         list.push({ changes: p.status === 'changes', reason: p.rejection_reason, who: '—', at: fmt(p.updated_at) })
@@ -416,7 +380,6 @@ export default {
   },
 
   watch: {
-    // زر الرجوع في المتصفح: إزالة ?proposal تعيد للقائمة
     '$route.query.proposal'(id) {
       if (!id && this.view.p) this.view = { tab: 'proposal', p: null, loading: false, history: [], raw: [] }
     }
@@ -425,7 +388,6 @@ export default {
   async created() {
     useTeamsStore().fetchOrgCatalog().catch(() => {})
     await this.reload()
-    // رابط مباشر لمقترح (?proposal=ID) — يفتحه داخل الصفحة
     const id = Number(this.$route.query.proposal)
     const p = id && this.all.find((x) => x.id === id)
     if (p) this.open(p)
@@ -434,18 +396,15 @@ export default {
   methods: {
     day: (v) => (v ? String(v).slice(0, 10) : '—'),
 
-    // بيانات قديمة قد ترفض بلا عدّاد: المرفوض حاليًا يُحسب مرة على الأقل
     rejectCount(p) {
       return p.rejection_count || (['rejected', 'changes'].includes(p.status) ? 1 : 0)
     },
 
-    /** العدد لكل حالة ضمن باقي الفلاتر المفعّلة (عدّاد منطقي متتالٍ) */
     count(status) {
       const list = this.baseExcept('status')
       return status ? list.filter((p) => p.status === status).length : list.length
     },
 
-    /** هل يمرّ المقترح من مجموعة فلاتر (كلها مجتمعة) + البحث */
     passes(p, f) {
       if (f.status && p.status !== f.status) return false
       if (f.degree && String(p.degree) !== String(f.degree)) return false
@@ -457,18 +416,15 @@ export default {
       return true
     },
 
-    /** القائمة مفلترة بكل الفلاتر عدا المفتاح المحدَّد — لاشتقاق خيارات ذلك الفلتر (تتالٍ) */
     baseExcept(key) {
       const f = { ...this.f, [key]: '' }
       return this.all.filter((p) => this.passes(p, f))
     },
 
-    /** المشرف يرى مقترحات وتقارير مجموعاته فقط (لا يُعتمد على تقييد الخادم وحده) */
     mine(list) {
       return this.isSupervisor ? list.filter((p) => p.supervisor?.id === this.user?.id) : list
     },
 
-    /** القائمة الكاملة لمرة واحدة؛ كل الفلترة والعدّ تتمّ محليًا */
     async reload() {
       this.loading = true
       try {
@@ -480,11 +436,9 @@ export default {
       } finally {
         this.loading = false
       }
-      // مزامنة نقطة الإجراء بالسايد بار مع عدد المنتظرة
       useUiStore().fetchPendingProposals()
     },
 
-    /** فلاتر مجتمعة ومتتالية: اختيار فلتر يبقي البقية، والخيارات تتضيّق حسب بعضها */
     setFilter(key, value) {
       this.f = { ...this.f, [key]: value }
     },
@@ -494,7 +448,6 @@ export default {
       this.searchTimer = setTimeout(() => { this.f = { ...this.f, search: value.trim() } }, 300)
     },
 
-    /** تفاصيل التقرير (الحالة والمعتمدون) من GET /projects/{id}/final-reports */
     reportInfo(r) {
       return this.reports.find((x) => x.id === r.id) || null
     },
@@ -505,8 +458,8 @@ export default {
       try {
         const { data } = await api.get(`/projects/${p.project_id}/final-reports`)
         if (this.view.p?.id === p.id) this.reports = data.data || data
-      } catch {
-        // يبقى العرض المختصر
+      } catch (err) {
+        this.$toast?.error(`لم تُحمَّل التقارير النهائية: ${err.normalized?.message}`)
       }
     },
 
@@ -528,27 +481,24 @@ export default {
       this.supOpen = false
       this.view = { tab: 'proposal', p, loading: true, history: [], raw: [] }
       this.loadReports(p)
-      // من راجع المقترح — GET /proposals/{id}؛ القائمة لا تحمله
       api.get(`/proposals/${p.id}`).then(({ data }) => {
         const d = data.data || data
         if (this.view.p?.id === p.id) this.view.p = { ...this.view.p, reviewed_by: d.reviewed_by }
       }).catch(() => {})
       this.draft = { projectNote: '' }
-      // من القائمة: push (زر الرجوع في المتصفح يعيد للقائمة) · بين المقترحات: replace
       if (String(this.$route.query.proposal) !== String(p.id)) this.$router[this.$route.query.proposal ? 'replace' : 'push']({ query: { ...this.$route.query, proposal: p.id } })
       try {
         const { data } = await api.get(`/proposals/${p.id}/history`)
         if (this.view.p?.id !== p.id) return
         this.view.raw = data.data || data
         this.view.history = this.view.raw.map((h) => ({ who: h.user?.name || '—', action: HISTORY[h.action] || h.action, at: fmt(h.created_at) }))
-      } catch {
-        // يبقى السجل فارغًا
+      } catch (err) {
+        this.$toast?.error(`لم يُحمَّل سجل التقديم: ${err.normalized?.message}`)
       } finally {
         this.view.loading = false
       }
     },
 
-    /** العودة للقائمة بنفس الفلاتر والشريحة */
     close() {
       this.view = { tab: 'proposal', p: null, loading: false, history: [], raw: [] }
       const { proposal, ...query } = this.$route.query
@@ -556,10 +506,9 @@ export default {
     },
 
     openFile(path) {
-      useTeamsStore().openProtectedFile(path).catch(() => this.$toast?.error('تعذّر فتح الملف'))
+      useTeamsStore().openProtectedFile(path).catch(() => {})
     },
 
-    /** القرار عبر الخادم (يرسل إشعارًا للفريق والمشرف)، ثم تحديث القوائم */
     async decide(status) {
       const p = this.view.p
       if (status === 'approved' && !window.confirm(`اعتماد مقترح "${p.name}"؟`)) return
@@ -570,7 +519,6 @@ export default {
         else await api.post(`/proposals/${p.id}/reject`, { rejection_reason: status === 'changes' ? CHANGES_PREFIX + reason : reason })
         this.$toast?.success(`${STATUS[status].label}: ${p.name} — أُرسل إشعار للفريق والمشرف`)
         await this.reload()
-        // يبقى المقترح مفتوحًا بحالته الجديدة
         const fresh = this.all.find((x) => x.id === p.id)
         if (fresh) this.view.p = fresh
       } catch (err) {

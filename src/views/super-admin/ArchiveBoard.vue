@@ -17,21 +17,18 @@
             <span v-else class="ab-stage-ph" aria-hidden="true"><UcasLogo :size="74" /></span>
             <span class="ab-stage-sec">شعبة {{ current.section }}</span>
             <span v-if="current.featured" class="ab-card-star"><Crown :size="14" /> مرموق</span>
-            <button v-if="report?.video_url" type="button" class="ab-play" aria-label="تشغيل فيديو البرومو" @click="viewing = files[1]"><PlayCircle :size="58" /></button>
-            <figcaption>{{ report?.video_url ? 'فيديو البرومو — اضغط للتشغيل' : report?.cover_url ? 'غلاف المشروع' : 'لم يُرفع غلاف بعد' }}</figcaption>
+            <button v-if="report?.video_url" type="button" class="ab-play" aria-label="تشغيل فيديو البرومو" @click="viewing = promo"><PlayCircle :size="58" /></button>
+            <figcaption>{{ report?.video_url ? 'فيديو العرض، اضغط للتشغيل' : report?.cover_url ? 'غلاف المشروع' : 'لم يُرفع غلاف بعد' }}</figcaption>
           </figure>
 
           <aside class="ab-info">
             <small class="ab-info-spec">{{ current.spec }} · {{ DEGREES[current.degree] }}</small>
             <h3>{{ current.project }}</h3>
-            <span class="ab-info-tags">
-              <span :class="['rv-pill', REVIEW[stageOf(current)].tone]">{{ REVIEW[stageOf(current)].short }}</span>
-              <span class="ab-info-done">{{ doneCount }} من {{ files.length }} تسليمات</span>
-            </span>
             <ProjectRating :stars="current.stars" :featured="current.featured" :featured-by="current.featuredBy" :featured-at="current.featuredAt" :size="16" />
             <dl class="ab-info-data">
               <div><dt><UserRound :size="14" /> المشرف</dt><dd>{{ current.supName }}</dd></div>
               <div><dt><CalendarDays :size="14" /> تسليم التقرير</dt><dd>{{ report ? formatDate(report.created_at) : '—' }}</dd></div>
+              <div><dt><Archive :size="14" /> تاريخ الأرشفة</dt><dd>{{ formatDate(current.archivedAt) }}</dd></div>
             </dl>
             <h5 class="ab-info-h"><Users :size="15" /> فريق المشروع <small>{{ current.members.length }}</small></h5>
             <ul class="ab-team">
@@ -39,52 +36,25 @@
               <li v-if="!current.members.length" class="pt-muted">لا يوجد طلاب</li>
             </ul>
             <button v-if="canFeature" type="button" :class="['pbtn ar-feature', current.featured ? 'is-green' : 'is-outline']" :aria-pressed="current.featured" @click="toggleFeatured(current)">
-              <Crown :size="15" /> {{ current.featured ? 'مرموق — معروض في المعرض' : 'تصنيف المشروع كمرموق (يظهر في المعرض)' }}
+              <Crown :size="15" /> {{ current.featured ? 'مرموق، معروض في المعرض' : 'تصنيف المشروع كمرموق (يظهر في المعرض)' }}
             </button>
-            <button v-if="!isSup && current.completed" type="button" :class="['pbtn', current.archived ? 'is-outline' : 'is-green']" :disabled="archiving" @click="toggleArchive(current)">
-              <Archive :size="15" /> {{ current.archived ? 'مؤرشف — إلغاء الأرشفة' : 'أرشفة المشروع' }}
+            <button v-if="!isSup" type="button" class="pbtn is-outline" :disabled="archiving" @click="unarchive">
+              <ArchiveRestore :size="15" /> إعادة إلى بانتظار الأرشفة
             </button>
           </aside>
         </div>
 
-        <section class="ad-flow" aria-label="مسار اعتماد التقرير النهائي">
-          <ol class="ad-flow-steps">
-            <li v-for="st in flow" :key="st.key" :class="['ad-flow-step', `is-${st.state}`]">
-              <span class="ad-flow-dot"><Check v-if="st.state === 'done'" :size="15" /><X v-else-if="st.state === 'bad'" :size="15" /><span v-else>{{ st.no }}</span></span>
-              <b>{{ st.label }}</b>
-              <small>{{ st.info }}</small>
-            </li>
-          </ol>
-          <p v-if="report?.review_status === 'rejected'" class="ad-flow-note"><X :size="16" /> سبب الرفض: {{ report.review_note }}</p>
-          <div v-if="report?.review_status === waitStage" class="ad-flow-act">
-            <span>{{ isSup ? 'رفع الطلاب التقرير النهائي — موافقتك ترسله لاعتماد لجنة الإشراف.' : 'وافق المشرف على التقرير — موافقة لجنة الإشراف تؤرشف المشروع.' }}</span>
-            <template v-if="rejecting">
-              <input v-model.trim="rejectNote" type="text" class="ev-input" placeholder="سبب الرفض (يظهر للطلاب)" aria-label="سبب الرفض">
-              <button type="button" class="pbtn is-outline" @click="rejecting = false">إلغاء</button>
-              <button type="button" class="pbtn is-red" :disabled="!rejectNote || reviewing" @click="review(current, false)">تأكيد الرفض</button>
-            </template>
-            <template v-else>
-              <button type="button" class="pbtn is-outline is-red-text" @click="rejecting = true">رفض</button>
-              <button type="button" class="pbtn is-green" :disabled="reviewing" @click="review(current, true)"><CheckCircle2 :size="16" /> {{ isSup ? 'موافقة المشرف' : 'موافقة لجنة الإشراف' }}</button>
-            </template>
-          </div>
-        </section>
-
         <h4 class="ad-sub">ملفات المشروع</h4>
-        <div class="ad-files">
-          <div
-            v-for="file in files" :key="file.key" :class="['ad-file', `is-${file.kind}`, !file.ok && 'is-missing']" role="button" :tabindex="file.ok ? 0 : -1"
-            :title="file.ok ? 'عرض الملف' : 'لم يُرفع بعد'" @click="file.ok && (viewing = file)" @keydown.enter="file.ok && (viewing = file)"
-          >
-            <component :is="file.icon" :size="24" class="ad-file-icon" />
-            <span class="ad-file-text">
-              <span class="ad-file-name">{{ file.name }}</span>
-              <small>{{ file.ok ? file.meta : 'لم يُرفع بعد' }}</small>
-            </span>
-            <span class="ad-file-tag">{{ file.tag }}</span>
-          </div>
-        </div>
+        <ReportFiles :report="report" />
 
+        <div class="ab-record">
+          <SkeletonLoader v-if="!record && !recordError" :rows="2" height="44px" />
+          <ErrorDetails v-else-if="recordError" :info="recordError" />
+          <template v-else>
+            <p v-if="record.archive_reason" class="ab-reason"><b>أرشفه {{ record.archived_by }} قبل اكتمال الموافقات</b>{{ record.archive_reason }}</p>
+            <ArchiveApprovals :item="record" />
+          </template>
+        </div>
     </section>
 
     <section v-else :class="['gr', 'gr-card', 'evp-card', isSup && 'sup-tall-card']">
@@ -125,16 +95,14 @@
             <option :value="100">100</option>
           </select>
         </label>
-        <button v-if="!isSup && archivableCount" type="button" class="pbtn is-green is-sm ab-archive-all" :disabled="archiving" @click="archiveAll">
-          <Archive :size="15" /> أرشفة الكل ({{ archivableCount }})
-        </button>
+        <router-link :to="{ name: isSup ? 'supervisor-archive-queue' : 'committee-archive-queue' }" class="pbtn is-outline is-sm ab-queue"><FolderClock :size="15" /> مشاريع بانتظار الأرشفة</router-link>
       </div>
 
         <SkeletonLoader v-if="loading" :rows="5" height="44px" />
       <template v-else-if="layout === 'gallery'">
         <div class="sup-tall-slide">
           <template v-if="!f.spec && !q">
-            <p v-if="!folders.length" class="gr-empty">لا توجد مشاريع</p>
+            <p v-if="!folders.length" class="gr-empty">{{ projects.length ? 'لا توجد مشاريع مطابقة' : 'الأرشيف فارغ. يدخله المشروع بعد موافقة أعضاء لجنة المناقشة.' }}</p>
             <SlideTable v-else :rows="folders" :size="pageSize" label="التخصصات" v-slot="{ rows: shownFolders }">
             <div class="ab-folders">
               <div v-for="fd in shownFolders" :key="fd.spec" class="ab-folder" role="button" tabindex="0" @click="f.spec = fd.spec" @keydown.enter="f.spec = fd.spec">
@@ -149,11 +117,9 @@
                   <strong>{{ fd.spec }}</strong>
                   <small>{{ fd.degrees }}</small>
                   <span class="ab-folder-stats">
-                    <span><CheckCircle2 :size="13" /> {{ fd.archived }} مؤرشف</span>
                     <span v-if="fd.featured"><Crown :size="13" /> {{ fd.featured }} مرموق</span>
                   </span>
                 </span>
-                <span class="ab-folder-bar" aria-hidden="true"><span :style="{ width: `${fd.count ? (fd.archived / fd.count) * 100 : 0}%` }" /></span>
                 <span class="ab-break" aria-hidden="true" />
                 <button type="button" class="ab-newtab" title="فتح في نافذة جديدة" @click.stop="openInNewTab({ spec: fd.spec })"><ExternalLink :size="15" /> فتح في نافذة جديدة</button>
               </div>
@@ -177,7 +143,7 @@
                       <img v-if="p.report?.cover_url" :src="p.report.cover_url" alt="" class="ab-card-cover" loading="lazy">
                       <span v-else class="ab-card-mark" aria-hidden="true"><UcasLogo :size="40" /></span>
                       <span class="ab-card-sec">شعبة {{ p.section }}</span>
-                      <span v-if="p.featured" class="ab-card-star ab-pf-star" title="مشروع مرموق من الإدارة — يظهر في المعرض"><Crown :size="14" /> مرموق</span>
+                      <span v-if="p.featured" class="ab-card-star ab-pf-star" title="مشروع مرموق يظهر في المعرض"><Crown :size="14" /> مرموق</span>
                       <span v-if="p.report?.video_url" class="ab-pf-play" aria-hidden="true"><PlayCircle :size="20" /></span>
                       <span class="ab-pf-hover"><span>عرض المشروع <ChevronLeft :size="15" /></span></span>
                     </div>
@@ -192,9 +158,7 @@
                       <ProjectRating :stars="p.stars" :featured="p.featured" :featured-by="p.featuredBy" :featured-at="p.featuredAt" :size="13" />
                     </div>
                     <footer class="ab-card-foot" @click.stop>
-                      <span :class="['rv-pill', REVIEW[stageOf(p)].tone]">{{ REVIEW[stageOf(p)].short }}</span>
-                      <button v-if="isSup && stageOf(p) === 'pending_supervisor'" type="button" class="pbtn is-green is-sm" :disabled="reviewing" @click="review(p, true)"><CheckCircle2 :size="14" /> موافقة</button>
-                      <button v-else-if="!isSup && stageOf(p) === 'pending_committee'" type="button" class="pbtn is-green is-sm" :disabled="reviewing" @click="review(p, true)"><CheckCircle2 :size="14" /> موافقة اللجنة</button>
+                      <span class="ab-date">أُرشف {{ formatDate(p.archivedAt) }}</span>
                       <span class="ab-pf-icons">
                         <button v-if="canFeature" type="button" :class="['ab-pf-ic', p.featured && 'is-on']" :aria-pressed="p.featured" :title="featuredTitle(p)" @click="toggleFeatured(p)">
                           <Crown :size="15" />
@@ -210,7 +174,7 @@
         </div>
         <div class="gr-sumbar">
           <span>عدد المشاريع: {{ visible.length }}</span>
-          <span v-for="(l, k) in REVIEW" :key="k">{{ l.short }}: {{ visible.filter((p) => stageOf(p) === k).length }}</span>
+          <span>المرموقة: {{ visible.filter((p) => p.featured).length }}</span>
         </div>
       </template>
 
@@ -225,8 +189,7 @@
                     <th>المشروع والطلبة</th>
                     <th class="hm-center">المشرف</th>
                     <th class="hm-center">تسليم التقرير</th>
-                    <th class="hm-center">مسار الاعتماد</th>
-                    <th class="hm-center">الحالة</th>
+                    <th class="hm-center">تاريخ الأرشفة</th>
                     <th v-if="canFeature" class="hm-center">مرموق</th>
                   </tr>
                 </thead>
@@ -241,22 +204,14 @@
                     </td>
                     <td class="hm-center ad-nowrap">{{ p.supName }}</td>
                     <td class="hm-center ad-nowrap">{{ p.report ? formatDate(p.report.created_at) : '—' }}</td>
-                    <td class="hm-center">
-                      <span class="ad-approvals">
-                        <button v-if="isSup && stageOf(p) === 'pending_supervisor'" type="button" class="pbtn is-green is-sm" :disabled="reviewing" @click.stop="review(p, true)"><CheckCircle2 :size="14" /> موافقة</button>
-                        <span v-else :class="['ad-check', supState(p).cls]"><component :is="supState(p).icon" :size="15" /> المشرف: {{ supState(p).text }}</span>
-                        <button v-if="!isSup && stageOf(p) === 'pending_committee'" type="button" class="pbtn is-green is-sm" :disabled="reviewing" @click.stop="review(p, true)"><CheckCircle2 :size="14" /> موافقة اللجنة</button>
-                        <span v-else :class="['ad-check', comState(p).cls]"><component :is="comState(p).icon" :size="15" /> اللجنة: {{ comState(p).text }}</span>
-                      </span>
-                    </td>
-                    <td class="hm-center"><span :class="['rv-pill', REVIEW[stageOf(p)].tone]">{{ REVIEW[stageOf(p)].short }}</span></td>
+                    <td class="hm-center ad-nowrap">{{ formatDate(p.archivedAt) }}</td>
                     <td v-if="canFeature" class="hm-center">
                       <button type="button" :class="['pbtn is-sm ar-feature', p.featured ? 'is-green' : 'is-outline']" :aria-pressed="p.featured" :title="featuredTitle(p)" @click.stop="toggleFeatured(p)">
                         <Crown :size="14" /> {{ p.featured ? 'مرموق' : 'تصنيف كمرموق' }}
                       </button>
                     </td>
                   </tr>
-                  <tr v-if="!visible.length"><td :colspan="canFeature ? 7 : 6" class="gr-empty">لا توجد مشاريع مطابقة</td></tr>
+                  <tr v-if="!visible.length"><td :colspan="canFeature ? 6 : 5" class="gr-empty">لا توجد مشاريع مطابقة</td></tr>
                 </tbody>
               </table>
             </div>
@@ -264,7 +219,7 @@
           <template #after>
             <div class="gr-sumbar">
               <span>عدد المشاريع: {{ visible.length }}</span>
-              <span v-for="(l, k) in REVIEW" :key="k">{{ l.short }}: {{ visible.filter((p) => stageOf(p) === k).length }}</span>
+              <span>المرموقة: {{ visible.filter((p) => p.featured).length }}</span>
             </div>
           </template>
         </SlideTable>
@@ -279,34 +234,34 @@
 import { mapState } from 'pinia'
 import { useAuthStore } from '@/stores/auth.store'
 import { useTeamsStore } from '@/stores/teams.store'
-import { Archive, ArrowRight, CalendarDays, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, Crown, FileText, FileType2, Folder, FolderOpen, GraduationCap, Hourglass, LayoutGrid, List, Minus, PlayCircle, Search, UserRound, Users, X, ExternalLink } from 'lucide-vue-next'
+import { Archive, ArchiveRestore, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Crown, ExternalLink, Folder, FolderClock, FolderOpen, LayoutGrid, List, PlayCircle, Search, UserRound, Users } from 'lucide-vue-next'
 import UcasLogo from '@/components/icons/UcasLogo.vue'
+import ArchiveApprovals from '@/components/shared/ArchiveApprovals.vue'
 import ProjectRating from '@/components/shared/ProjectRating.vue'
+import ReportFiles from '@/components/shared/ReportFiles.vue'
+import ErrorDetails from '@/components/ui/ErrorDetails.vue'
+import SkeletonLoader from '@/components/ui/SkeletonLoader.vue'
 import FileViewer from '@/components/shared/FileViewer.vue'
 import SlideTable from '@/components/ui/SlideTable.vue'
 import api from '@/services/api'
 import { DEGREES } from '@/utils/progressData'
 import { groupGender } from '@/services/adminData'
 import { loadGroups } from '@/services/adminData'
-import { REVIEW, latestReport, rejectedBy, reviewReport } from '@/utils/finalReport'
+import { latestReport } from '@/utils/finalReport'
 import { formatDate } from '@/utils/formatters'
-
-const seeded = (n) => () => { n = (n * 9301 + 49297) % 233280; return n / 233280 }
 
 export default {
   name: 'ArchiveBoard',
 
-  components: { Archive, ArrowRight, CalendarDays, Check, CheckCircle2, ChevronLeft, ChevronRight, Crown, PlayCircle, FileViewer, ProjectRating, SlideTable, Folder, FolderOpen, GraduationCap, LayoutGrid, List, Search, UcasLogo, UserRound, Users, X, ExternalLink },
+  components: { Archive, ArchiveApprovals, ArchiveRestore, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Crown, ErrorDetails, ExternalLink, FileViewer, Folder, FolderClock, FolderOpen, LayoutGrid, List, PlayCircle, ProjectRating, ReportFiles, Search, SkeletonLoader, SlideTable, UcasLogo, UserRound, Users },
 
   data() {
     return {
       DEGREES,
-      REVIEW,
       viewing: null,
-      reviewing: false,
       archiving: false,
-      rejecting: false,
-      rejectNote: '',
+      record: null,
+      recordError: null,
       q: '',
       view: 'all',
       layout: 'gallery',
@@ -327,55 +282,25 @@ export default {
     isSup() {
       return this.userRole === 'supervisor'
     },
-    waitStage() {
-      return this.isSup ? 'pending_supervisor' : 'pending_committee'
-    },
-    readyCount() {
-      return this.projects.filter((p) => this.stageOf(p) === this.waitStage).length
-    },
-    archivableCount() {
-      return this.projects.filter((p) => p.completed && !p.archived).length
-    },
     report() {
       return this.current?.report || null
     },
     curIndex() {
       return this.current ? this.visible.findIndex((p) => p.id === this.current.id) : -1
     },
-    flow() {
-      const r = this.report
-      const st = r?.review_status
-      const by = (u, at) => (u ? `${u.name} · ${formatDate(at)}` : '')
-      const rejectedAt = (stage) => st === 'rejected' && (stage === 'committee') === !!r.committee_reviewed_at
-      return [
-        { key: 'up', no: 1, label: 'رفع التقرير النهائي', state: r ? 'done' : 'current', info: r ? formatDate(r.created_at) : 'لم يُرفع بعد' },
-        {
-          key: 'sup', no: 2, label: 'موافقة المشرف',
-          state: rejectedAt('supervisor') ? 'bad' : r?.supervisor_reviewed_at ? 'done' : st === 'pending_supervisor' ? 'current' : 'todo',
-          info: rejectedAt('supervisor') ? 'رُفض' : r?.supervisor_reviewed_at ? by(r.supervisor_reviewer, r.supervisor_reviewed_at) : st === 'pending_supervisor' ? `بانتظار ${this.current.supName}` : '—'
-        },
-        {
-          key: 'com', no: 3, label: 'اعتماد لجنة الإشراف',
-          state: rejectedAt('committee') ? 'bad' : st === 'approved' ? 'done' : st === 'pending_committee' ? 'current' : 'todo',
-          info: rejectedAt('committee') ? 'رُفض' : st === 'approved' ? by(r.committee_reviewer, r.committee_reviewed_at) : st === 'pending_committee' ? 'بانتظار الاعتماد' : '—'
-        },
-        { key: 'arc', no: 4, label: 'أرشفة المشروع', state: this.current?.archived ? 'done' : st === 'approved' ? 'current' : 'todo', info: this.current?.archived ? `مؤرشف ${formatDate(this.current.archivedAt)}` : st === 'approved' ? 'جاهز للأرشفة' : '—' }
-      ]
+    promo() {
+      return { kind: 'video', tag: 'فيديو', name: 'فيديو العرض', url: this.report?.video_url }
     },
     views() {
-      const n = (fn) => this.projects.filter(fn).length
       return [
-        { key: 'all', label: 'كل المشاريع', icon: FolderOpen, count: this.projects.length },
-        { key: 'featured', label: 'المرموقة', icon: Crown, count: n((p) => p.featured) },
-        { key: 'archived', label: 'مؤرشفة', icon: CheckCircle2, count: n((p) => p.archived) },
-        { key: 'ready', label: this.isSup ? 'بانتظار موافقتي' : 'بانتظار اللجنة', icon: Hourglass, count: this.readyCount },
-        { key: 'pending', label: 'غير مؤرشفة', icon: Clock, count: n((p) => p.completed && !p.archived) }
+        { key: 'all', label: 'كل المشاريع', count: this.projects.length },
+        { key: 'featured', label: 'المرموقة', count: this.projects.filter((p) => p.featured).length }
       ]
     },
     inView() {
       const q = this.q
       return this.projects.filter((p) =>
-        (this.view === 'all' || (this.view === 'featured' && p.featured) || (this.view === 'archived' && p.archived) || (this.view === 'ready' && this.stageOf(p) === this.waitStage) || (this.view === 'pending' && p.completed && !p.archived)) &&
+        (this.view === 'all' || p.featured) &&
         (!q || `${p.project} ${p.section} ${p.supName} ${p.members.map((m) => m.name).join(' ')}`.includes(q))
       )
     },
@@ -386,7 +311,6 @@ export default {
         return {
           spec,
           count: list.length,
-          archived: list.filter((p) => p.archived).length,
           featured: list.filter((p) => p.featured).length,
           degrees: [...new Set(list.map((p) => DEGREES[p.degree]).filter(Boolean))].join(' · ') || '—',
           items: list.slice(0, 4).map((p) => ({ id: p.id, title: p.project, cover: p.report?.cover_url || '' }))
@@ -398,37 +322,6 @@ export default {
     },
     visible() {
       return this.inView.filter((p) => (!this.f.spec || p.spec === this.f.spec) && (!this.f.degree || p.degree === this.f.degree) && (!this.f.gender || groupGender(p) === this.f.gender))
-    },
-    files() {
-      const p = this.current
-      if (!p) return []
-      const r = p.report
-      const rand = seeded(p.id * 131 + 7)
-      const extra = () => !!r && (p.archived || rand() > 0.3)
-      const mb = (base) => `${(base * (0.7 + rand() * 0.6)).toFixed(1)} MB`
-      return [
-        {
-          key: 'src', kind: 'folder', icon: Folder, tag: 'مجلد', name: 'المشاريع_المفتوحة_Source_Files', ok: extra(), placeholder: true,
-          meta: `${12 + Math.round(rand() * 40)} ملف · Figma / Unity / Assets`, contents: ['Figma/', 'Unity_Project/', 'Assets/', 'Database/', 'README.md']
-        },
-        { key: 'video', kind: 'video', icon: PlayCircle, tag: 'برومو', name: 'فيديو_البرومو_Promo_Video', ok: !!r?.video_url, url: r?.video_url, meta: 'رابط الفيديو · 1080p' },
-        {
-          key: 'pdf', kind: 'pdf', icon: FileText, tag: 'تقرير', name: 'تقرير_مشروع_التخرج_النهائي.pdf', ok: !!r, reportId: r?.id,
-          meta: r ? `رُفع ${formatDate(r.created_at)}` : ''
-        },
-        { key: 'doc', kind: 'doc', icon: FileType2, tag: 'وورد', name: 'تقرير_مشروع_التخرج_النهائي.docx', ok: extra(), placeholder: true, meta: mb(4) }
-      ]
-    },
-    doneCount() {
-      return this.files.filter((x) => x.ok).length
-    },
-    previews() {
-      const [src, video, pdf] = this.files
-      return [
-        { key: 'video', kind: 'video', icon: PlayCircle, title: 'فيديو البرومو — Promo Video', ok: video.ok, badge: '1080p', okText: 'تم رفع الفيديو بنجاح', missText: 'لم يُرفع الفيديو بعد' },
-        { key: 'src', kind: 'folder', icon: Folder, title: 'المشاريع المفتوحة — Source Files', ok: src.ok, badge: src.meta.split(' ')[0] + ' ملف', okText: 'يحتوي ملفات Figma/Unity/Assets', missText: 'المجلد فارغ' },
-        { key: 'pdf', kind: 'pdf', icon: FileText, title: 'تقرير مشروع التخرج النهائي.pdf', ok: pdf.ok, badge: 'PDF', okText: REVIEW[this.stageOf(this.current)].label, missText: 'لم يُرفع التقرير بعد' }
-      ]
     }
   },
 
@@ -437,13 +330,13 @@ export default {
     try {
       const [groups, teams] = await Promise.all([loadGroups(), api.get('/teams').then(({ data }) => data.data || data).catch(() => [])])
       const reports = Object.fromEntries(teams.filter((t) => t.project).map((t) => [t.project.id, latestReport(t.project)]))
-      this.projects = groups.filter((g) => g.projectId).map((g) => ({ ...g, completed: g.projectStatus === 'completed', archived: !!g.archivedAt, archivedAt: g.archivedAt || '', report: reports[g.projectId] || null }))
+      this.projects = groups.filter((g) => g.projectId && g.archivedAt).map((g) => ({ ...g, report: reports[g.projectId] || null }))
       const { spec, project } = this.$route.query
       if (spec) this.f.spec = String(spec)
-      const target = project && this.projects.find((x) => String(x.id) === String(project))
+      const target = project && this.projects.find((x) => [x.id, x.projectId].map(String).includes(String(project)))
       if (target) this.openProject(target)
-    } catch {
-      this.$toast?.error('تعذّر تحميل المشاريع')
+    } catch (err) {
+      this.$toast?.error(err.normalized?.message || 'تعذّر تحميل المشاريع')
     } finally {
       this.loading = false
     }
@@ -462,45 +355,21 @@ export default {
     openProject(p) {
       this.current = p
       window.scrollTo({ top: 0, behavior: 'smooth' })
-      this.rejecting = false
-      this.rejectNote = ''
+      this.loadRecord(p)
     },
 
-    stageOf(p) {
-      return p.report?.review_status || 'none'
-    },
-
-    async review(p, approve) {
-      this.reviewing = true
+    async loadRecord(p) {
+      this.record = null
+      this.recordError = null
       try {
-        p.report = { ...p.report, ...(await reviewReport(p.report.id, approve, approve ? null : this.rejectNote)) }
-        if (approve && !this.isSup) p.completed = true
-        this.rejecting = false
-        this.rejectNote = ''
-        this.$toast?.success(approve ? (this.isSup ? 'تمت الموافقة — أُرسل التقرير لاعتماد لجنة الإشراف' : 'اعتُمد التقرير — المشروع جاهز للأرشفة') : 'رُفض التقرير وأُعيد للطلاب')
+        const { data } = await api.get(`/projects/${p.projectId}/archive`)
+        if (this.current === p) this.record = data
       } catch (err) {
-        this.$toast?.error(err.normalized?.message || 'تعذّرت المراجعة')
-      } finally {
-        this.reviewing = false
+        if (this.current === p) this.recordError = err.normalized
       }
     },
 
     formatDate,
-
-    supState(p) {
-      const r = p.report
-      if (!r) return { cls: '', icon: Minus, text: 'لا تقرير' }
-      if (r.review_status === 'rejected' && rejectedBy(r) === 'المشرف') return { cls: 'is-bad', icon: X, text: 'رفض' }
-      if (r.supervisor_reviewed_at) return { cls: 'is-ok', icon: Check, text: `وافق ${formatDate(r.supervisor_reviewed_at)}` }
-      return { cls: 'is-wait', icon: Hourglass, text: 'بانتظاره' }
-    },
-
-    comState(p) {
-      const r = p.report
-      if (r?.review_status === 'approved') return { cls: 'is-ok', icon: Check, text: `وافقت ${formatDate(r.committee_reviewed_at)}` }
-      if (r?.review_status === 'rejected' && rejectedBy(r) === 'لجنة الإشراف') return { cls: 'is-bad', icon: X, text: 'رفضت' }
-      return { cls: '', icon: Minus, text: 'بعد موافقة المشرف' }
-    },
 
     featuredTitle(p) {
       if (!p.featured) return 'تصنيف المشروع كمرموق (يظهر في المعرض)'
@@ -520,35 +389,16 @@ export default {
       }
     },
 
-    async toggleArchive(p) {
-      const next = !p.archived
+    async unarchive() {
+      const p = this.current
       this.archiving = true
       try {
-        const { data } = await api.patch(`/projects/${p.projectId}`, { archived: next })
-        p.archived = !!data.archived_at
-        p.archivedAt = data.archived_at || ''
-        this.$toast?.success(next ? 'أُرشف المشروع ونُقل للأرشيف' : 'أُعيد المشروع من الأرشيف')
+        await api.delete(`/projects/${p.projectId}/archive`)
+        this.projects = this.projects.filter((x) => x.id !== p.id)
+        this.current = null
+        this.$toast?.success(`أُعيد «${p.project}» إلى مشاريع بانتظار الأرشفة`)
       } catch (err) {
-        this.$toast?.error(err.normalized?.message || 'تعذّرت الأرشفة')
-      } finally {
-        this.archiving = false
-      }
-    },
-
-    async archiveAll() {
-      this.archiving = true
-      try {
-        const { data } = await api.post('/projects/archive-all')
-        const now = new Date().toISOString()
-        this.projects.forEach((p) => {
-          if (p.completed && !p.archived) {
-            p.archived = true
-            p.archivedAt = now
-          }
-        })
-        this.$toast?.success(data.archived ? `أُرشف ${data.archived} مشروعًا` : 'لا مشاريع جاهزة للأرشفة')
-      } catch (err) {
-        this.$toast?.error(err.normalized?.message || 'تعذّرت الأرشفة')
+        this.$toast?.error(err.normalized?.message)
       } finally {
         this.archiving = false
       }
@@ -556,3 +406,11 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.ab-queue { margin-inline-start: auto; }
+.ab-date { font-size: 13px; font-weight: 600; color: var(--color-text-600); }
+.ab-record { margin-top: 20px; }
+.ab-reason { margin-bottom: 14px; padding: 12px 16px; border-radius: 4px; font-size: 14px; line-height: 1.8; color: var(--color-text-900); background: var(--color-bg); box-shadow: inset -4px 0 0 var(--color-warning), inset 0 0 0 1px var(--color-border); }
+.ab-reason b { display: block; font-size: 13px; color: var(--color-text-600); }
+</style>

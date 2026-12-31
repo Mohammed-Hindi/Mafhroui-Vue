@@ -7,6 +7,7 @@ import {
   CalendarDays,
   CalendarClock,
   FileCheck,
+  FolderClock,
   TrendingUp,
   Bot,
   Building2,
@@ -19,9 +20,7 @@ import {
 } from 'lucide-vue-next'
 import { ROLES } from '@/utils/constants'
 
-/** عناصر القائمة الجانبية لكل دور — مصدر واحد يستهلكه DashboardLayout */
 export const NAV_ITEMS_BY_ROLE = {
-  // color: لون الأيقونة الخطية — من ألوان أيقونات عمادات الكلية (هوية UCAS، راجعي docs/design/UCAS_DESIGN_SYSTEM.md)
   [ROLES.SUPER_ADMIN]: [
     {
       items: [
@@ -46,6 +45,7 @@ export const NAV_ITEMS_BY_ROLE = {
         { label: 'تقدّم المشاريع', to: '/committee/progress', icon: TrendingUp },
         { label: 'مواعيد المناقشات', to: '/committee/appointments', icon: CalendarClock },
         { label: 'التقييمات', to: '/committee/evaluations', icon: ClipboardCheck },
+        { label: 'بانتظار الأرشفة', to: '/committee/archive-queue', icon: FolderClock },
         { label: 'أرشيف المشاريع', to: '/committee/project-archive', icon: FileCheck }
       ]
     },
@@ -59,7 +59,6 @@ export const NAV_ITEMS_BY_ROLE = {
     }
   ],
 
-  // لجنة الإشراف: قائمة واحدة بلا عناوين — أدوات اللجنة (كالإدارة العامة) ثم ما يصل العضو من مهام وإعلانات
   [ROLES.COMMITTEE]: [
     { label: 'الرئيسية', to: '/committee', icon: LayoutDashboard, exact: true, color: '#005BAA' },
     { label: 'المجموعات', to: '/committee/teams', icon: Users, color: '#A9375C' },
@@ -68,13 +67,13 @@ export const NAV_ITEMS_BY_ROLE = {
     { label: 'المهام والتواصل', to: '/committee/assignments', icon: Megaphone },
     { label: 'مواعيد المناقشات', to: '/committee/appointments', icon: CalendarClock, color: '#009ADC' },
     { label: 'التقييمات', to: '/committee/evaluations', icon: ClipboardCheck },
+    { label: 'بانتظار الأرشفة', to: '/committee/archive-queue', icon: FolderClock },
     { label: 'أرشيف المشاريع', to: '/committee/project-archive', icon: FileCheck, color: '#805C55' },
     { label: 'تقدّم المشاريع', to: '/committee/progress', icon: TrendingUp, color: '#62BB46' },
     { label: 'الشكاوى والملاحظات', to: '/committee/tickets', icon: LifeBuoy },
     { label: 'المساعد الآلي', to: '/committee/assistant', icon: Bot, color: '#233B77' }
   ],
 
-  // أسماء الصفحات وترتيبها مطابقة للإدارة العامة (المرجع)، مع صفحات المشرف الخاصة (المهام، الاجتماعات)
   [ROLES.SUPERVISOR]: [
     { label: 'الرئيسية', to: '/supervisor', icon: LayoutDashboard, exact: true },
     { label: 'المجموعات', to: '/supervisor/teams', icon: Users },
@@ -82,14 +81,13 @@ export const NAV_ITEMS_BY_ROLE = {
     { label: 'المهام والتواصل', to: '/supervisor/tasks', icon: Megaphone },
     { label: 'مواعيد المناقشات', to: '/supervisor/appointments', icon: CalendarClock },
     { label: 'التقييمات', to: '/supervisor/evaluations', icon: ClipboardCheck },
+    { label: 'بانتظار الأرشفة', to: '/supervisor/archive-queue', icon: FolderClock },
     { label: 'أرشيف المشاريع', to: '/supervisor/project-archive', icon: FileCheck },
     { label: 'تقدّم المشاريع', to: '/supervisor/progress', icon: TrendingUp },
     { label: 'الاجتماعات', to: '/supervisor/meetings', icon: CalendarDays },
     { label: 'المساعد الآلي', to: '/supervisor/assistant', icon: Bot }
   ],
 
-  // ترتيب عمل الطالب: المهام (الصفحة الأولى) ← المقترحات ← الاجتماعات ← الوارد ← الشكاوى ← المساعد. "بياناتي" في قائمة الاسم
-  // الطالب: مجموعة "أدوات الطالب" (عمل المشروع)، وتحتها باقي الصفحات بلا عنوان
   [ROLES.STUDENT]: [
     {
       title: 'أدوات الطالب',
