@@ -24,13 +24,7 @@
 
         <section class="tk-detail-block">
           <h4>المرفقات <span class="pt-muted">{{ files.length }}</span></h4>
-          <ul v-if="files.length" class="tk-files">
-            <li v-for="f in files" :key="f.id">
-              <FileText :size="16" />
-              <span class="tk-file-name">{{ fileName(f.file_path) }}</span>
-              <span class="pt-muted">{{ f.uploaded_by?.name || '' }} · {{ formatDate(f.created_at) }}</span>
-            </li>
-          </ul>
+          <AttachmentList v-if="files.length" :files="files" />
           <p v-else class="tk-empty"><Paperclip :size="15" /> لا توجد مرفقات</p>
           <label class="tk-upload">
             <Paperclip :size="15" /> {{ uploading ? 'جارٍ الرفع…' : 'إرفاق ملف' }}
@@ -118,6 +112,7 @@
 <script>
 import { ChevronLeft, FileText, History, MessageSquare, Paperclip, Pencil, Trash2 } from 'lucide-vue-next'
 import BaseModal from '@/components/ui/BaseModal.vue'
+import AttachmentList from '@/components/shared/AttachmentList.vue'
 import ProfileModal from '@/components/shared/ProfileModal.vue'
 import api from '@/services/api'
 import { completedBy, describeTaskEvent } from '@/utils/progressData'
@@ -128,7 +123,7 @@ export const ACCEPT = '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.rar,.png,.jpg
 export default {
   name: 'TaskDetailModal',
 
-  components: { BaseModal, ProfileModal, ChevronLeft, FileText, History, MessageSquare, Paperclip, Pencil, Trash2 },
+  components: { AttachmentList, BaseModal, ProfileModal, ChevronLeft, FileText, History, MessageSquare, Paperclip, Pencil, Trash2 },
 
   props: {
     task: { type: Object, default: null },
@@ -138,7 +133,7 @@ export default {
     showLog: { type: Boolean, default: false }
   },
 
-  emits: ['close', 'updated', 'removed'],
+  emits: ['close', 'updated', 'removed', 'files'],
 
   data() {
     return { ACCEPT, files: [], notes: [], log: [], note: '', edit: {}, profileOpen: false, editing: false, saving: false, uploading: false, posting: false }
@@ -176,8 +171,6 @@ export default {
       this.notes = t.notes || []
       this.log = log.value?.data || []
     },
-
-    fileName: (path = '') => path.split('/').pop(),
 
     describe: describeTaskEvent,
     completedBy,
@@ -220,8 +213,9 @@ export default {
       try {
         const fd = new FormData()
         fd.append('file', file)
-        const { data } = await api.post(`/tasks/${this.task.id}/files`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+        const { data } = await api.post(`/tasks/${this.task.id}/files`, fd)
         this.files.push(data)
+        this.$emit('files', { id: this.task.id, files: this.files })
       } catch (err) {
         this.$toast?.error(err.normalized?.message || 'تعذّر رفع الملف')
       } finally {

@@ -59,34 +59,17 @@
                   <button v-if="canDelete" type="button" aria-label="أرشفة المهمة" title="أرشفة المهمة" @click="$emit('archive', task.id)"><ArchiveIcon :size="13" /></button>
                 </span>
               </footer>
-              <!-- المرفقات والملاحظات وسجل الحركة — يُجلب عند الفتح (GET /tasks/{id}/files + /activity + load-notes) -->
+              <AttachmentList :files="filesOf(task)" compact class="tb-attach" />
+              <label v-if="uploads && acts(task)" class="tb-upload-drop tb-attach" @click.stop @dragover.prevent @drop.prevent="addFiles(task.id, $event.dataTransfer.files)">
+                <input type="file" multiple class="sr-only" :disabled="uploading === task.id" @change="addFiles(task.id, $event.target.files); $event.target.value = ''">
+                <Paperclip :size="14" /> {{ uploading === task.id ? 'جارٍ الرفع…' : 'إرفاق ملف' }}
+              </label>
               <button type="button" class="tk-card-more" :aria-expanded="!!openInfo[task.id]" @click.stop="toggleCardInfo(task)">
-                <History :size="13" /> المرفقات والملاحظات <ChevronDown :size="13" :class="openInfo[task.id] && 'is-open'" />
+                <History :size="13" /> الملاحظات والسجل <ChevronDown :size="13" :class="openInfo[task.id] && 'is-open'" />
               </button>
               <div v-if="openInfo[task.id]" class="tk-card-info" @click.stop>
                 <SkeletonLoader v-if="infoLoading[task.id]" :rows="3" height="14px" />
                 <template v-else>
-                  <h5 class="tk-info-title"><Paperclip :size="14" /> المرفقات <span>{{ (shownFiles[task.id] || []).length }}</span></h5>
-                  <ul v-if="(shownFiles[task.id] || []).length" class="tk-files">
-                    <li v-for="f in shownFiles[task.id]" :key="f.id" :title="f.name"><FileText :size="14" /> <bdi>{{ f.name }}</bdi></li>
-                  </ul>
-                  <p v-else class="tk-info-empty">لا توجد مرفقات</p>
-                  <!-- رفع ملفات (uploads): فعلي عند uploads-live — نفس منطق الكانبان وبوابته -->
-                  <div v-if="uploads" class="tb-upload mt-2" @click.stop>
-                    <label v-if="acts(task)" class="tb-upload-drop" @dragover.prevent @drop.prevent="addFiles(task.id, $event.dataTransfer.files)">
-                      <input type="file" multiple class="sr-only" @change="addFiles(task.id, $event.target.files); $event.target.value = ''">
-                      <Paperclip :size="14" /> إضافة ملف
-                    </label>
-                    <button v-if="uploadsLive && !isPlaceholderTask(task) && !shownFiles[task.id]" type="button" class="tb-upload-more" @click="loadFiles(task.id)">عرض الملفات المرفوعة</button>
-                    <ul v-if="(files[task.id] || []).length" class="tb-upload-list">
-                      <li v-for="(f, i) in files[task.id]" :key="i">
-                        <span class="tb-upload-name"><bdi>{{ f.name }}</bdi></span>
-                        <span v-if="f.state" class="pt-muted">{{ f.state }}</span>
-                        <button v-if="!uploadsLive || isPlaceholderTask(task)" type="button" :aria-label="`إزالة ${f.name}`" @click="files[task.id].splice(i, 1)"><X :size="12" /></button>
-                      </li>
-                    </ul>
-                  </div>
-
                   <h5 class="tk-info-title"><MessageSquare :size="14" /> الملاحظات <span>{{ (notesByTask[task.id] || []).length }}</span></h5>
                   <p v-if="notesLoadingByTask[task.id]" class="tk-info-empty">جارٍ التحميل…</p>
                   <ol v-else-if="(notesByTask[task.id] || []).length" class="tk-card-log">
@@ -216,39 +199,12 @@
               </div>
               <p v-else-if="canDrag" class="text-label text-text-400 mt-2">مهمة زميلك — للاطلاع والملاحظات فقط</p>
 
-              <!-- إضافة ملفات للمهمة: uploads-live = رفع فعلي POST /tasks/{id}/files (الطالب)، وإلا placeholder محلي بلا إرسال -->
-              <div v-if="uploads" class="tb-upload mt-2.5 pt-2.5 border-t border-border-soft" @click.stop>
-                <label v-if="acts(task)" class="tb-upload-drop" @dragover.prevent @drop.prevent="addFiles(task.id, $event.dataTransfer.files)">
-                  <input type="file" multiple class="sr-only" @change="addFiles(task.id, $event.target.files); $event.target.value = ''">
-                  <Paperclip :size="14" /> إضافة ملف
+              <div v-if="filesOf(task).length || (uploads && acts(task))" class="tb-upload mt-2.5 pt-2.5 border-t border-border-soft" @click.stop>
+                <AttachmentList :files="filesOf(task)" compact />
+                <label v-if="uploads && acts(task)" class="tb-upload-drop tb-attach" @dragover.prevent @drop.prevent="addFiles(task.id, $event.dataTransfer.files)">
+                  <input type="file" multiple class="sr-only" :disabled="uploading === task.id" @change="addFiles(task.id, $event.target.files); $event.target.value = ''">
+                  <Paperclip :size="14" /> {{ uploading === task.id ? 'جارٍ الرفع…' : 'إرفاق ملف' }}
                 </label>
-                <button v-if="uploadsLive && !isPlaceholderTask(task) && !shownFiles[task.id]" type="button" class="tb-upload-more" @click="loadFiles(task.id)">عرض الملفات المرفوعة</button>
-                <ul v-if="(shownFiles[task.id] || []).length" class="tb-upload-list">
-                  <li v-for="sf in shownFiles[task.id]" :key="'s' + sf.id"><FileText :size="12" /><span class="tb-upload-name"><bdi>{{ sf.name }}</bdi></span><span class="pt-muted">مرفوع</span></li>
-                </ul>
-                <ul v-if="(files[task.id] || []).length" class="tb-upload-list">
-                  <li v-for="(f, i) in files[task.id]" :key="i">
-                    <span class="tb-upload-name"><bdi>{{ f.name }}</bdi></span>
-                    <span v-if="f.state" class="pt-muted">{{ f.state }}</span>
-                    <button v-if="!uploadsLive || isPlaceholderTask(task)" type="button" :aria-label="`إزالة ${f.name}`" @click="files[task.id].splice(i, 1)"><X :size="12" /></button>
-                  </li>
-                </ul>
-              </div>
-
-              <!-- مرفقات المهمة على البطاقة (المشرف/اللجنة): تُجلب عند الفتح GET /tasks/{id}/files -->
-              <div v-if="!uploads && !isPlaceholderTask(task)" class="tb-files-wrap" @click.stop>
-                <button type="button" class="tb-files-btn" :aria-expanded="!!openFiles[task.id]" @click="toggleFiles(task.id)">
-                  <Paperclip :size="13" /> المرفقات
-                  <span v-if="shownFiles[task.id]">{{ shownFiles[task.id].length }}</span>
-                  <ChevronDown :size="12" :class="['tb-files-caret', openFiles[task.id] && 'is-open']" />
-                </button>
-                <template v-if="openFiles[task.id]">
-                  <SkeletonLoader v-if="!shownFiles[task.id]" :rows="1" height="24px" />
-                  <ul v-else-if="shownFiles[task.id].length" class="tk-files tb-files">
-                    <li v-for="sf in shownFiles[task.id]" :key="sf.id" :title="sf.name"><FileText :size="13" /><bdi>{{ sf.name }}</bdi></li>
-                  </ul>
-                  <p v-else class="tk-info-empty">لا توجد مرفقات</p>
-                </template>
               </div>
 
               <!-- سجل الحركة (GET /tasks/{id}/activity): من نقل المهمة ومن أي حالة لأي حالة، وكل تعديل — يُجلب عند الفتح -->
@@ -382,12 +338,9 @@
         </section>
 
         <section class="td-sec">
-          <h4><Paperclip :size="15" /> الملفات المرفوعة <small v-if="detailFiles.length">({{ detailFiles.length }})</small></h4>
-          <p v-if="!isPlaceholderTask(detailTask) && !shownFiles[detailTask.id]" class="td-muted">جارٍ التحميل…</p>
-          <ul v-else-if="detailFiles.length" class="td-files">
-            <li v-for="sf in detailFiles" :key="sf.id || sf.name"><FileText :size="15" /><bdi>{{ sf.name }}</bdi></li>
-          </ul>
-          <p v-else class="td-muted">لا توجد ملفات مرفوعة</p>
+          <h4><Paperclip :size="15" /> المرفقات <small v-if="filesOf(detailTask).length">({{ filesOf(detailTask).length }})</small></h4>
+          <AttachmentList :files="filesOf(detailTask)" />
+          <p v-if="!filesOf(detailTask).length" class="td-muted">لا توجد مرفقات</p>
         </section>
 
         <section class="td-sec">
@@ -445,7 +398,7 @@
 </template>
 
 <script>
-import { Plus, Archive as ArchiveIcon, Check, RotateCcw, MessageSquare, ChevronDown, Pencil, Trash2, Paperclip, X, History, FileText, Users } from 'lucide-vue-next'
+import { Plus, Archive as ArchiveIcon, Check, RotateCcw, MessageSquare, ChevronDown, Pencil, Trash2, Paperclip, History, Users } from 'lucide-vue-next'
 import api from '@/services/api'
 import { describeTaskEvent } from '@/utils/progressData'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -457,6 +410,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import { ROLE_LABELS } from '@/utils/constants'
 import { useAuthStore } from '@/stores/auth.store'
 import SkeletonLoader from '@/components/ui/SkeletonLoader.vue'
+import AttachmentList from '@/components/shared/AttachmentList.vue'
 import FileDropzone from '@/components/shared/FileDropzone.vue'
 import { formatRelativeTime, shortName } from '@/utils/formatters'
 
@@ -470,7 +424,7 @@ const COLUMNS = [
 export default {
   name: 'TaskBoard',
 
-  components: { BaseButton, BaseModal, BaseInput, BaseTextarea, BaseSelect, EmptyState, FileDropzone, SkeletonLoader, Plus, MessageSquare, ChevronDown, Pencil, ArchiveIcon, Paperclip, X, History, FileText, Users },
+  components: { AttachmentList, BaseButton, BaseModal, BaseInput, BaseTextarea, BaseSelect, EmptyState, FileDropzone, SkeletonLoader, Plus, MessageSquare, ChevronDown, Pencil, ArchiveIcon, Paperclip, History, Users },
 
   props: {
     tasks: { type: Array, default: () => [] },
@@ -487,8 +441,6 @@ export default {
     notesLoadingByTask: { type: Object, default: () => ({}) },
     /** خانة رفع ملفات على كل بطاقة (مهامي) */
     uploads: { type: Boolean, default: false },
-    /** رفع فعلي للملفات (POST /tasks/{id}/files — مسموح للطالب) بدل الـ placeholder */
-    uploadsLive: { type: Boolean, default: false },
     /** إظهار "سجل الحركة" على البطاقات (يُخفى في لوحة الطالب) */
     showLog: { type: Boolean, default: true },
     /** هل يحرّك المستخدم هذه المهمة ويرفع ملفاتها (الطالب: المهام المنتسب لها فقط) — بلا دالة = كل المهام */
@@ -509,10 +461,9 @@ export default {
 
   data() {
     return {
-      files: {},
+      uploaded: {},
+      uploading: null,
       logs: {},
-      shownFiles: {},
-      openFiles: {},
       openInfo: {},
       infoLoading: {},
       Plus,
@@ -544,12 +495,6 @@ export default {
   computed: {
     myId() {
       return useAuthStore().user?.id
-    },
-
-    /** ملفات المهمة في التفاصيل: المرفوعة سابقًا + ما أُضيف الآن */
-    detailFiles() {
-      const id = this.detailTask?.id
-      return id == null ? [] : [...(this.shownFiles[id] || []), ...(this.files[id] || [])]
     },
 
     // الاسم والوصف إلزاميان، والمنتسبون إلزاميون حين تتوفر قائمة الطلاب
@@ -605,29 +550,26 @@ export default {
 
     isPlaceholderTask: (t) => Number(t?.id) < 0,
 
-    /** إضافة ملفات للبطاقة: رفع فعلي لكل ملف (uploadsLive) أو عرض محلي فقط (placeholder / مهمة تجريبية) */
-    async addFiles(id, list) {
-      const items = [...list].map((file) => ({ name: file.name, file, state: this.uploadsLive && id > 0 ? 'جارٍ الرفع…' : '' }))
-      this.files = { ...this.files, [id]: [...(this.files[id] || []), ...items] }
-      if (!this.uploadsLive || id < 0) return
-      for (const it of items) {
-        const fd = new FormData()
-        fd.append('file', it.file)
-        try {
-          await api.post(`/tasks/${id}/files`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
-          it.state = 'تم الرفع'
-        } catch (err) {
-          it.state = 'تعذّر الرفع'
-          this.$toast?.error(err.normalized?.message || `تعذّر رفع ${it.name}`)
-        }
-      }
-      this.files = { ...this.files }
+    filesOf(task) {
+      const known = task?.files || []
+      return [...known, ...(this.uploaded[task?.id] || []).filter((f) => !known.some((k) => k.id === f.id))]
     },
 
-    /** الملفات المرفوعة سابقًا للمهمة (GET /tasks/{id}/files) */
-    toggleFiles(id) {
-      this.openFiles = { ...this.openFiles, [id]: !this.openFiles[id] }
-      if (this.openFiles[id] && !this.shownFiles[id]) this.loadFiles(id)
+    async addFiles(id, list) {
+      if (id < 0) return
+      this.uploading = id
+      for (const file of [...list]) {
+        try {
+          const form = new FormData()
+          form.append('file', file)
+          const { data } = await api.post(`/tasks/${id}/files`, form)
+          this.uploaded = { ...this.uploaded, [id]: [...(this.uploaded[id] || []), data] }
+          this.$toast?.success(`أُرفق «${file.name}»`)
+        } catch (err) {
+          this.$toast?.error(`لم يُرفق «${file.name}»: ${err.normalized?.message}`)
+        }
+      }
+      this.uploading = null
     },
 
     /** أسماء المنتسبين في بطاقة نمط التكليفات: بلا مكلّفين = كل الفريق */
@@ -645,22 +587,12 @@ export default {
       this.openInfo = { ...this.openInfo, [id]: true }
       if (this.isPlaceholderTask(task)) return
       const jobs = []
-      if (!this.shownFiles[id]) jobs.push(this.loadFiles(id))
       if (!this.notesByTask[id]) this.$emit('load-notes', id)
       if (this.ownsLog(task) && !this.logs[id]) jobs.push(this.toggleLog(id))
       if (!jobs.length) return
       this.infoLoading = { ...this.infoLoading, [id]: true }
       await Promise.all(jobs)
       this.infoLoading = { ...this.infoLoading, [id]: false }
-    },
-
-    async loadFiles(id) {
-      try {
-        const { data } = await api.get(`/tasks/${id}/files`)
-        this.shownFiles = { ...this.shownFiles, [id]: (data.data || data).map((x) => ({ id: x.id, name: String(x.file_path || x.name || '').split('/').pop() })) }
-      } catch {
-        this.shownFiles = { ...this.shownFiles, [id]: [] }
-      }
     },
 
     tasksByColumn(columnId) {
@@ -685,7 +617,6 @@ export default {
       this.detailForm = { id: task.id, title: task.title, description: task.description || '' }
       this.detailModalOpen = true
       if (this.isPlaceholderTask(task)) return
-      if (!this.shownFiles[task.id]) this.loadFiles(task.id)
       if (!this.notesByTask[task.id]) this.$emit('load-notes', task.id)
       if (this.ownsLog(task) && !this.logs[task.id]) this.toggleLog(task.id)
     },
@@ -748,6 +679,7 @@ export default {
 </script>
 
 <style scoped>
+.tb-attach { margin-top: 8px; }
 .board-grid-bg {
   background-color: var(--color-bg);
   background-image: radial-gradient(circle, var(--color-border) 1px, transparent 1px);

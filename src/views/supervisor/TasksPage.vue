@@ -138,7 +138,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import { level } from '@/utils/progressData'
 import { useTeamsStore } from '@/stores/teams.store'
 import { useAuthStore } from '@/stores/auth.store'
-import api from '@/services/api'
+import { toFormData } from '@/services/files'
 
 export default {
   name: 'SupervisorTasksPage',
@@ -299,26 +299,14 @@ export default {
       }
     },
 
-    /** POST /teams/{id}/tasks ثم الملاحظة (POST /tasks/{id}/notes) والملفات (POST /tasks/{id}/files — مُنشئ المهمة يرفق ملفاتها) */
     async onCreate({ note, files, ...payload }) {
-      let task
       try {
-        const data = await this.createTask(this.selectedTeamId, payload)
-        task = data.data || data
+        const data = await this.createTask(this.selectedTeamId, toFormData(payload, files))
+        if (note) await this.addTaskNote((data.data || data).id, note)
+        this.$toast?.success('تمت إضافة المهمة')
       } catch (err) {
-        return this.$toast?.error(err.normalized?.message || 'تعذّر إضافة المهمة')
+        this.$toast?.error(err.normalized?.message)
       }
-      const extras = await Promise.allSettled([
-        ...(note ? [this.addTaskNote(task.id, note)] : []),
-        ...files.map((file) => {
-          const fd = new FormData()
-          fd.append('file', file)
-          return api.post(`/tasks/${task.id}/files`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
-        })
-      ])
-      const failed = extras.filter((r) => r.status === 'rejected').length
-      if (failed) this.$toast?.error(`أُضيفت المهمة، وتعذّر حفظ ${failed} من الملاحظة/الملفات`)
-      else this.$toast?.success('تمت إضافة المهمة')
     },
 
     async onArchive(id) {

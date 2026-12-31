@@ -1,14 +1,11 @@
 <template>
   <!-- مساحة المهام: ملخص الحالات + قائمة/لوحة لكل مهام المجموعات + إنشاء مهمة لمجموعات محددة + تفاصيل المهمة -->
   <div class="tk">
-    <!-- composeOnly: نافذة الإنشاء وحدها (زر "مهمة جديدة" في صفحات أخرى) بلا قائمة المهام -->
-    <template v-if="!composeOnly">
     <section class="dash-card">
       <!-- الإدارة/اللجنة: رأس البطاقة بالعنوان والأزرار — المشرف: بلا رأس -->
       <div v-if="!isSupervisor" class="dash-card-head">
         <h3>المهام</h3>
         <div class="tk-head-tools">
-          <button v-if="canAnnounce" type="button" class="pbtn is-outline" @click="$emit('announce')"><Megaphone :size="16" /> إعلان جديد</button>
           <button type="button" class="pbtn is-green" @click="openComposer"><Plus :size="16" /> مهمة جديدة</button>
         </div>
       </div>
@@ -40,7 +37,6 @@
         <BaseSelect v-if="view === 'list'" v-model="pageSize" class="tk-filter tk-filter-size" aria-label="عدد الصفوف" :options="pageSizeOptions" />
       </div>
       <div v-if="isSupervisor" class="tk-filters-actions">
-        <button v-if="canAnnounce" type="button" class="pbtn is-outline" @click="$emit('announce')"><Megaphone :size="16" /> إعلان جديد</button>
         <button type="button" class="pbtn is-green" @click="openComposer"><Plus :size="16" /> مهمة جديدة</button>
       </div>
       </div>
@@ -66,6 +62,7 @@
                   <td>
                     <div class="pt-strong">{{ t.title }}</div>
                     <div v-if="t.description" class="pt-muted tk-desc">{{ t.description }}</div>
+                    <AttachmentList :files="t.files" compact class="tk-attach" />
                   </td>
                   <td v-if="isStaff" class="hm-center">{{ t.sup }}</td>
                   <td v-else class="hm-center">
@@ -105,21 +102,15 @@
                   <span :class="['tk-due', dueTone(t)]"><CalendarDays :size="13" /> {{ t.due ? dueLabel(t) : 'بلا موعد' }}</span>
                   <span :class="['tk-status', `is-${state(t)}`]">{{ stateLabel(t) }}</span>
                 </footer>
-                <!-- للمسؤول: المرفقات ومن أنجزها وسجل الحركة — يُجلب عند الفتح (GET /tasks/{id} + /activity) -->
-                <button type="button" class="tk-card-more" :aria-expanded="!!info[t.id]" @click.stop="toggleInfo(t)">
-                  <History :size="13" /> {{ canSeeLog(t) ? 'المرفقات والسجل' : 'المرفقات' }} <ChevronDown :size="13" :class="info[t.id] && 'is-open'" />
+                <AttachmentList :files="t.files" compact class="tk-attach" />
+                <button v-if="canSeeLog(t)" type="button" class="tk-card-more" :aria-expanded="!!info[t.id]" @click.stop="toggleInfo(t)">
+                  <History :size="13" /> سجل الحركة <ChevronDown :size="13" :class="info[t.id] && 'is-open'" />
                 </button>
                 <div v-if="info[t.id]" class="tk-card-info" @click.stop>
                   <SkeletonLoader v-if="info[t.id] === 'loading'" :rows="3" height="14px" />
                   <template v-else>
                     <p v-if="t.status === 'done'" class="tk-done-by"><Check :size="14" /> أنجزها <b>{{ completedBy(info[t.id].log) || '—' }}</b></p>
-                    <h5 class="tk-info-title"><Paperclip :size="14" /> المرفقات <span>{{ info[t.id].files.length }}</span></h5>
-                    <ul v-if="info[t.id].files.length" class="tk-files">
-                      <li v-for="f in info[t.id].files" :key="f.id || f.file_path" :title="fileName(f.file_path)"><FileText :size="14" /> {{ fileName(f.file_path) }}</li>
-                    </ul>
-                    <p v-else class="tk-info-empty">لا توجد مرفقات</p>
                     <!-- السجل حسب الدور: الإدارة الكل، اللجنة المشرفين والمجموعات، المشرف مجموعاته -->
-                    <template v-if="canSeeLog(t)">
                     <h5 class="tk-info-title"><History :size="14" /> السجل <span>{{ info[t.id].log.length }}</span></h5>
                     <ol v-if="info[t.id].log.length" class="tk-card-log">
                       <li v-for="(e, i) in info[t.id].log" :key="i">
@@ -129,7 +120,6 @@
                       </li>
                     </ol>
                     <p v-else class="tk-info-empty">لا توجد حركات مسجّلة بعد</p>
-                    </template>
                   </template>
                 </div>
               </article>
@@ -142,7 +132,6 @@
         </div>
       </template>
     </section>
-    </template>
 
     <!-- إنشاء مهمة -->
     <BaseModal v-model="composer" title="مهمة جديدة" size="lg">
@@ -254,31 +243,31 @@
       </div>
 
       <div v-if="failed.length" class="palert is-warning tk-failed">
-        تعذّر الإنشاء لـ {{ failed.length }}: {{ failed.map((f) => `${f.label} (${f.error})`).join('، ') }}
+        لم تُنشأ المهمة: {{ failed.join('، ') }}
       </div>
 
       <template #footer>
         <span :class="['as-summary', !canCreate && 'is-missing']">{{ composeHint }}</span>
         <button type="button" class="pbtn is-outline" @click="composer = false">إلغاء</button>
         <button type="button" class="pbtn is-green" :disabled="!canCreate || sending" @click="create">
-          <Send :size="16" /> {{ sending ? `جارٍ الإنشاء… ${done}/${targets.length}` : `إنشاء المهمة (${targets.length})` }}
+          <Send :size="16" /> {{ sending ? 'جارٍ الإنشاء…' : `إنشاء المهمة (${targets.length})` }}
         </button>
       </template>
     </BaseModal>
 
     <TaskDetailModal
-      v-if="!composeOnly"
       :task="detail" :members="detailMembers" :supervisor="detailSupervisor" :statuses="STATUSES" :show-log="!!detail && canSeeLog(detail)"
-      @close="detail = null" @updated="replace" @removed="removeTask"
+      @close="detail = null" @updated="replace" @removed="removeTask" @files="onFiles"
     />
   </div>
 </template>
 
 <script>
-import { Check, FileText, Paperclip, CalendarDays, ChevronDown, Columns3, History, List, Megaphone, Plus, Search, Send, Users, X } from 'lucide-vue-next'
+import { Check, Paperclip, CalendarDays, ChevronDown, Columns3, History, List, Plus, Search, Send, Users, X } from 'lucide-vue-next'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import ChannelPicker from '@/components/shared/ChannelPicker.vue'
+import AttachmentList from '@/components/shared/AttachmentList.vue'
 import FileDropzone from '@/components/shared/FileDropzone.vue'
 import GroupPicker from '@/components/shared/GroupPicker.vue'
 import TemplatePicker from '@/components/shared/TemplatePicker.vue'
@@ -290,6 +279,7 @@ import { mapState } from 'pinia'
 import { useAuthStore } from '@/stores/auth.store'
 import { useTeamsStore } from '@/stores/teams.store'
 import { notifyExternal } from '@/services/announcements'
+import { toFormData } from '@/services/files'
 import { formatDate, initials } from '@/utils/formatters'
 import { DEGREES, completedBy, describeTaskEvent } from '@/utils/progressData'
 
@@ -306,15 +296,10 @@ const emptyForm = () => ({ title: '', description: '', due: '', files: [], assig
 export default {
   name: 'TasksWorkspace',
 
-  components: { BaseModal, BaseSelect, ChannelPicker, FileDropzone, GroupPicker, SlideTable, TaskDetailModal, TemplatePicker, Check, FileText, Paperclip, CalendarDays, ChevronDown, Columns3, History, List, Megaphone, Plus, Search, Send, Users, X },
-
-  emits: ['announce'],
+  components: { AttachmentList, BaseModal, BaseSelect, ChannelPicker, FileDropzone, GroupPicker, SlideTable, TaskDetailModal, TemplatePicker, Check, Paperclip, CalendarDays, ChevronDown, Columns3, History, List, Plus, Search, Send, Users, X },
 
   props: {
-    groups: { type: Array, default: () => [] },
-    composeOnly: { type: Boolean, default: false },
-    /** إظهار زر "إعلان جديد" (صفحة التكليفات) — يرسل حدث announce للأب */
-    canAnnounce: { type: Boolean, default: false }
+    groups: { type: Array, default: () => [] }
   },
 
   data() {
@@ -357,7 +342,6 @@ export default {
       staffQ: '',
       form: emptyForm(),
       sending: false,
-      done: 0,
       failed: []
     }
   },
@@ -584,7 +568,6 @@ export default {
     initials,
     completedBy,
     describeTaskEvent,
-    fileName: (path = '') => path.split('/').pop(),
 
     /** فتح/طي تفاصيل البطاقة: المرفقات وسجل الحركة يُجلبان مرة واحدة لكل فتح */
     async toggleInfo(t) {
@@ -593,9 +576,12 @@ export default {
         return
       }
       this.info = { ...this.info, [t.id]: 'loading' }
-      const [detail, log] = await Promise.allSettled([api.get(`/tasks/${t.id}`), api.get(`/tasks/${t.id}/activity`)])
-      const d = detail.value?.data?.data || detail.value?.data || {}
-      if (this.info[t.id]) this.info = { ...this.info, [t.id]: { files: d.files || [], log: log.value?.data || [] } }
+      const log = await api.get(`/tasks/${t.id}/activity`).catch(() => null)
+      if (this.info[t.id]) this.info = { ...this.info, [t.id]: { log: log?.data || [] } }
+    },
+
+    onFiles({ id, files }) {
+      this.tasks = this.tasks.map((t) => (t.id === id ? { ...t, files: [...files] } : t))
     },
 
     addDays(n) {
@@ -616,6 +602,7 @@ export default {
         status: t.status,
         due: t.due_date || '',
         assignees: t.assignees || [],
+        files: t.files || [],
         createdBy: t.created_by?.id ?? null,
         created_by: t.created_by || null,
         groupId: t.team_id,
@@ -650,7 +637,6 @@ export default {
 
     /** GET /tasks بالفلاتر الحالية؛ تُهمل الاستجابات القديمة إذا تغيّر فلتر قبل وصولها */
     async load() {
-      if (this.composeOnly) return
       if (this.isSupervisor) return this.loadOwnGroups()
       const id = ++this.reqId
       this.loadingTasks = true
@@ -774,67 +760,25 @@ export default {
       const targets = this.targets
       const noun = this.targetNoun
       this.sending = true
-      this.done = 0
       this.failed = []
-      const payload = { title: f.title, description: f.description || null, due_date: f.due || null }
-      const attach = async (task, label) => {
-        for (const file of f.files) {
-          const fd = new FormData()
-          fd.append('file', file)
-          await api.post(`/tasks/${task.id}/files`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
-            .catch((err) => this.failed.push({ label, error: `تعذّر إرفاق «${file.name}»: ${err.normalized?.message || err.message}` }))
-        }
-      }
+      const payload = { title: f.title, description: f.description, due_date: f.due }
       let created = 0
-
-      if (this.isStaffAudience) {
-        // POST /staff/tasks — مهمة مستقلة لكل عضو لجنة أو مشرف
-        const reached = []
-        for (const m of targets) {
-          try {
-            const { data } = await api.post('/staff/tasks', { ...payload, user_id: m.id })
-            created += 1
-            reached.push(m)
-            await attach(data.data || data, m.name)
-          } catch (err) {
-            this.failed.push({ label: m.name, error: err.normalized?.message || 'خطأ' })
+      try {
+        if (this.isStaffAudience) {
+          const { data } = await api.post('/staff/tasks', toFormData({ ...payload, user_ids: targets.map((m) => m.id) }, f.files), { timeout: 120000 })
+          created = data.data.length
+          if (f.channels.length > 1) {
+            const text = [`مهمة جديدة من الإدارة العامة: ${f.title}`, f.due && `موعد التسليم: ${f.due}`, f.description, 'التفاصيل والمرفقات على منصة مسار'].filter(Boolean).join('\n\n')
+            const warnings = await notifyExternal(targets, f.channels, `مهمة جديدة: ${f.title}`, text)
+            if (warnings.length) this.$toast?.warning(warnings.join(' · '))
           }
-          this.done += 1
+        } else {
+          const assignee_ids = this.audience === 'groups' ? this.pickedAssignees : []
+          const { data } = await api.post('/tasks/batch', toFormData({ ...payload, team_ids: targets.map((g) => g.id), assignee_ids }, f.files), { timeout: 120000 })
+          created = data.data.length
         }
-        // واتساب/البريد (للمشرفين ولجنة الإشراف فقط) لمن أُنشئت مهمته فعلًا
-        if (reached.length && f.channels.length > 1) {
-          const text = [`مهمة جديدة من الإدارة العامة: ${f.title}`, f.due && `موعد التسليم: ${f.due}`, f.description, 'التفاصيل على منصة مسار ← مهامي'].filter(Boolean).join('\n\n')
-          const warnings = await notifyExternal(reached, f.channels, `مهمة جديدة: ${f.title}`, text)
-          if (warnings.length) this.$toast?.warning(warnings.join(' · '))
-        }
-      } else if (this.isSupervisor) {
-        // المشرف: POST /teams/{id}/tasks لكل مجموعة، والمكلّفون المحددون من طلابها فقط
-        for (const g of targets) {
-          const ids = new Set(g.members.map((m) => m.id))
-          const assignee_ids = this.pickedAssignees.filter((x) => ids.has(x))
-          try {
-            const { data } = await api.post(`/teams/${g.id}/tasks`, { ...payload, ...(assignee_ids.length ? { assignee_ids } : {}) })
-            created += 1
-            await attach(data.data || data, g.name)
-          } catch (err) {
-            this.failed.push({ label: g.name, error: err.normalized?.message || 'خطأ' })
-          }
-          this.done += 1
-        }
-      } else {
-        // POST /tasks/batch — كل المجموعات في طلب واحد، والخادم يُشعر كل مشرف مرة واحدة مهما تعدّدت مجموعاته
-        const assignees = this.audience === 'groups' ? this.pickedAssignees : []
-        try {
-          const { data } = await api.post('/tasks/batch', { ...payload, team_ids: targets.map((g) => g.id), ...(assignees.length ? { assignee_ids: assignees } : {}) })
-          const tasks = data.data || data
-          created = tasks.length
-          for (const task of tasks) {
-            await attach(task, this.groupById[task.team_id]?.name || '')
-            this.done += 1
-          }
-        } catch (err) {
-          this.failed.push({ label: 'المجموعات', error: err.normalized?.message || 'خطأ' })
-        }
+      } catch (err) {
+        this.failed = [err.normalized?.message]
       }
       this.sending = false
       if (created) {

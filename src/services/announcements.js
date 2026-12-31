@@ -1,15 +1,6 @@
 // مراسلات الإدارة (إعلانات وملفات) — مشتركة بين لوحة الإدارة وصندوق الإعلانات لكل الأدوار
 import api, { sendEmail } from '@/services/api'
 
-/** GET /announcements/attachments/{id}/download — تنزيل مرفق بالتوكن ثم حفظه باسمه الأصلي */
-export async function downloadAttachment(att) {
-  const { data } = await api.get(`/announcements/attachments/${att.id}/download`, { responseType: 'blob' })
-  const url = URL.createObjectURL(data)
-  const a = Object.assign(document.createElement('a'), { href: url, download: att.name })
-  a.click()
-  URL.revokeObjectURL(url)
-}
-
 export const CHANNELS = { platform: 'المنصة', whatsapp: 'واتساب', email: 'البريد' }
 
 /**

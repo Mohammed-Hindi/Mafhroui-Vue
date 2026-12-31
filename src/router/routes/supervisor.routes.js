@@ -37,9 +37,7 @@ export default [
       {
         path: 'assignments',
         name: 'supervisor-assignments',
-        // صفحة التواصل الموحّدة (#39): مبدّل الإرسال/الوارد، بصلاحيات المشرف (مجموعاته فقط)
-        component: () => import('@/views/shared/CommsHub.vue'),
-        meta: { title: 'التواصل' }
+        redirect: (to) => ({ name: 'supervisor-tasks', query: to.query })
       },
       {
         path: 'change-password',
@@ -64,9 +62,8 @@ export default [
       {
         path: 'tasks',
         name: 'supervisor-tasks',
-        // صفحة المهام الموحّدة (#38): مبدّل «مهامي» / «مهام طلابي»
-        component: () => import('@/views/shared/TasksHub.vue'),
-        meta: { title: 'المهام' }
+        component: () => import('@/views/shared/WorkHub.vue'),
+        meta: { title: 'المهام والتواصل' }
       },
       {
         // دمجت «مهامي» ضمن صفحة المهام — يُحوّل للوجه المناسب
@@ -104,7 +101,7 @@ export default [
         // دُمجت «الإعلانات والملفات» ضمن صفحة التواصل الموحّدة — يُحوّل لوجه الوارد
         path: 'announcements',
         name: 'supervisor-announcements',
-        redirect: { name: 'supervisor-assignments', query: { tab: 'inbox' } }
+        redirect: { name: 'supervisor-tasks', query: { tab: 'inbox' } }
       },
       {
         path: 'evaluations',
