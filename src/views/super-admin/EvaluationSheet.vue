@@ -1,38 +1,35 @@
 <template>
-  <!-- ورقة تقييم مجموعة (صفحة مستقلة) بنمط نموذج الكلية: بطاقة المجموعة، ثم تبويبات: كل نموذج (جدول البنود بمجاميع حيّة وتعبئة سريعة
-       وملاحظات) + "نتيجة التقييم" (الدرجة النهائية لكل طالب والتقييمات المحفوظة لكل نموذج) -->
   <div class="dash es-page">
-    <!-- أثناء التحميل: زر الرجوع وحده -->
     <div v-if="loading || !sheet" class="es-back">
       <button type="button" class="pbtn is-cyan" @click="back"><ArrowRight :size="16" /> رجوع إلى التقييمات</button>
     </div>
 
     <SkeletonLoader v-if="loading" :rows="6" height="40px" />
     <div v-else-if="sheet" class="es">
-      <!-- شريط الحفظ أعلى الصفحة (ثابت): حالة التعديل، مجاميع الطلبة، ثم تراجع/حفظ -->
       <div v-if="form && !viewOnly" class="es-actions is-top">
         <span :class="['as-summary', invalid && 'is-missing']">
-          {{ invalid ? 'إحدى الدرجات خارج الحد المسموح' : dirty ? 'تعديلات غير محفوظة' : `تُحفظ باسم ${userName}` }}
+          {{ invalid ? 'إحدى الدرجات خارج الحد المسموح' : correcting ? `تعديل تقييم ${correcting.evaluator?.name}` : dirty ? 'تعديلات غير محفوظة' : `تُحفظ باسم ${userName}` }}
         </span>
         <span class="es-totals-inline">
           <span v-for="m in sheet.team.members" :key="m.id">{{ m.name }}: <b class="mono">{{ total(m.id) }}</b></span>
           <span class="es-totals-max">/ {{ max }}</span>
         </span>
-        <button type="button" class="pbtn is-outline" :disabled="!dirty" @click="selectForm(formId)">تراجع</button>
-        <button v-if="!readonly" type="button" class="pbtn is-green" :disabled="saving || invalid || !dirty" @click="save">
-          <Save :size="16" /> {{ saving ? 'جارٍ الحفظ…' : 'حفظ التقييم' }}
+        <button v-if="correcting" type="button" class="pbtn is-outline" @click="stopCorrecting">إلغاء التعديل</button>
+        <button v-else type="button" class="pbtn is-outline" :disabled="!dirty" @click="selectForm(formId)">تراجع</button>
+        <button v-if="!readonly" type="button" class="pbtn is-green" :disabled="saving || invalid || !dirty || (correcting && reason.length < 5)" @click="save">
+          <Save :size="16" /> {{ saving ? 'جارٍ الحفظ…' : correcting ? 'حفظ التعديل' : 'حفظ التقييم' }}
         </button>
       </div>
 
-      <!-- 1) بانر المجموعة بالتدرّج: الرجوع والتمييز أعلاه، ثم الشعبة في خانة مستقلة، ثم المشروع وبياناته، ثم الفريق -->
       <section class="es-hero">
         <div class="es-hero-top">
           <button type="button" class="es-hero-btn" @click="back"><ArrowRight :size="16" /> رجوع إلى التقييمات</button>
-          <label v-if="sheet.team.project_id" :class="['es-hero-btn es-hero-star', sheet.team.featured && 'is-on']">
-            <input type="checkbox" class="sr-only" :checked="sheet.team.featured" :disabled="!sheet.team.can_feature || featuring" @change="toggleFeatured($event.target.checked)">
+          <label v-if="sheet.team.can_feature && sheet.team.project_id" :class="['es-hero-btn es-hero-star', sheet.team.featured && 'is-on']">
+            <input type="checkbox" class="sr-only" :checked="sheet.team.featured" :disabled="featuring" @change="toggleFeatured($event.target.checked)">
             <Crown :size="16" :fill="sheet.team.featured ? 'currentColor' : 'none'" />
             {{ sheet.team.featured ? 'مشروع مرموق' : 'تصنيف كمشروع مرموق' }}
           </label>
+          <ProjectRating :hide-badge="sheet.team.can_feature" :featured="sheet.team.featured" :featured-by="sheet.team.featured_by || ''" :featured-at="sheet.team.featured_at || ''" />
         </div>
         <div class="es-hero-main">
           <span class="es-hero-sec"><small>الشعبة</small><b>{{ sheet.team.section || sheet.team.name }}</b></span>
@@ -51,25 +48,29 @@
         </ul>
       </section>
 
-      <!-- 2) قسم التعبئة: النموذج القابل للتقييم فقط (يُعرض لمن يملك صلاحية التعبئة) -->
       <section v-if="form && !viewOnly" id="es-form" class="es-card es-form">
         <div class="es-form-head">
           <div class="es-form-headmain">
             <h4>{{ form.title }}</h4>
-            <!-- مبدّل صغير بين النماذج القابلة للتعبئة فقط (نادر: الإدارة قد تملك أكثر من نموذج) -->
             <div v-if="editableForms.length > 1" class="es-formpick" role="tablist">
               <button v-for="f in editableForms" :key="f.id" type="button" role="tab" :aria-selected="formId === f.id" :class="formId === f.id && 'is-active'" @click="switchForm(f.id)">{{ formLabel(f) }}</button>
             </div>
           </div>
-          <!-- تقدّم تعبئة الخانات -->
           <span class="es-progress">
             <span class="es-progress-bar"><span :style="{ width: (cells.total ? (cells.filled / cells.total) * 100 : 0) + '%' }" /></span>
             {{ cells.filled }} من {{ cells.total }} خانة
           </span>
         </div>
 
-        <p v-if="mine" class="es-status is-saved">
-          <CheckCircle2 :size="17" /> تقييمك محفوظ — آخر تحديث {{ formatDateTime(mine.updated_at) }}
+        <label v-if="correcting" class="pfield es-reason">
+          <span>سبب التعديل <b class="as-req">*</b></span>
+          <textarea v-model.trim="reason" rows="2" maxlength="1000" placeholder="يُحفظ في سجل التعديلات ويصل إلى المقيّم" />
+        </label>
+        <p v-else-if="mine?.corrected_at" class="es-status is-locked">
+          <Lock :size="17" /> عدّلت الإدارة تقييمك بتاريخ {{ formatDateTime(mine.corrected_at) }}، والتعديل بعدها للإدارة ولجنة الإشراف فقط. السبب: {{ mine.correction_reason }}
+        </p>
+        <p v-else-if="mine" class="es-status is-saved">
+          <CheckCircle2 :size="17" /> تقييمك محفوظ، آخر تحديث {{ formatDateTime(mine.updated_at) }}
         </p>
 
         <section v-for="s in form.sections" :key="s.id" :class="['es-section', `is-${s.scope}`]">
@@ -114,28 +115,27 @@
           </div>
         </section>
 
-        <!-- ملاحظات عامة على المجموعة -->
         <label class="pfield es-notes">
           <span>ملاحظات عامة على المجموعة</span>
-          <textarea v-model.trim="draft.general_notes" rows="3" placeholder="تظهر لباقي المقيّمين والإدارة" :disabled="readonly" />
+          <textarea v-model.trim="draft.general_notes" rows="3" placeholder="تظهر للإدارة العامة ولجنة الإشراف فقط" :disabled="readonly" />
         </label>
+        <label v-if="form.allow_nomination && !correcting" class="gp-check"><input v-model="draft.nominate" type="checkbox" :disabled="readonly"> أرشّح هذا المشروع كمشروع مميّز</label>
       </section>
 
-      <!-- 3) قسم النتائج: ظاهر دائمًا على نفس الصفحة أسفل النموذج — الدرجة النهائية لكل طالب ثم التقييمات المحفوظة -->
       <section id="es-results" class="es-card es-form">
         <div class="es-form-head">
-          <h4>نتائج الطلاب</h4>
-          <span class="es-scope">{{ examinerOnly ? 'علامة لجنة المناقشة' : `المشرف ${weights.supervisor} + لجنة المناقشة ${weights.examiner} = 100` }}</span>
+          <h4>{{ examinerOnly ? 'تقييمك المحفوظ' : 'نتائج الطلاب' }}</h4>
+          <span class="es-scope">{{ examinerOnly ? 'لا يرى المناقشون تقييمات بعضهم' : `المشرف ${sheet.weights.supervisor} + لجنة المناقشة ${sheet.weights.examiner}` }}</span>
         </div>
-        <div class="pt-wrap">
+        <div v-if="!examinerOnly" class="pt-wrap">
           <table class="pt es-result">
             <thead>
               <tr>
                 <th>الطالب</th>
-                <th v-if="!examinerOnly" class="es-r-c">جزء المشرف<small>من {{ weights.supervisor }}</small></th>
-                <th class="es-r-c">علامة لجنة المناقشة<small>من {{ weights.examiner }}</small></th>
-                <th v-if="!examinerOnly" class="es-r-c">المجموع<small>من 100</small></th>
-                <th v-if="!examinerOnly" class="es-r-c">التقدير</th>
+                <th class="es-r-c">جزء المشرف<small>من {{ sheet.weights.supervisor }}</small></th>
+                <th class="es-r-c">علامة لجنة المناقشة<small>من {{ sheet.weights.examiner }}</small></th>
+                <th class="es-r-c">المجموع<small>من 100</small></th>
+                <th class="es-r-c">التقدير</th>
                 <th v-if="editableForms.length" class="es-r-c">تعديل</th>
               </tr>
             </thead>
@@ -146,11 +146,11 @@
                     <b>{{ m.name }}</b><small class="mono">{{ m.university_number || '—' }}</small>
                   </span>
                 </td>
-                <td v-if="!examinerOnly" class="es-r-c mono">{{ result(m.id)?.supervisor_score ?? 0 }}</td>
-                <td class="es-r-c mono">{{ result(m.id)?.committee_score ?? 0 }}</td>
-                <td v-if="!examinerOnly" class="es-r-c"><b class="es-r-total mono">{{ result(m.id)?.score ?? 0 }}</b></td>
-                <td v-if="!examinerOnly" class="es-r-c">
-                  <span v-if="result(m.id)?.score != null" :class="['rv-pill', gradeTone(result(m.id).score)]">{{ grade(result(m.id).score) }}</span>
+                <td class="es-r-c mono">{{ result(m.id)?.supervisor_score ?? '—' }}</td>
+                <td class="es-r-c mono">{{ result(m.id)?.committee_score ?? '—' }}</td>
+                <td class="es-r-c"><b class="es-r-total mono">{{ result(m.id)?.score ?? '—' }}</b></td>
+                <td class="es-r-c">
+                  <span v-if="isComplete(m.id)" :class="['rv-pill', gradeTone(result(m.id).score)]">{{ grade(result(m.id).score) }}</span>
                   <span v-else class="pt-muted">لم يكتمل</span>
                 </td>
                 <td v-if="editableForms.length" class="es-r-c">
@@ -162,7 +162,7 @@
         </div>
 
         <section v-for="f in sheet.forms" :key="f.id" class="es-others">
-          <h4>تقييمات {{ f.kind === 'examiner' ? 'المناقشين' : 'المشرف' }} المحفوظة ({{ subsOf(f.id).length }})</h4>
+          <h4>{{ sheet.role === 'staff' ? `تقييمات ${f.kind === 'examiner' ? 'المناقشين' : 'المشرف'} المحفوظة (${subsOf(f.id).length})` : f.title }}</h4>
           <p v-if="!subsOf(f.id).length" class="pt-muted">لا توجد تقييمات محفوظة بعد.</p>
           <div v-else class="pt-wrap">
             <table class="pt es-others-table">
@@ -172,20 +172,24 @@
                   <th v-for="m in sheet.team.members" :key="m.id" class="es-o-score">{{ m.name }}<small>من {{ formMax(f) }}</small></th>
                   <th class="es-o-note">ملاحظات</th>
                   <th class="es-o-date">آخر تحديث</th>
+                  <th v-if="sheet.can_correct" class="es-o-edit" aria-label="إجراء" />
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="o in subsOf(f.id)" :key="o.id">
                   <td class="pt-strong es-o-who">{{ o.evaluator?.name }}</td>
                   <td v-for="m in sheet.team.members" :key="m.id" class="es-o-score mono">{{ totalIn(f, o.answers, m.id) }}</td>
-                  <td class="es-o-note">{{ o.general_notes || '—' }}</td>
+                  <td class="es-o-note">
+                    {{ o.general_notes || '—' }}
+                    <small v-if="o.corrected_at" class="es-o-fix">عدّله {{ o.corrected_by?.name || 'حساب محذوف' }} في {{ formatDateTime(o.corrected_at) }}. السبب: {{ o.correction_reason }}</small>
+                  </td>
                   <td class="es-o-date">{{ formatDateTime(o.updated_at) }}</td>
+                  <td v-if="sheet.can_correct" class="es-o-edit"><button type="button" class="pbtn is-sm is-outline" @click="startCorrecting(o)"><Pencil :size="13" /> تعديل</button></td>
                 </tr>
-                <!-- متوسط المقيّمين = ما يدخل في الدرجة النهائية -->
                 <tr v-if="subsOf(f.id).length > 1" class="es-sum">
                   <td>المتوسط</td>
                   <td v-for="m in sheet.team.members" :key="m.id" class="es-o-score mono">{{ avgIn(f, m.id) }}</td>
-                  <td colspan="2" />
+                  <td :colspan="sheet.can_correct ? 3 : 2" />
                 </tr>
               </tbody>
             </table>
@@ -194,7 +198,6 @@
       </section>
     </div>
 
-    <!-- معلومات المشرف (للقراءة) -->
     <BaseModal :model-value="!!supSel" :title="supSel ? supSel.name : ''" size="md" @update:model-value="!$event && (supSel = null)">
       <div v-if="supSel" class="pbm">
         <dl class="pbm-kv dp-supkv">
@@ -211,7 +214,8 @@
 
 <script>
 import { mapState } from 'pinia'
-import { ArrowRight, CheckCircle2, Crown, GraduationCap, Pencil, Save, UserRound, Users } from 'lucide-vue-next'
+import { ArrowRight, CheckCircle2, Crown, GraduationCap, Lock, Pencil, Save, UserRound, Users } from 'lucide-vue-next'
+import ProjectRating from '@/components/shared/ProjectRating.vue'
 import ScoreInput from '@/components/shared/ScoreInput.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import api from '@/services/api'
@@ -223,16 +227,15 @@ import { formatDateTime } from '@/utils/formatters'
 export default {
   name: 'EvaluationSheet',
 
-  components: { ScoreInput, BaseModal, ArrowRight, CheckCircle2, Crown, GraduationCap, Pencil, Save, UserRound, Users },
+  components: { ProjectRating, ScoreInput, BaseModal, ArrowRight, CheckCircle2, Crown, GraduationCap, Lock, Pencil, Save, UserRound, Users },
 
-  // تنبيه قبل مغادرة الصفحة بتعديلات غير محفوظة
   beforeRouteLeave() {
     if (this.dirty && !this.saving) return window.confirm('لديك تعديلات غير محفوظة على التقييم. مغادرة الصفحة؟')
   },
 
   data() {
     return {
-      DEGREES, FORM_KINDS, readonly: false, sheet: null, loading: false, saving: false, featuring: false,
+      DEGREES, FORM_KINDS, correcting: null, reason: '', sheet: null, loading: false, saving: false, featuring: false,
       formId: null, draft: { project: {}, students: {} }, initial: '', supSel: null
     }
   },
@@ -248,15 +251,15 @@ export default {
     max() {
       return this.form ? formMax(this.form) : 0
     },
-    /** الخادم يرسل النماذج التي يعبّئها المستخدم؛ الباقي للعرض فقط */
     viewOnly() {
-      return !!this.sheet?.editable && !this.sheet.editable.includes(this.formId)
+      return !this.correcting && !this.sheet?.editable.includes(this.formId)
     },
-    /** المناقش (ليس مشرف المجموعة) يرى علامة اللجنة فقط */
+    readonly() {
+      return !this.correcting && !!this.mine?.corrected_at
+    },
     examinerOnly() {
-      return !!this.sheet?.results?.length && !('score' in this.sheet.results[0])
+      return this.sheet?.role === 'examiner'
     },
-    /** النماذج التي يحق للمستخدم تعبئتها (المشرف أولًا عند الإدارة) */
     editableForms() {
       const ids = this.sheet?.editable || []
       return (this.sheet?.forms || [])
@@ -267,15 +270,9 @@ export default {
       const uid = this.user?.id
       return this.sheet?.submissions.find((s) => s.form_id === this.formId && (s.evaluator_id === uid || s.evaluator?.id === uid))
     },
-    /** وزن كل جزء في الدرجة النهائية = مجموع أوزان نماذجه */
-    weights() {
-      const w = (kind) => this.sheet.forms.filter((f) => f.kind === kind).reduce((n, f) => n + f.weight, 0)
-      return { supervisor: w('supervisor'), examiner: w('examiner') }
-    },
     dirty() {
       return !!this.form && !this.viewOnly && JSON.stringify(this.draft) !== this.initial
     },
-    /** خانات الدرجات المعبّأة من الكل (بند المشروع خانة واحدة، وبند الطالب خانة لكل طالب) */
     cells() {
       const has = (v) => v !== null && v !== '' && v !== undefined
       let total = 0
@@ -316,14 +313,13 @@ export default {
     gradeTone,
     formatDateTime,
 
-    // GET /teams/{id}/evaluation
     async load() {
       this.loading = true
       this.sheet = null
+      this.correcting = null
       try {
         const { data } = await api.get(`/teams/${this.teamId}/evaluation`)
         this.sheet = data
-        // النموذج النشط = نموذج المستخدم القابل للتعبئة (المشرف أولًا)؛ الباقي للعرض في قسم النتائج
         const editable = this.editableForms
         const keep = editable.some((f) => f.id === this.formId)
         this.selectForm(keep ? this.formId : editable[0]?.id)
@@ -335,19 +331,19 @@ export default {
       }
     },
 
-    /** مسودة النموذج: من تعبئتي المحفوظة إن وُجدت، وإلا فارغة — بنية كاملة حتى يعمل v-model على كل خلية */
     selectForm(id) {
       this.formId = id
       const form = this.form
       if (!form) return
-      const saved = this.mine?.answers || {}
+      const source = this.correcting || this.mine
+      const saved = source?.answers || {}
       const project = {}
       const students = Object.fromEntries(this.sheet.team.members.map((m) => [m.id, {}]))
       form.sections.forEach((s) => s.items.forEach((i) => {
         if (s.scope === 'project') project[i.id] = { score: saved.project?.[i.id]?.score ?? null, note: saved.project?.[i.id]?.note || '' }
         else this.sheet.team.members.forEach((m) => { students[m.id][i.id] = saved.students?.[m.id]?.[i.id] ?? null })
       }))
-      this.draft = { project, students, general_notes: this.mine?.general_notes || '' }
+      this.draft = { project, students, general_notes: source?.general_notes || '', nominate: !!source?.nominate }
       this.initial = JSON.stringify(this.draft)
     },
 
@@ -356,24 +352,33 @@ export default {
       this.selectForm(id)
     },
 
-    /** الدرجة الكاملة لطالب في كل بنود القسم */
+    startCorrecting(submission) {
+      if (this.dirty && !window.confirm('تجاهل التعديلات غير المحفوظة؟')) return
+      this.reason = ''
+      this.correcting = submission
+      this.selectForm(submission.form_id)
+      this.$nextTick(() => document.getElementById('es-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+    },
+
+    stopCorrecting() {
+      this.correcting = null
+      this.selectForm(this.editableForms[0]?.id)
+    },
+
     fillMax(section, sid) {
       section.items.forEach((i) => { this.draft.students[sid][i.id] = i.max })
     },
 
-    // صفحة قائمة التقييمات للدور نفسه: super-admin-evaluation-sheet ← super-admin-evaluations
     back() {
       this.$router.push({ name: this.$route.name.replace('-evaluation-sheet', '-evaluations'), query: { tab: 'groups' } })
     },
 
-    /** اسم النموذج مع ترقيمه إن تكرر نفس النوع */
     formLabel(f) {
       const same = this.sheet.forms.filter((x) => x.kind === f.kind)
       const label = `نموذج ${FORM_KINDS[f.kind]}`
       return same.length > 1 ? `${label} ${same.indexOf(f) + 1}` : label
     },
 
-    /** فتح النموذج القابل للتعبئة والانتقال إلى عمود الطالب لتعديل درجته مباشرة */
     editStudent(sid) {
       const target = this.editableForms[0]
       if (!target) return
@@ -390,12 +395,11 @@ export default {
       })
     },
 
-    // PATCH /projects/{id} — تصنيف المشروع كمرموق (يظهر في المعرض)
     async toggleFeatured(on) {
       this.featuring = true
       try {
-        await api.patch(`/projects/${this.sheet.team.project_id}`, { is_featured: on })
-        this.sheet.team.featured = on
+        const { data } = await api.patch(`/projects/${this.sheet.team.project_id}`, { is_featured: on })
+        Object.assign(this.sheet.team, { featured: on, featured_by: data.featured_by?.name, featured_at: data.featured_at })
         this.$toast?.success(on ? 'صُنّف المشروع كمرموق' : 'أُلغي تصنيف المشروع كمرموق')
       } catch (err) {
         this.$toast?.error(err.normalized?.message || 'تعذّر تحديث تصنيف المشروع')
@@ -425,20 +429,28 @@ export default {
       const subs = this.subsOf(form.id)
       return Math.round((subs.reduce((n, o) => n + studentTotal(form, o.answers, sid), 0) / subs.length) * 100) / 100
     },
+    isComplete(sid) {
+      const result = this.result(sid)
+      return result?.supervisor_score != null && result?.committee_score != null
+    },
+
     result(sid) {
       return this.sheet.results?.find((r) => r.student_id === sid)
     },
 
-    // PUT /teams/{id}/evaluation/{form} — ثم إعادة تحميل الورقة لتحديث الدرجات النهائية
     async save() {
       this.saving = true
       try {
-        await api.put(`/teams/${this.teamId}/evaluation/${this.formId}`, {
-          answers: { project: this.draft.project, students: this.draft.students },
-          general_notes: this.draft.general_notes || null,
-          nominate: null
-        })
-        this.$toast?.success('تم حفظ التقييم')
+        const answers = { project: this.draft.project, students: this.draft.students }
+        const general_notes = this.draft.general_notes || null
+        if (this.correcting) {
+          await api.put(`/teams/${this.teamId}/evaluation/submissions/${this.correcting.id}`, { answers, general_notes, reason: this.reason })
+          this.initial = JSON.stringify(this.draft)
+          this.$toast?.success('حُفظ التعديل وسُجّل باسمك مع السبب')
+        } else {
+          await api.put(`/teams/${this.teamId}/evaluation/${this.formId}`, { answers, general_notes, nominate: this.form.allow_nomination ? this.draft.nominate : null })
+          this.$toast?.success('تم حفظ التقييم')
+        }
         await this.load()
       } catch (err) {
         this.$toast?.error(err.normalized?.message || 'تعذّر حفظ التقييم')
@@ -449,3 +461,11 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+#es-form { scroll-margin-top: 170px; }
+.es-reason { padding: 14px 16px; border-radius: 4px; background: color-mix(in srgb, var(--color-warning) 8%, var(--color-surface)); box-shadow: inset -4px 0 0 var(--color-warning); }
+.es-status.is-locked { color: var(--color-text-700); background: color-mix(in srgb, var(--color-warning) 9%, var(--color-surface)); box-shadow: inset -4px 0 0 var(--color-warning); }
+.es-o-fix { display: block; margin-top: 4px; font-size: 12px; line-height: 1.6; color: var(--color-warning-text, var(--color-text-700)); }
+.es-o-edit { width: 110px; text-align: center; }
+</style>
