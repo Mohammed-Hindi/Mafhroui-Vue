@@ -12,8 +12,33 @@ const TYPE_TITLES = {
   proposal_approved: 'تم اعتماد المقترح',
   proposal_rejected: 'تم رفض المقترح',
   meeting: 'اجتماع جديد',
-  meeting_reminder: 'تذكير باجتماع'
+  meeting_reminder: 'تذكير باجتماع',
+  announcement: 'إعلان جديد',
+  admin_announcement: 'إعلان جديد',
+  admin_file: 'ملف جديد',
+  admin_rating: 'تقييم جديد',
+  final_report_reviewed: 'مراجعة التقرير النهائي',
+  proposal_submitted: 'مقترح جديد',
+  ticket: 'رد على شكوى'
 }
+
+const TASKS = { student: { name: 'student-tasks' }, supervisor: { name: 'supervisor-tasks', query: { tab: 'mine' } }, committee: { name: 'committee-assignments', query: { tab: 'mine' } }, super_admin: { name: 'committee-assignments', query: { tab: 'tasks' } } }
+const INBOX = { student: { name: 'student-announcements' }, supervisor: { name: 'supervisor-tasks', query: { tab: 'inbox' } }, committee: { name: 'committee-assignments', query: { tab: 'inbox' } }, super_admin: { name: 'committee-assignments', query: { tab: 'sent' } } }
+const PROPOSALS = { student: { name: 'student-proposal' }, supervisor: { name: 'supervisor-proposals' }, committee: { name: 'committee-proposals' }, super_admin: { name: 'committee-proposals' } }
+const MEETINGS = { student: { name: 'student-meetings' }, supervisor: { name: 'supervisor-meetings' } }
+const DISCUSSIONS = { supervisor: { name: 'supervisor-appointments' }, committee: { name: 'committee-appointments' }, super_admin: { name: 'committee-appointments' } }
+const TICKETS = { student: { name: 'student-tickets' }, committee: { name: 'committee-tickets' }, super_admin: { name: 'committee-tickets' } }
+const REPORTS = { student: { name: 'student-proposal' }, supervisor: { name: 'supervisor-project-archive' }, committee: { name: 'committee-project-archive' }, super_admin: { name: 'committee-project-archive' } }
+
+const TARGETS = {
+  task_created: TASKS, task_file_uploaded: TASKS,
+  announcement: INBOX, admin_announcement: INBOX, admin_file: INBOX, admin_rating: INBOX,
+  proposal_approved: PROPOSALS, proposal_rejected: PROPOSALS, proposal_submitted: PROPOSALS, proposal_review: PROPOSALS,
+  meeting: MEETINGS, meeting_reminder: MEETINGS, discussion_scheduled: DISCUSSIONS, ticket: TICKETS,
+  final_report_uploaded: REPORTS, final_report_reviewed: REPORTS, report_review: REPORTS
+}
+
+export const notificationTarget = (type, role) => TARGETS[type]?.[role] || null
 
 export const useNotificationsStore = defineStore('notifications', () => {
   const items = ref([])

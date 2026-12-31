@@ -72,10 +72,14 @@ import { ref, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import { Bell } from 'lucide-vue-next'
 import { useClickOutside } from '@/composables/useClickOutside'
-import { useNotificationsStore } from '@/stores/notifications.store'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth.store'
+import { notificationTarget, useNotificationsStore } from '@/stores/notifications.store'
 import { formatRelativeTime } from '@/utils/formatters'
 
 const notificationsStore = useNotificationsStore()
+const authStore = useAuthStore()
+const router = useRouter()
 
 const isOpen = ref(false)
 const { clickOutsideRoot } = useClickOutside(() => {
@@ -96,9 +100,11 @@ const closeDropdown = () => {
   isOpen.value = false
 }
 
-const handleRead = async (item) => {
-  if (!item.is_read) await notificationsStore.markAsRead(item.id)
+const handleRead = (item) => {
   closeDropdown()
+  if (!item.is_read) notificationsStore.markAsRead(item.id).catch(() => {})
+  const target = notificationTarget(item.type, authStore.userRole)
+  if (target) router.push(target)
 }
 
 const handleMarkAll = async () => {

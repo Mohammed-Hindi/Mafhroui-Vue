@@ -51,9 +51,6 @@
                 <span class="dash-chip">من {{ current.author?.name || '—' }} · {{ when(current.created_at) }}</span>
               </span>
             </div>
-            <div v-if="current.attachments?.length > 1" class="ads-tools">
-              <button type="button" class="pbtn is-cyan is-sm" @click="downloadAll"><Download :size="15" /> تنزيل الكل ({{ current.attachments.length }})</button>
-            </div>
           </header>
 
           <div class="ads-body">
@@ -67,17 +64,10 @@
                   <p v-if="current.body">{{ current.body }}</p>
                   <p v-else class="pt-muted">بلا نص مرفق.</p>
                 </article>
-                <router-link v-if="current.type === 'task'" :to="{ name: tasksRoute }" class="pbtn is-cyan is-sm ads-task-link"><ListTodo :size="15" /> فتح في لوحة المهام</router-link>
 
                 <section v-if="current.attachments?.length" class="an-files" aria-label="المرفقات">
                   <h4 class="portal-title an-files-title">المرفقات</h4>
-                  <ul>
-                    <li v-for="f in current.attachments" :key="f.id">
-                      <span class="an-file-ic" aria-hidden="true"><FileText :size="18" /></span>
-                      <span class="an-file-main"><b><bdi>{{ f.name }}</bdi></b><span class="pt-muted">{{ formatFileSize(f.size) }}</span></span>
-                      <button type="button" class="pbtn is-outline is-sm" :title="`تنزيل ${f.name}`" @click="download(f)"><Download :size="15" /> تنزيل</button>
-                    </li>
-                  </ul>
+                  <AttachmentList :files="current.attachments" source="announcement" />
                 </section>
               </div>
             </div>
@@ -91,10 +81,6 @@
               <dl class="ads-data">
                 <div><dt>النوع :</dt><dd>{{ TYPE[kind(current)].label }}</dd></div>
                 <div><dt>التاريخ :</dt><dd>{{ when(current.created_at) }}</dd></div>
-                <template v-if="current.type === 'task'">
-                  <div><dt>موعد التسليم :</dt><dd class="mono">{{ current.due_date || 'بلا موعد' }}</dd></div>
-                  <div><dt>الحالة :</dt><dd>{{ STATUS[current.status] || current.status }}</dd></div>
-                </template>
                 <div v-if="current.team"><dt>المجموعة :</dt><dd>{{ current.team.section ? `شعبة ${current.team.section}` : current.team.name }}</dd></div>
                 <div><dt>المرفقات :</dt><dd>{{ current.attachments?.length || 0 }}</dd></div>
               </dl>
@@ -113,38 +99,31 @@
 
 <script>
 import { markRaw } from 'vue'
-import { ArrowRight, Download, FileText, Inbox, ListTodo, Megaphone, Paperclip, Search, Star } from 'lucide-vue-next'
+import { ArrowRight, FileText, Inbox, Megaphone, Paperclip, Search, Star } from 'lucide-vue-next'
 import UcasLogo from '@/components/icons/UcasLogo.vue'
+import AttachmentList from '@/components/shared/AttachmentList.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import api from '@/services/api'
-import { downloadAttachment } from '@/services/announcements'
 import { ROLE_LABELS } from '@/utils/constants'
-import { formatFileSize } from '@/utils/formatters'
-import { isPlaceholder } from '@/utils/studentPlaceholders'
 import { mapState } from 'pinia'
 import { useAuthStore } from '@/stores/auth.store'
-import { useTeamsStore } from '@/stores/teams.store'
 
 const TYPE = {
   announcement: { label: 'إعلان', cls: 'is-answered', icon: markRaw(Megaphone) },
   file: { label: 'ملف', cls: 'is-closed', icon: markRaw(FileText) },
-  rating: { label: 'تقييم', cls: 'is-awaiting', icon: markRaw(Star) },
-  task: { label: 'مهمة', cls: 'is-awaiting', icon: markRaw(ListTodo) }
+  rating: { label: 'تقييم', cls: 'is-awaiting', icon: markRaw(Star) }
 }
-const STATUS = { pending: 'لم تبدأ', in_progress: 'قيد التنفيذ', review: 'قيد المراجعة', done: 'مكتملة' }
-const STAFF = ['supervisor', 'committee', 'super_admin']
 const rtf = new Intl.RelativeTimeFormat('ar-u-nu-latn', { numeric: 'auto' })
 
 export default {
   name: 'AnnouncementsDesk',
 
-  components: { ArrowRight, BaseSelect, Download, FileText, Inbox, ListTodo, Paperclip, Search, Star, UcasLogo },
+  components: { ArrowRight, AttachmentList, BaseSelect, Inbox, Paperclip, Search, Star, UcasLogo },
 
   data() {
     return {
       ROLE_LABELS,
       TYPE,
-      STATUS,
       kindFilter: '',
       q: '',
       sender: '',
@@ -157,8 +136,7 @@ export default {
   },
 
   computed: {
-    ...mapState(useAuthStore, ['userRole', 'user']),
-    ...mapState(useTeamsStore, ['teams']),
+    ...mapState(useAuthStore, ['userRole']),
     // أنواع المراسلة (بديل التبويبات): مُرشّح "النوع" بعدد كل نوع
     types() {
       const ratings = !['student', 'supervisor'].includes(this.userRole)
@@ -166,7 +144,6 @@ export default {
         { value: '', label: 'كل الوارد' },
         { value: 'announcement', label: 'الإعلانات' },
         { value: 'file', label: 'الملفات' },
-        { value: 'task', label: 'المهام' },
         ...(ratings ? [{ value: 'rating', label: 'التقييمات' }] : [])
       ]
     },
@@ -189,12 +166,6 @@ export default {
         { value: 'oldest', label: 'الأقدم أولًا' }
       ]
     },
-    // زر "فتح في لوحة المهام" يذهب لصفحة مهام صاحب الحساب
-    tasksRoute() {
-      if (this.userRole === 'student') return 'student-tasks'
-      if (this.userRole === 'supervisor') return 'supervisor-my-tasks'
-      return 'committee-my-tasks'
-    },
     shown() {
       const q = this.q
       return this.items
@@ -209,22 +180,13 @@ export default {
   },
 
   methods: {
-    formatFileSize,
-
     // GET /announcements — ما وُجّه للمستخدم أو لفرقه (الإرسال الواحد يظهر مرة واحدة)
     async load() {
       this.loading = true
       try {
         const { data } = await api.get('/announcements')
         this.items = data.data || data
-        // المشرف بلا تقييمات
-        if (this.userRole === 'supervisor') this.items = this.items.filter((a) => this.kind(a) !== 'rating')
-        if (this.userRole === 'student') {
-          this.items = this.items.filter((a) => this.kind(a) !== 'rating')
-          this.items = [...this.items, ...(await this.staffTasks())]
-        } else if (['supervisor', 'committee'].includes(this.userRole)) {
-          this.items = [...this.items, ...(await this.myTasks())]
-        }
+        if (['student', 'supervisor'].includes(this.userRole)) this.items = this.items.filter((a) => this.kind(a) !== 'rating')
         // على الشاشات العريضة يُفتح أول عنصر تلقائيًا (كصناديق البريد)؛ على الجوال التفاصيل صفحة كاملة فلا تُفتح وحدها
         this.current = this.items.find((a) => a.id === this.current?.id) || (window.innerWidth >= 1024 ? this.shown[0] : null) || null
       } catch (err) {
@@ -234,35 +196,8 @@ export default {
       }
     },
 
-    /** GET /teams/{id}/tasks — مهام فريق الطالب التي أنشأها المشرف أو اللجنة أو الإدارة، بشكل المراسلة */
-    async staffTasks() {
-      const teams = useTeamsStore()
-      await teams.fetchTeams()
-      const team = this.teams.find((t) => t.members?.some((m) => m.student?.id === this.user?.id))
-      if (!team) return []
-      try {
-        const { data } = await api.get(`/teams/${team.id}/tasks`)
-        return (data.data || data)
-          .filter((t) => STAFF.includes(t.created_by?.role))
-          .map((t) => ({ ...t, id: `t${t.id}`, type: 'task', body: t.description || '', author: t.created_by, attachments: [] }))
-      } catch {
-        return []
-      }
-    },
-
-    /** المشرف/اللجنة: المهام المسندة لهم (GET /tasks?audience=…&assignee_id=me) بشكل المراسلة */
-    async myTasks() {
-      try {
-        const audience = this.userRole === 'supervisor' ? 'supervisors' : 'committee'
-        const { data } = await api.get('/tasks', { params: { audience, assignee_id: this.user?.id } })
-        return (data.data || []).map((t) => ({ ...t, id: `t${t.id}`, type: 'task', body: t.description || '', author: t.created_by, attachments: [] }))
-      } catch {
-        return []
-      }
-    },
-
     kind(a) {
-      return ['file', 'rating', 'task'].includes(a.type) ? a.type : a.rating ? 'rating' : 'announcement'
+      return ['file', 'rating'].includes(a.type) ? a.type : a.rating ? 'rating' : 'announcement'
     },
 
     titleOf(a) {
@@ -281,19 +216,6 @@ export default {
     open(a) {
       this.current = a
       this.mobileOpen = true
-    },
-
-    async download(f) {
-      if (isPlaceholder(f)) return this.$toast?.info(`${f.name} — ملف تجريبي`)
-      try {
-        await downloadAttachment(f)
-      } catch {
-        this.$toast?.error('تعذّر تنزيل الملف')
-      }
-    },
-
-    async downloadAll() {
-      for (const f of this.current.attachments) await this.download(f)
     },
 
     when(d) {

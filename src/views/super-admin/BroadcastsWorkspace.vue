@@ -2,7 +2,6 @@
   <!-- مساحة الإعلانات أو الملفات (نفس نظام المهام): ملخص الجهات + فلاتر الخادم + قائمة المرسَلة (المرسل، الجهة، التاريخ، القنوات)
        + تفاصيل الإرسال + نافذة إرسال جديد لمجموعات أو لجنة الإشراف أو المشرفين عبر المنصة وواتساب والبريد -->
   <div class="tk">
-    <template v-if="!composeOnly">
     <section class="hm-stats tk-stats bc-stats" aria-label="ملخص المرسَلة">
       <button v-for="s in stats" :key="s.value" type="button" :class="['hm-stat', fAudience === s.value && 'is-active']" @click="fAudience = fAudience === s.value ? '' : s.value">
         <span class="hm-stat-label"><i :class="['tk-dot', `is-${s.dot}`]" />{{ s.label }}</span>
@@ -12,7 +11,7 @@
 
     <section class="dash-card">
       <div class="dash-card-head">
-        <h3>{{ isFile ? 'الملفات المرسَلة' : 'الإعلانات المرسَلة' }}</h3>
+        <h3>{{ isFile ? 'الملفات المرسَلة' : (isAdmin ? 'كل الإعلانات والملفات المرسلة' : isSupervisor ? 'ما أرسلته لمجموعاتك' : 'الإعلانات والملفات المرسلة') }}</h3>
         <button type="button" class="pbtn is-green" @click="openComposer"><Plus :size="16" /> {{ isFile ? 'إرسال ملف' : 'إعلان جديد' }}</button>
       </div>
 
@@ -66,7 +65,7 @@
                     <div class="pt-muted bc-recips">{{ recipientsLine(b) }}</div>
                   </td>
                   <td>{{ b.author?.name || '—' }}</td>
-                  <td><span class="mono">{{ formatDateTime(b.created_at) }}</span></td>
+                  <td>{{ formatDateTime(b.created_at) }}</td>
                   <td><span class="bc-channels"><span v-for="c in b.channels" :key="c" :class="['bc-ch', `is-${c}`]">{{ CHANNELS[c] }}</span></span></td>
                 </tr>
                 <tr v-if="!items.length"><td colspan="5" class="gr-empty">{{ hasFilters ? 'لا توجد نتائج مطابقة للفلاتر' : (isFile ? 'لم تُرسل ملفات بعد' : 'لم تُرسل إعلانات بعد') }}</td></tr>
@@ -89,21 +88,14 @@
       <div v-if="detail" class="bc-detail">
         <dl class="tk-meta bc-meta">
           <div><dt>المرسِل</dt><dd>{{ detail.author?.name || '—' }}</dd></div>
-          <div><dt>تاريخ الإرسال</dt><dd class="mono">{{ formatDateTime(detail.created_at) }}</dd></div>
+          <div><dt>تاريخ الإرسال</dt><dd>{{ formatDateTime(detail.created_at) }}</dd></div>
           <div><dt>الجهة</dt><dd>{{ AUDIENCE[detail.audience] }} ({{ detail.recipients.length }})</dd></div>
           <div><dt>القنوات</dt><dd><span class="bc-channels"><span v-for="c in detail.channels" :key="c" :class="['bc-ch', `is-${c}`]">{{ CHANNELS[c] }}</span></span></dd></div>
         </dl>
         <p v-if="detail.body" class="tl-desc bc-body">{{ detail.body }}</p>
         <section v-if="detail.attachments.length" class="tk-detail-block">
           <h4>المرفقات</h4>
-          <ul class="tk-files">
-            <li v-for="f in detail.attachments" :key="f.id">
-              <FileText :size="16" />
-              <span class="tk-file-name">{{ f.name }}</span>
-              <span class="pt-muted">{{ formatFileSize(f.size) }}</span>
-              <button v-if="!isSupervisor" type="button" class="pbtn is-outline is-sm" @click="download(f)"><Download :size="14" /> تنزيل</button>
-            </li>
-          </ul>
+          <AttachmentList :files="detail.attachments" source="announcement" />
         </section>
         <section class="tk-detail-block">
           <h4>المستلمون</h4>
@@ -111,10 +103,9 @@
         </section>
       </div>
       <template #footer>
-        <button v-if="!isSupervisor" type="button" class="pbtn is-red" :disabled="removing" @click="remove"><Trash2 :size="15" /> {{ removing ? 'جارٍ السحب…' : 'سحب الإرسال' }}</button>
+        <button type="button" class="pbtn is-red" :disabled="removing" @click="remove"><Trash2 :size="15" /> {{ removing ? 'جارٍ السحب…' : 'سحب الإرسال' }}</button>
       </template>
     </BaseModal>
-    </template>
 
     <!-- إرسال جديد -->
     <BaseModal v-model="composer" :title="isFile ? 'إرسال ملف' : 'إعلان جديد'" size="xl">
@@ -143,8 +134,7 @@
             <textarea v-model.trim="form.body" rows="5" maxlength="2000" :placeholder="isFile ? 'تعليمات استخدام الملف' : 'نص الإعلان كما سيصل للمستلمين'" />
             <small class="as-count">{{ form.body.length }} / 2000</small>
           </label>
-          <!-- المشرف: إعلان المجموعة نصّي فقط (POST /teams/{id}/announcements بلا مرفقات) -->
-          <div v-if="isFile || !isSupervisor" class="pfield">
+          <div class="pfield">
             <span>{{ isFile ? 'الملفات' : 'مرفقات (اختياري)' }} <b v-if="isFile" class="as-req">*</b></span>
             <FileDropzone v-model="form.files" multiple />
           </div>
@@ -216,7 +206,7 @@
 </template>
 
 <script>
-import { ChevronDown, Download, FileText, Paperclip, Plus, Search, Send, Trash2, X } from 'lucide-vue-next'
+import { ChevronDown, Paperclip, Plus, Search, Send, Trash2, X } from 'lucide-vue-next'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import SlideTable from '@/components/ui/SlideTable.vue'
 import FileDropzone from '@/components/shared/FileDropzone.vue'
@@ -227,9 +217,10 @@ import { groupGender } from '@/services/adminData'
 import { mapState } from 'pinia'
 import { useAuthStore } from '@/stores/auth.store'
 import { useTeamsStore } from '@/stores/teams.store'
-import { CHANNELS, downloadAttachment, notifyExternal } from '@/services/announcements'
+import { CHANNELS, notifyExternal } from '@/services/announcements'
+import AttachmentList from '@/components/shared/AttachmentList.vue'
 import ChannelPicker from '@/components/shared/ChannelPicker.vue'
-import { formatDateTime, formatFileSize } from '@/utils/formatters'
+import { formatDateTime } from '@/utils/formatters'
 
 const AUDIENCE = { groups: 'المجموعات', committee: 'لجنة الإشراف', supervisors: 'المشرفون' }
 const emptyForm = () => ({ title: '', body: '', files: [], channels: ['platform'] })
@@ -237,17 +228,13 @@ const emptyForm = () => ({ title: '', body: '', files: [], channels: ['platform'
 export default {
   name: 'BroadcastsWorkspace',
 
-  components: { BaseModal, SlideTable, ChannelPicker, FileDropzone, GroupPicker, TemplatePicker, ChevronDown, Download, FileText, Paperclip, Plus, Search, Send, Trash2, X },
+  components: { AttachmentList, BaseModal, SlideTable, ChannelPicker, FileDropzone, GroupPicker, TemplatePicker, ChevronDown, Paperclip, Plus, Search, Send, Trash2, X },
 
   props: {
     /** announcement | file */
     type: { type: String, required: true },
-    groups: { type: Array, default: () => [] },
-    /** الإنشاء فقط: نافذة الإرسال وحدها بلا قائمة (للاستدعاء من صفحة التكليفات) */
-    composeOnly: { type: Boolean, default: false }
+    groups: { type: Array, default: () => [] }
   },
-
-  emits: ['close'],
 
   data() {
     return {
@@ -327,7 +314,7 @@ export default {
     },
     /** GET /announcements/sent — كل فلتر يُرسل مستقلًا ويُطبّق في الخادم */
     params() {
-      const p = { type: this.type, audience: this.fAudience, user_id: this.fMember, team_id: this.fGroup, supervisor_id: this.fSup, q: this.q }
+      const p = { type: this.isFile ? 'file' : '', audience: this.fAudience, user_id: this.fMember, team_id: this.fGroup, supervisor_id: this.fSup, q: this.q }
       return Object.fromEntries(Object.entries(p).filter(([, v]) => v !== ''))
     },
     totalRecipients() {
@@ -371,10 +358,6 @@ export default {
   },
 
   watch: {
-    // المشرف يجلب ما أرسله بعد وصول قائمة مجموعاته
-    groups() {
-      if (this.isSupervisor) this.load()
-    },
     q() {
       clearTimeout(this.qTimer)
       this.qTimer = setTimeout(this.load, 350)
@@ -384,17 +367,12 @@ export default {
     fGroup: 'load',
     fSpec: 'cascade',
     fGender: 'cascade',
-    fSup: 'cascade',
-    // في وضع الإنشاء فقط: إغلاق النافذة يُنهي الاستدعاء من الصفحة الأم
-    composer(v) {
-      if (this.composeOnly && !v) this.$emit('close')
-    }
+    fSup: 'cascade'
   },
 
   async created() {
     useTeamsStore().fetchOrgCatalog()
-    if (this.composeOnly) this.openComposer()
-    else this.load()
+    this.load()
     const people = (role) => api.get('/users', { params: { role } })
       .then(({ data }) => (data.data || data).map((u) => ({ id: u.id, name: u.name, email: u.email || '', whatsapp: u.whatsapp || '' })))
       .catch(() => [])
@@ -439,10 +417,8 @@ export default {
     },
 
     formatDateTime,
-    formatFileSize,
 
     async load() {
-      if (this.isSupervisor) return this.loadOwnGroups()
       const id = ++this.reqId
       this.loading = true
       try {
@@ -460,52 +436,9 @@ export default {
       }
     },
 
-    /** المشرف: ما أرسله لمجموعاته — الإعلانات (GET /teams/{id}/announcements) أو ملفات المشاريع (GET /projects/{id}/files)،
-        مجمّعة كإرسال واحد حسب العنوان والنص ودقيقة الإرسال */
-    async loadOwnGroups() {
-      const id = ++this.reqId
-      this.loading = true
-      const me = this.user?.id
-      const groups = this.isFile ? this.groups.filter((g) => g.project?.id) : this.groups
-      const res = await Promise.allSettled(groups.map((g) => api.get(this.isFile ? `/projects/${g.project.id}/files` : `/teams/${g.id}/announcements`)))
-      if (id !== this.reqId) return
-      const batches = new Map()
-      res.forEach((r, i) => {
-        const g = groups[i]
-        ;(r.value?.data?.data || r.value?.data || []).forEach((a) => {
-          const author = this.isFile ? a.uploaded_by : a.author
-          if (author?.id !== me) return
-          const at = this.isFile ? a.uploaded_at : a.created_at
-          const title = this.isFile ? a.stage : a.title
-          const key = `${title}|${a.body || ''}|${String(at).slice(0, 16)}`
-          const b = batches.get(key) || { batch: key, title, body: a.body || '', author, created_at: at, audience: 'groups', channels: ['platform'], recipients: [], attachments: [], groupIds: [] }
-          b.recipients.push({ id: g.id, name: g.section ? `شعبة ${g.section}` : g.name })
-          b.groupIds.push(g.id)
-          if (this.isFile) b.attachments.push({ id: a.id, name: String(a.file_path).split('/').pop(), size: 0 })
-          batches.set(key, b)
-        })
-      })
-      const q = this.q
-      const all = [...batches.values()].sort((x, y) => String(y.created_at).localeCompare(String(x.created_at)))
-      // الإرسال يطابق إن كانت إحدى مجموعاته من التخصص والفئة المختارين
-      const fits = (gid) => { const g = this.groupById[gid] || {}; return (!this.fSpec || g.spec === this.fSpec) && (!this.fGender || groupGender(g) === this.fGender) }
-      this.items = all.filter((b) => (!this.fGroup || b.groupIds.includes(this.fGroup)) && b.groupIds.some(fits) && (!q || `${b.title || ''} ${b.body}`.includes(q)))
-      this.counts = { all: all.length, groups: all.length }
-      this.loading = false
-      this.loaded = true
-    },
-
     recipientsLine(b) {
       const names = b.recipients.map((r) => r.name)
       return names.length > 3 ? `${names.slice(0, 3).join('، ')} و${names.length - 3} آخرين` : names.join('، ')
-    },
-
-    async download(f) {
-      try {
-        await downloadAttachment(f)
-      } catch {
-        this.$toast?.error('تعذّر تنزيل الملف')
-      }
     },
 
     /** DELETE /announcements/batch/{batch} — يختفي من صناديق كل المستلمين */
@@ -555,7 +488,6 @@ export default {
 
     /** POST /announcements/send (المنصة) ثم واتساب/البريد إن اختيرتا (للمشرفين ولجنة الإشراف فقط) */
     async send() {
-      if (this.isSupervisor) return this.sendOwnGroups()
       const f = this.form
       const fd = new FormData()
       fd.append('type', this.type)
@@ -569,7 +501,7 @@ export default {
       this.sending = true
       this.warnings = []
       try {
-        await api.post('/announcements/send', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+        await api.post('/announcements/send', fd, { timeout: 120000 })
       } catch (err) {
         this.sending = false
         this.warnings = [err.normalized?.message || 'تعذّر الإرسال']
@@ -588,38 +520,6 @@ export default {
       this.$toast?.success(this.isFile ? 'تم إرسال الملف' : 'تم نشر الإعلان')
       if (this.warnings.length) this.$toast?.warning(this.warnings.join(' · '))
       this.load()
-    },
-
-    /** المشرف: إعلان لكل مجموعة (POST /teams/{id}/announcements) أو ملف لمشروع كل مجموعة (POST /projects/{id}/files) */
-    async sendOwnGroups() {
-      const f = this.form
-      this.sending = true
-      this.warnings = []
-      let ok = 0
-      for (const g of this.targets) {
-        try {
-          if (this.isFile) {
-            if (!g.project?.id) throw new Error('لا يوجد مشروع مسجّل')
-            for (const file of f.files) {
-              const fd = new FormData()
-              fd.append('file', file)
-              if (f.title) fd.append('stage', f.title)
-              await api.post(`/projects/${g.project.id}/files`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
-            }
-          } else {
-            await api.post(`/teams/${g.id}/announcements`, { title: f.title || null, body: f.body })
-          }
-          ok += 1
-        } catch (err) {
-          this.warnings.push(`${g.section ? 'شعبة ' + g.section : g.name}: ${err.normalized?.message || err.message || 'خطأ'}`)
-        }
-      }
-      this.sending = false
-      if (ok) {
-        this.$toast?.success(this.isFile ? `تم إرسال الملف لـ ${ok} مجموعة` : `تم نشر الإعلان لـ ${ok} مجموعة`)
-        if (!this.warnings.length) this.composer = false
-        this.load()
-      }
     }
   }
 }

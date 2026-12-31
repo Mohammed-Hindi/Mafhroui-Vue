@@ -183,13 +183,7 @@
                 <p v-else class="pt-muted">لا يوجد وصف لهذه المهمة.</p>
                 <div v-if="stuTaskDetail && stuTaskDetail.files && stuTaskDetail.files.length" class="pbm-sec">
                   <h6 class="pbm-task-h"><FileText :size="14" /> المرفقات <small>{{ stuTaskDetail.files.length }}</small></h6>
-                  <ul class="tk-files">
-                    <li v-for="f in stuTaskDetail.files" :key="f.id">
-                      <FileText :size="16" />
-                      <span class="tk-file-name">{{ fileName(f.file_path) }}</span>
-                      <span class="pt-muted">{{ f.uploaded_by?.name || '' }} · {{ formatDate(f.created_at) }}</span>
-                    </li>
-                  </ul>
+                  <AttachmentList :files="stuTaskDetail?.files" />
                 </div>
                 <div v-if="stuTaskDetail && stuTaskDetail.notes && stuTaskDetail.notes.length" class="pbm-sec">
                   <h6 class="pbm-task-h">الملاحظات <small>{{ stuTaskDetail.notes.length }}</small></h6>
@@ -241,13 +235,7 @@
 
         <section v-if="taskLoading || (taskDetail && taskDetail.files && taskDetail.files.length)" class="pbm-sec">
           <h5 class="pb-drop-title"><FileText :size="15" /> المرفقات <small>{{ taskDetail && taskDetail.files ? taskDetail.files.length : 0 }}</small></h5>
-          <ul v-if="taskDetail && taskDetail.files && taskDetail.files.length" class="tk-files">
-            <li v-for="f in taskDetail.files" :key="f.id">
-              <FileText :size="16" />
-              <span class="tk-file-name">{{ fileName(f.file_path) }}</span>
-              <span class="pt-muted">{{ f.uploaded_by?.name || '' }} · {{ formatDate(f.created_at) }}</span>
-            </li>
-          </ul>
+          <AttachmentList :files="taskDetail?.files" />
         </section>
 
         <section v-if="taskLoading || (taskDetail && taskDetail.notes && taskDetail.notes.length)" class="pbm-sec">
@@ -283,6 +271,7 @@ import SlideTable from '@/components/ui/SlideTable.vue'
 import SkeletonLoader from '@/components/ui/SkeletonLoader.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
+import AttachmentList from '@/components/shared/AttachmentList.vue'
 import { ChevronDown, ChevronLeft, FileDown, FileText, ListTodo, Search, Users } from 'lucide-vue-next'
 
 import { escapeHtml } from '@/utils/exportReport'
@@ -300,7 +289,7 @@ const DEGREES = { diploma: 'دبلوم', bachelor: 'بكالوريوس' }
 export default {
   name: 'ProgressBoard',
 
-  components: { SlideTable, SkeletonLoader, BaseButton, BaseModal, ChevronDown, ChevronLeft, FileText, Search, Users, ListTodo },
+  components: { AttachmentList, SlideTable, SkeletonLoader, BaseButton, BaseModal, ChevronDown, ChevronLeft, FileText, Search, Users, ListTodo },
 
   data() {
     // المشرف: مجموعاته فقط (الخادم يقيّد /progress) بلا فلتر المشرف/الدرجة
@@ -364,7 +353,6 @@ export default {
     initials,
     completedBy,
     describe: describeTaskEvent,
-    fileName: (path = '') => path.split('/').pop(),
     degreeLabel: (d) => DEGREES[d] || '—',
     genderLabel: (g) => (g === 'female' ? 'طالبة' : g === 'male' ? 'طالب' : '—'),
     level,
@@ -518,8 +506,7 @@ export default {
         if (!this.isSup) head.push({ label: 'المشرف', width: 110 })
         head.push({ label: 'الطلاب', width: 56 }, { label: 'المهام', width: 70 }, { label: 'المتأخرة', width: 66 }, { label: 'الإنجاز', width: 66 })
         await exportTablePdf({
-          fileName: `تقدم المشاريع${this.filterLabel() ? ' - ' + this.filterLabel() : ''}.pdf`,
-          title: 'تقرير تقدّم المشاريع — المجموعات والطلاب',
+                title: 'تقرير تقدّم المشاريع — المجموعات والطلاب',
           filterLabel: this.filterLabel(),
           perPage: 14,
           head,

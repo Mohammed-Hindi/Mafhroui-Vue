@@ -48,8 +48,7 @@ export default [
       {
         path: 'assignments',
         name: 'super-admin-assignments',
-        component: () => import('@/views/super-admin/AssignmentsPage.vue'),
-        meta: { title: 'التكليفات والإعلانات' }
+        redirect: { name: 'committee-assignments' }
       },
       {
         path: 'credentials',

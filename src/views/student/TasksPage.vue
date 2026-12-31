@@ -5,7 +5,7 @@
       variant="tk"
       :loading="loading"
       :tasks="boardTasks"
-      :can-create="false" :can-drag="true" :can-delete="false" uploads uploads-live :can-act="isMine" show-source
+      :can-create="false" :can-drag="true" :can-delete="false" uploads :can-act="isMine" show-source
       :notes-by-task="taskNotes"
       :notes-loading-by-task="taskNotesLoading"
       @move="onMove"

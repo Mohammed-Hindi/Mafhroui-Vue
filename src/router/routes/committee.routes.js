@@ -10,7 +10,6 @@ const ProjectDetailPageCommittee = () => import('@/views/committee/ProjectDetail
 const ProgressPageCommittee = () => import('@/views/committee/ProgressPage.vue')
 const EvaluationsPageCommittee = () => import('@/views/super-admin/EvaluationsPage.vue')
 const AssistantPageCommittee = () => import('@/views/committee/AssistantPage.vue')
-const MyTasksPageCommittee = () => import('@/views/committee/MyTasksPage.vue')
 
 // تحميل كسول + جلب مسبق وقت الفراغ (router/index.js) — حزمة أولى أصغر مع بقاء التنقّل فوريًا
 const DashboardPage = () => import('@/views/committee/DashboardPage.vue')
@@ -87,8 +86,7 @@ export default [
       {
         path: 'my-tasks',
         name: 'committee-my-tasks',
-        component: MyTasksPageCommittee,
-        meta: { title: 'مهامي', roles: [ROLES.COMMITTEE] }
+        redirect: { name: 'committee-assignments', query: { tab: 'mine' } }
       },
       {
         // دُمجت «الإعلانات والملفات» ضمن صفحة التواصل الموحّدة — يُحوّل لوجه الوارد
@@ -111,9 +109,8 @@ export default [
       {
         path: 'assignments',
         name: 'committee-assignments',
-        // صفحة التواصل الموحّدة (#39): مبدّل «التكليفات والإعلانات» (إرسال) / «الإعلانات والملفات» (وارد)
-        component: () => import('@/views/shared/CommsHub.vue'),
-        meta: { title: 'التواصل' }
+        component: () => import('@/views/shared/WorkHub.vue'),
+        meta: { title: 'المهام والتواصل' }
       },
       {
         path: 'tickets',
