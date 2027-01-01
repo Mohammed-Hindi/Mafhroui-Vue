@@ -258,7 +258,7 @@ import { useAuthStore } from '@/stores/auth.store'
 import { useTeamsStore } from '@/stores/teams.store'
 import { notifyExternal } from '@/services/announcements'
 import { toFormData } from '@/services/files'
-import { briefNames, formatDate, initials } from '@/utils/formatters'
+import { briefNames, dayLabel, daysCount, formatDate, initials } from '@/utils/formatters'
 import { DEGREES, completedBy, describeTaskEvent } from '@/utils/progressData'
 
 const STATUSES = [
@@ -628,8 +628,8 @@ export default {
       if (!t.due) return 'بلا موعد'
       if (t.status === 'done') return 'مكتملة'
       const d = this.dueDays(t)
-      if (d < 0) return `متأخرة ${-d} يوم`
-      return d === 0 ? 'اليوم' : d === 1 ? 'غدًا' : `بعد ${d} أيام`
+      if (d < 0) return `متأخرة ${daysCount(-d)}`
+      return dayLabel(d)
     },
 
     dueTone(t) {

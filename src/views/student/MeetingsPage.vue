@@ -25,7 +25,7 @@
               <td class="mono">{{ m.date }}</td>
               <td class="mono">{{ m.time }}</td>
               <td class="pt-muted">{{ m.notes || '—' }}</td>
-              <td><span :class="['rv-pill', m.past ? 'is-approved' : 'is-pending']">{{ m.past ? 'منتهٍ' : m.when }}</span></td>
+              <td><span :class="['mt-state', m.past && 'is-past']">{{ m.past ? 'منتهٍ' : m.when }}</span></td>
               <td>
                 <a v-if="m.link && !m.past" :href="m.link" target="_blank" rel="noopener" class="pbtn is-cyan is-sm"><VideoIcon :size="15" /> انضمام</a>
                 <span v-else class="pt-muted">—</span>
@@ -82,8 +82,8 @@ import { placeholderMeetings } from '@/utils/studentPlaceholders'
 import { useTeamsStore } from '@/stores/teams.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { safeUrl } from '@/utils/safeUrl'
+import { dayLabel, daysUntil } from '@/utils/formatters'
 
-const DAY = 864e5
 
 export default {
   name: 'StudentMeetingsPage',
@@ -115,7 +115,6 @@ export default {
       return list
         .map((m) => {
           const at = new Date(m.scheduled_at)
-          const days = Math.ceil((at - now) / DAY)
           return {
             id: m.id,
             title: m.title,
@@ -125,7 +124,7 @@ export default {
             link: safeUrl(m.google_meet_link),
             notes: m.notes || '',
             past: at.getTime() < now,
-            when: days <= 0 ? 'اليوم' : days === 1 ? 'غدًا' : `بعد ${days} أيام`
+            when: dayLabel(daysUntil(at))
           }
         })
         .sort((a, b) => a.at - b.at)

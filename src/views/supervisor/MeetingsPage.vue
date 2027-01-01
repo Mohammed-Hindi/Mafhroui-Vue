@@ -54,7 +54,7 @@
                 <span v-if="m.notes" class="svm-note">{{ m.notes }}</span>
               </td>
               <td v-if="!group" class="pt-muted">
-                <button type="button" class="svm-team-link" @click="openTeam(m.teamId)">
+                <button type="button" class="svm-team-link" :title="`أعضاء المجموعة: ${membersCount(m.teamId)}`" @click="openTeam(m.teamId)">
                   <Users :size="14" />
                   <span>{{ m.teamLabel }}</span>
                   <b>{{ membersCount(m.teamId) }}</b>
@@ -64,7 +64,7 @@
                 {{ m.date }}
                 <span class="svm-when">{{ m.time }}</span>
               </td>
-              <td><span :class="['svm-pill', m.past ? 'is-done' : 'is-next']">{{ m.past ? 'منتهٍ' : m.when }}</span></td>
+              <td><span :class="['mt-state', m.past && 'is-past']">{{ m.past ? 'منتهٍ' : m.when }}</span></td>
               <td>
                 <span v-if="m.past" class="pt-muted">—</span>
                 <span v-else class="svm-acts">
@@ -143,8 +143,7 @@ import { useTeamsStore } from '@/stores/teams.store'
 import { useAuthStore } from '@/stores/auth.store'
 import api, { sendWhatsapp } from '@/services/api'
 import { safeUrl } from '@/utils/safeUrl'
-
-const DAY = 864e5
+import { dayLabel, daysUntil } from '@/utils/formatters'
 
 export default {
   name: 'SupervisorMeetingsPage',
@@ -221,7 +220,6 @@ export default {
         .flatMap((t) => (this.teamMeetings[t.id] || []).map((m) => ({ ...m, teamId: m.team_id ?? t.id, teamLabel: t.section ? `شعبة ${t.section}` : t.name })))
         .map((m) => {
           const at = new Date(m.scheduled_at)
-          const days = Math.ceil((at.getTime() - now) / DAY)
           return {
             ...m,
             at: at.getTime(),
@@ -230,7 +228,7 @@ export default {
             link: safeUrl(m.google_meet_link),
             notes: m.notes || '',
             past: at.getTime() < now,
-            when: days <= 0 ? 'اليوم' : days === 1 ? 'غدًا' : `بعد ${days} أيام`
+            when: dayLabel(daysUntil(at))
           }
         })
         .sort((a, b) => a.at - b.at)

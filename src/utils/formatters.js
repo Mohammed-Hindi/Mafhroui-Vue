@@ -88,3 +88,20 @@ export const briefNames = (people, empty = '—') => {
   if (names.length <= 3) return names.join('، ') || empty
   return `${names.slice(0, 2).map(shortName).join('، ')} و${names.length - 2} آخرون`
 }
+
+export function daysCount(n) {
+  if (n === 1) return 'يوم'
+  if (n === 2) return 'يومين'
+  const rest = n % 100
+  return `${n} ${rest >= 3 && rest <= 10 ? 'أيام' : rest >= 11 ? 'يومًا' : 'يوم'}`
+}
+
+export function daysUntil(value, from = new Date()) {
+  const midnight = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+  return Math.round((midnight(new Date(value)) - midnight(new Date(from))) / 864e5)
+}
+
+export function dayLabel(days) {
+  if (days <= 0) return 'اليوم'
+  return days === 1 ? 'غدًا' : `بعد ${daysCount(days)}`
+}
