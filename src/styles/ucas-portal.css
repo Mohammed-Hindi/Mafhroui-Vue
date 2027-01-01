@@ -4485,10 +4485,9 @@ td.dp-me { font-weight: 800; color: var(--portal-cyan); }
   background: var(--portal-thead-bg);
 }
 :root[data-brand="ucas"] :is(.gr-members, .pb-drop) table tbody td { padding: 11px 14px; border-bottom: 1px solid var(--color-border-soft); }
-:root[data-brand="ucas"] :is(.gr-members, .pb-drop) table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--ucas-blue) 2.5%, transparent); }
 :root[data-brand="ucas"] :is(.gr-members, .pb-drop) table tbody tr:last-child td { border-bottom: 0; }
 :root[data-brand="ucas"] :is(.gr-members, .pb-drop) table tbody tr:hover td { background: color-mix(in srgb, var(--ucas-blue) 6%, transparent); }
-:root[data-brand="ucas"] :is(.gr-members, .pb-drop) table tbody td:first-child { font-weight: 700; color: var(--color-text-900); }
+:root[data-brand="ucas"] :is(.gr-members, .pb-drop) table tbody td:first-child { font-weight: 700; color: var(--color-text-900); background-image: none; }
 .gr-members .gr-member-name { display: inline-flex; align-items: center; gap: 10px; min-width: 150px; text-align: start; color: var(--color-text-900); }
 .gr-members .gr-member-name:hover { color: var(--ucas-blue); }
 .gm-av { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 4px; font-size: 13px; font-weight: 800; color: var(--ucas-blue); background: color-mix(in srgb, var(--ucas-blue) 12%, var(--color-surface)); }
@@ -5082,7 +5081,6 @@ td.dp-me { font-weight: 800; color: var(--portal-cyan); }
 :root[data-brand="ucas"] :is(.pb-drop, .pt-sub) table thead tr { background: var(--color-bg) !important; background-image: none !important; }
 :root[data-brand="ucas"] :is(.pb-drop, .pt-sub) table thead th { padding: 12px 14px !important; border: 0 !important; border-bottom: 1px solid var(--color-border) !important; font-size: 13px !important; font-weight: 800 !important; color: var(--color-text-600) !important; background: transparent !important; background-image: none !important; opacity: 1 !important; white-space: nowrap; }
 :root[data-brand="ucas"] :is(.pb-drop, .pt-sub) table tbody td { padding: 11px 14px !important; border: 0 !important; border-bottom: 1px solid color-mix(in srgb, var(--ucas-blue) 7%, transparent) !important; font-size: 13.5px; color: var(--color-text-700); background: transparent !important; }
-:root[data-brand="ucas"] :is(.pb-drop, .pt-sub) table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--ucas-blue) 3%, transparent) !important; }
 :root[data-brand="ucas"] :is(.pb-drop, .pt-sub) table tbody tr:hover td { background: color-mix(in srgb, var(--ucas-blue) 6%, transparent) !important; }
 :root[data-brand="ucas"] :is(.pb-drop, .pt-sub) table tbody tr:last-child td { border-bottom: 0 !important; }
 :root[data-brand="ucas"] :is(.pb-drop, .pt-sub) table tbody td:first-child { font-weight: 800; color: var(--ucas-blue); background-image: none !important; }
