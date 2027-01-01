@@ -3599,7 +3599,6 @@ td.dp-me { font-weight: 800; color: var(--portal-cyan); }
 .sa-skin .hm-summary > div { background: var(--color-bg); border: 1px solid var(--color-border); }
 .sa-skin .hm-summary dd { color: var(--ucas-blue); }
 .sa-skin .hm-table-wrap { border: 1px solid var(--color-border); border-radius: 4px; box-shadow: none; }
-.sa-skin .hm-table tbody tr:nth-child(even) { background: transparent; }
 .sa-skin .hm-table tbody td { padding-block: 13px; }
 .sa-skin .hm-table tbody tr.is-link { transition: background-color .2s ease; }
 .sa-skin .hm-table tbody tr.is-link:hover { background: var(--color-bg); }
@@ -3845,7 +3844,6 @@ td.dp-me { font-weight: 800; color: var(--portal-cyan); }
 
 :root[data-brand="ucas"] .sa-skin .pt thead tr { background: linear-gradient(270deg, #62BB46, #0E699C 55%, #025DA9); }
 :root[data-brand="ucas"] .sa-skin .pt thead th { background: transparent; }
-.sa-skin .pt tbody tr:nth-child(even) { background: color-mix(in srgb, var(--ucas-blue) 4%, var(--color-surface)); }
 .sa-skin .pt tbody td:first-child { background-image: linear-gradient(color-mix(in srgb, var(--color-bg) 85%, transparent), color-mix(in srgb, var(--color-bg) 85%, transparent)); }
 .sa-skin :is(.pt-wrap, .gr-table-wrap, .pt-scroll):has(> .pt), .sa-skin .dash-card > div:has(> .pt) { border-radius: 4px; overflow: auto; }
 
@@ -3874,7 +3872,6 @@ td.dp-me { font-weight: 800; color: var(--portal-cyan); }
 .sa-skin .task-card:hover { box-shadow: none; border-color: color-mix(in srgb, var(--ucas-blue) 45%, var(--color-border)); }
 :root[data-brand="ucas"] .sa-skin .gr-table thead tr { background: linear-gradient(270deg, #62BB46, #0E699C 55%, #025DA9); }
 :root[data-brand="ucas"] .sa-skin .gr-table thead th { background: transparent; color: #FFFFFF; }
-.sa-skin .gr-table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--ucas-blue) 4%, var(--color-surface)); }
 .sa-skin .gr-table tbody td:first-child { background-image: linear-gradient(color-mix(in srgb, var(--color-bg) 85%, transparent), color-mix(in srgb, var(--color-bg) 85%, transparent)); }
 :root[data-brand="ucas"] .sa-skin .gr-card, .sa-skin .gr-table-wrap { border-radius: 4px; }
 .sa-skin .tk-stepper .is-active b { background: var(--sa-grad); }
@@ -4798,7 +4795,6 @@ td.dp-me { font-weight: 800; color: var(--portal-cyan); }
 .tk-table .tk-nowrap { white-space: nowrap; }
 :root[data-brand="ucas"] .sa-skin .tk .gr-table thead tr { background: var(--color-bg); }
 :root[data-brand="ucas"] .sa-skin .tk .gr-table thead th { background: transparent; color: var(--color-text-600); }
-:root[data-brand="ucas"] .sa-skin .tk .gr-table tbody tr:nth-child(even) { background: transparent; }
 :root[data-brand="ucas"] .sa-skin .tk .gr-row:hover { background: color-mix(in srgb, var(--ucas-blue) 4%, var(--color-surface)); }
 .sa-skin .tk-filters { gap: 8px; align-items: center; }
 .sa-skin .tk-filters .gr-search { flex: 0 1 200px; min-width: 150px; max-width: 260px; margin-inline-end: auto; }
@@ -5097,12 +5093,11 @@ td.dp-me { font-weight: 800; color: var(--portal-cyan); }
 .sa-skin :is(.portal-head, .portal-head-card)::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: 5px; background: linear-gradient(180deg, #62BB46, #005BAA); }
 .sa-skin :is(.portal-head, .portal-head-card) .portal-title { color: var(--ucas-blue); }
 
-.sa-skin table tbody > tr.row-interactive:nth-child(even of .row-interactive) { background: color-mix(in srgb, var(--ucas-blue) 4%, var(--color-surface)); }
 .sa-skin table tbody > tr.row-interactive > td:first-child { padding-inline-start: 22px; background-image: linear-gradient(color-mix(in srgb, var(--color-bg) 85%, transparent), color-mix(in srgb, var(--color-bg) 85%, transparent)); }
 .sa-skin table thead > tr.divide-x > th:first-child { padding-inline-start: 22px; }
 .sa-skin table :is(thead > tr.divide-x, tbody > tr.row-interactive) > * { border-inline-width: 0 !important; }
 .sa-skin table tbody > tr.row-interactive { transition: background-color .35s ease; }
-.sa-skin table tbody > tr.row-interactive:hover { background: linear-gradient(270deg, rgba(98, 187, 70, .1), rgba(0, 91, 170, .06)); }
+.sa-skin table tbody > tr.row-interactive:hover { background: color-mix(in srgb, var(--ucas-blue) 5%, var(--color-surface)); }
 .sa-skin :is(table tbody > tr.row-interactive, .gr-table tbody > tr.gr-row, .pt tbody > tr, .hm-table tbody > tr) { animation: saFadeUp .4s ease backwards; }
 .sa-skin :is(table tbody > tr.row-interactive, .pt tbody > tr, .hm-table tbody > tr):nth-child(2) { animation-delay: .04s; }
 .sa-skin :is(table tbody > tr.row-interactive, .pt tbody > tr, .hm-table tbody > tr):nth-child(3) { animation-delay: .08s; }
@@ -5517,7 +5512,6 @@ td.dp-me { font-weight: 800; color: var(--portal-cyan); }
 .sa-skin .os-dept-title small { font-size: 12.5px; color: var(--ucas-green); font-weight: 700; }
 .sa-skin .os-specs { margin: 0; padding: 6px; list-style: none; }
 .sa-skin .os-specs li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 10px 6px 6px; border-radius: 4px; transition: background-color .3s ease; }
-.sa-skin .os-specs li:nth-child(even) { background: color-mix(in srgb, var(--ucas-blue) 3%, var(--color-surface)); }
 .sa-skin .os-specs li:hover { background: linear-gradient(270deg, rgba(98, 187, 70, .08), rgba(0, 91, 170, .05)); }
 .sa-skin .os-spec-name { flex: 1; min-width: 0; padding-inline-start: 8px; font-size: 14px; font-weight: 700; color: var(--color-text-900); }
 .sa-skin .os-add-spec { display: flex; align-items: center; justify-content: center; gap: 6px; width: calc(100% - 16px); margin: 8px; padding: 12px; border: 1.5px dashed color-mix(in srgb, var(--ucas-blue) 30%, transparent); border-radius: 4px; font-size: 13.5px; font-weight: 700; color: var(--ucas-blue); transition: background-color .3s ease, border-color .3s ease; }
@@ -5572,7 +5566,6 @@ td.dp-me { font-weight: 800; color: var(--portal-cyan); }
 @media (prefers-reduced-motion: reduce) { .sa-skin :is(.os-dept, .os-term) { animation: none; } }
 
 :root[data-theme="dark"] .sa-skin, :root[data-theme="dark"] [role="dialog"], :root[data-theme="dark"] ul[role="listbox"] { --ucas-blue: #6AB4F5; --ucas-green: #7CCB5F; }
-:root[data-theme="dark"] .sa-skin .os-specs li:nth-child(even), :root[data-theme="dark"] .sa-skin table tbody > tr.row-interactive:nth-child(even of .row-interactive) { background: rgba(255, 255, 255, .03); }
 
 @media (max-width: 639.98px) {
   :root[data-brand="ucas"] [role="dialog"] .mf-roles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -5663,7 +5656,6 @@ td.dp-me { font-weight: 800; color: var(--portal-cyan); }
 .sa-skin .dp-grid thead { background: linear-gradient(270deg, #62BB46, #0E699C 55%, #025DA9); }
 .sa-skin .dp-grid thead th { background: transparent; }
 .sa-skin .dp-grid tbody th { padding: 10px 6px; background: color-mix(in srgb, var(--ucas-blue) 5%, var(--color-surface)); color: var(--ucas-blue); font-weight: 800; vertical-align: top; }
-.sa-skin .dp-grid tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--ucas-blue) 2.5%, var(--color-surface)); }
 .sa-skin .dp-grid td { height: auto; min-height: 64px; padding: 6px; border: 0; border-top: 1px solid color-mix(in srgb, var(--ucas-blue) 7%, transparent); border-inline-start: 1px solid color-mix(in srgb, var(--ucas-blue) 7%, transparent); border-radius: 0; }
 .sa-skin .dp-slot { height: auto; gap: 1px; padding: 8px 10px; border: 0; border-radius: 4px; background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-border), 0 1px 3px rgba(4, 40, 80, .05); line-height: 1.6; transition: box-shadow .3s ease; animation: saFadeUp .4s ease backwards; }
 .sa-skin .dp-slot + .dp-slot { margin-top: 6px; }
@@ -6204,7 +6196,6 @@ td.dp-me { font-weight: 800; color: var(--portal-cyan); }
 
 :root[data-brand="ucas"] .sa-skin .gr-card .gr-table thead tr { background: var(--color-bg); }
 :root[data-brand="ucas"] .sa-skin .gr-card .gr-table thead th { background: transparent; color: var(--color-text-600); }
-:root[data-brand="ucas"] .sa-skin .gr-card .gr-table tbody tr:nth-child(even) { background: transparent; }
 :root[data-brand="ucas"] .sa-skin .gr-card .gr-row:hover { background: color-mix(in srgb, var(--ucas-blue) 4%, var(--color-surface)); }
 :root[data-brand="ucas"] .sa-skin .gr-card .gr-group.is-open .gr-row { background: color-mix(in srgb, var(--ucas-blue) 6%, var(--color-surface)); }
 :root[data-brand="ucas"] .sa-skin .gr-card .gr-detail .gr-side h4 { color: var(--color-text-900); }

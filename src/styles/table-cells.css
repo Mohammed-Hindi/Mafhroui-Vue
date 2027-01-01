@@ -76,3 +76,5 @@
 
 [role="dialog"] .sy-ask { margin-bottom: 6px; font-family: var(--font-heading); font-size: 17px; font-weight: 700; color: var(--color-text-900); }
 [role="dialog"] .sy-ask ~ .sy-confirm { margin-top: 10px; }
+
+:root[data-brand="ucas"][data-theme="dark"] .sa-skin .mb-rows-link table tbody tr.row-interactive td:first-child .font-bold { color: var(--cell-active); }

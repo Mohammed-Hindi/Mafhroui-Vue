@@ -477,7 +477,7 @@ export default {
   data() {
     return {
       GENDERS, REGIONS, DELIVERY_TONE,
-      genderFilter: useAuthStore().userRole === ROLES.SUPER_ADMIN ? 'male' : '',
+      genderFilter: '',
       regionFilter: '',
       assignedFilter: '',
       genderOptions: [{ value: 'male', label: 'طلاب' }, { value: 'female', label: 'طالبات' }],
