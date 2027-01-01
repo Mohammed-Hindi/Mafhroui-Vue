@@ -1,5 +1,5 @@
 <template>
-  <div :class="['min-h-screen bg-bg flex relative', isSuperAdmin && 'ucas-portal sa-skin', fits && 'is-fit', dense && 'is-dense']" @mouseover="dense && showCut($event)">
+  <div :class="['min-h-screen bg-bg flex relative', isSuperAdmin && 'ucas-portal sa-skin is-dense', fits && 'is-fit']" @mouseover="showCut">
     <template v-if="!isSuperAdmin">
       <WaterBackground />
       <div aria-hidden="true" class="pointer-events-none fixed inset-0 overflow-hidden">
@@ -63,7 +63,7 @@ import WaterBackground from '@/components/shared/WaterBackground.vue'
 import { useAuthStore } from '@/stores/auth.store'
 import { useUiStore } from '@/stores/ui.store'
 import { NAV_ITEMS_BY_ROLE } from '@/utils/navConfig'
-import { ROLE_LABELS, APP_NAME, DENSE_TABLE_ROLES } from '@/utils/constants'
+import { ROLE_LABELS, APP_NAME } from '@/utils/constants'
 
 export default {
   name: 'DashboardLayout',
@@ -86,10 +86,6 @@ export default {
 
     isSuperAdmin() {
       return this.usesPortal
-    },
-
-    dense() {
-      return DENSE_TABLE_ROLES.includes(this.userRole)
     },
 
     fits() {
@@ -140,7 +136,7 @@ export default {
     showCut(event) {
       const cell = event.target.closest?.('tbody td')
       if (!cell || cell.title) return
-      const cut = [cell, ...cell.querySelectorAll('.mb-line, .mb-name')].some((el) => el.scrollWidth > el.clientWidth + 1)
+      const cut = [cell, ...cell.querySelectorAll('.mb-line, .mb-name, .gr-link')].some((el) => el.scrollWidth > el.clientWidth + 1)
       if (cut) cell.title = cell.innerText.replace(/\s+/g, ' ').trim()
     },
 

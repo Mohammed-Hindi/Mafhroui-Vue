@@ -60,5 +60,3 @@ export const PROJECT_TYPES = [
 export const isOtherType = (t) => !PROJECT_TYPES.includes(t)
 
 export const PROPOSAL_CHANGES_PREFIX = 'مطلوب تعديل: '
-
-export const DENSE_TABLE_ROLES = [ROLES.SUPER_ADMIN]

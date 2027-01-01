@@ -209,6 +209,7 @@
                       <button type="button" :class="['pbtn is-sm ar-feature', p.featured ? 'is-green' : 'is-outline']" :aria-pressed="p.featured" :title="featuredTitle(p)" @click.stop="toggleFeatured(p)">
                         <Crown :size="14" /> {{ p.featured ? 'مرموق' : 'تصنيف كمرموق' }}
                       </button>
+                      <small v-if="p.stars?.discussants" class="ad-votes" title="ترشيح المناقشين">{{ p.stars.nominations }} من {{ p.stars.discussants }}</small>
                     </td>
                   </tr>
                   <tr v-if="!visible.length"><td :colspan="canFeature ? 6 : 5" class="gr-empty">لا توجد مشاريع مطابقة</td></tr>

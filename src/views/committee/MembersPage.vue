@@ -434,7 +434,7 @@ import { useTeamsStore } from '@/stores/teams.store'
 import { useUsersStore } from '@/stores/users.store'
 import { useNotifyStore } from '@/stores/notify.store'
 import { useAuthStore } from '@/stores/auth.store'
-import { ROLES, APP_NAME, DENSE_TABLE_ROLES } from '@/utils/constants'
+import { ROLES, APP_NAME } from '@/utils/constants'
 import { formatDateTime } from '@/utils/formatters'
 import { sendEmail, sendWhatsapp } from '@/services/api'
 import EmailComposeModal from '@/components/shared/EmailComposeModal.vue'
@@ -718,42 +718,20 @@ export default {
     },
 
     activeColumns() {
-      if (this.dense) return this.denseColumns
-      const actions = { key: 'actions', label: 'إجراءات', className: (this.isSuperAdmin ? 'w-[240px]' : 'w-[190px]') + ' !text-center' }
-      const tail = [{ key: 'contact', label: 'التواصل', className: 'w-[240px]' }, { key: 'pw', label: 'كلمة السر', className: 'w-[180px] !text-center' }, actions]
-      if (this.memberKind === 'student') {
-        return [
-          { key: 'name', label: 'الطالب / الرقم الجامعي', className: 'w-[260px]' },
-          { key: 'grp', label: 'المجموعة', className: 'w-[200px]' },
-          ...tail
-        ]
-      }
-      const name = { key: 'name', label: this.memberKind === 'committee' ? 'العضو / الرقم الوظيفي' : 'المشرف / الرقم الوظيفي', className: 'w-[260px]' }
-      if (this.memberKind === 'committee') return [name, { key: 'spec', label: 'التخصص', className: 'w-[200px]' }, ...tail]
-      if (!this.isSuperAdmin) return [name, ...tail]
-      return [
-        name,
-        { key: 'lastActive', label: 'آخر نشاط', className: 'w-[110px]' },
-        ...tail
-      ]
-    },
-    dense() {
-      return DENSE_TABLE_ROLES.includes(useAuthStore().userRole)
-    },
-    denseColumns() {
       const second = {
-        student: { key: 'grp', label: 'المجموعة', className: 'w-[98px]' },
-        supervisor: { key: 'lastActive', label: 'آخر نشاط', className: 'w-[168px]' },
-        committee: { key: 'spec', label: 'التخصص', className: 'w-[290px]' }
+        student: { key: 'grp', label: 'المجموعة', className: this.isSuperAdmin ? 'mb-second w-[98px]' : 'mb-second w-[124px]' },
+        supervisor: this.isSuperAdmin && { key: 'lastActive', label: 'آخر نشاط', className: 'mb-second w-[168px]' },
+        committee: { key: 'spec', label: 'التخصص', className: 'mb-second w-[290px]' }
       }[this.memberKind]
       const title = { student: 'الطالب / الرقم الجامعي', supervisor: 'المشرف / الرقم الوظيفي', committee: 'العضو / الرقم الوظيفي' }[this.memberKind]
+      const actionsWidth = { 5: 'w-[170px]', 6: 'w-[200px]', 7: 'w-[226px]' }[5 + (this.isSuperAdmin ? 1 : 0) + (this.canManagePerms && this.memberKind === 'supervisor' ? 1 : 0)]
       return [
         { key: 'name', label: title },
         second,
-        { key: 'contact', label: 'التواصل', className: this.memberKind === 'student' ? 'w-[316px]' : 'w-[240px]' },
-        { key: 'pw', label: 'كلمة السر', className: 'w-[132px] !text-center' },
-        { key: 'actions', label: 'إجراءات', className: (this.memberKind === 'supervisor' ? 'w-[226px]' : 'w-[200px]') + ' !text-center' }
-      ]
+        { key: 'contact', label: 'التواصل', className: this.memberKind === 'student' ? 'mb-contact w-[316px]' : 'mb-contact w-[240px]' },
+        { key: 'pw', label: 'كلمة السر', className: 'mb-pw w-[132px] !text-center' },
+        { key: 'actions', label: 'إجراءات', className: 'mb-acts !text-center ' + actionsWidth }
+      ].filter(Boolean)
     },
     activeFiltered() {
       if (this.memberKind === 'student') return this.filteredStudents
