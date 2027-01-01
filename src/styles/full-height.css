@@ -4,11 +4,6 @@
   .ucas-portal.sa-skin .portal-page.ac-page .ac-wrap { height: calc(100dvh - 120px) !important; min-height: min(520px, calc(100dvh - 120px)); }
 }
 
-@media screen and (min-width: 1024px) {
-  .us-page .us-hero-in { min-height: clamp(360px, calc(100svh - 92px - 108px), 900px); }
-
-}
-
 @media screen {
   .ucas-portal.is-fit { height: 100dvh; min-height: 0; overflow: hidden; }
   .ucas-portal.is-fit > .portal-column { height: 100%; min-height: 0; }

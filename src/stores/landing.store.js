@@ -56,20 +56,6 @@ export const useLandingStore = defineStore('landing', () => {
   const departmentsLoading = ref(false)
   const departmentsError = ref(null)
 
-  const heroStats = computed(() => [
-    { key: 'projects', label: 'مشروع', value: stats.value?.projects ?? null },
-    { key: 'supervisors', label: 'مشرف', value: stats.value?.supervisors ?? null },
-    { key: 'students', label: 'طالب', value: stats.value?.students ?? null }
-  ])
-
-  const bannerStats = computed(() => [
-    { key: 'departments', label: 'قسم', icon: 'monitor', value: stats.value?.departments ?? null },
-    { key: 'teams', label: 'فريق', icon: 'teams', value: stats.value?.teams ?? null },
-    { key: 'supervisors', label: 'مشرف', icon: 'users', value: stats.value?.supervisors ?? null },
-    { key: 'students', label: 'طالب', icon: 'user', value: stats.value?.students ?? null },
-    { key: 'projects', label: 'مشروع', icon: 'briefcase', value: stats.value?.projects ?? null }
-  ])
-
   const hasFeatured = computed(() => featured.value.length > 0)
 
   const authBrandStats = computed(() => [
@@ -98,13 +84,7 @@ export const useLandingStore = defineStore('landing', () => {
     featuredError.value = null
     try {
       const { data } = await api.get('/projects/featured')
-      let rows = data.data || data
-      const last = Math.min(data.last_page || 1, 5)
-      if (last > 1) {
-        const more = await Promise.all(Array.from({ length: last - 1 }, (_, i) => api.get('/projects/featured', { params: { page: i + 2 } })))
-        rows = rows.concat(...more.map((r) => r.data.data || []))
-      }
-      featured.value = rows.map(mapProject)
+      featured.value = (data.data || data).map(mapProject)
       featuredTotal.value = data.total ?? featured.value.length
       return featured.value
     } catch (err) {
@@ -194,8 +174,6 @@ export const useLandingStore = defineStore('landing', () => {
     departments,
     departmentsLoading,
     departmentsError,
-    heroStats,
-    bannerStats,
     hasFeatured,
     authBrandStats,
     fetchStats,

@@ -1,10 +1,10 @@
 <template>
-  <section ref="root" class="us-section us-feature-band">
+  <section ref="root" class="us-section is-gray">
     <div class="us-wrap">
       <h2 class="us-title">ما يميز منصة مسار!</h2>
       <div class="us-features">
         <article v-for="role in roles" :key="role.title" class="us-feature">
-          <component :is="role.icon" :size="68" :stroke-width="1.2" />
+          <component :is="role.icon" :size="40" :stroke-width="1.4" />
           <h3>{{ role.title }}</h3>
           <ul>
             <li v-for="f in role.features" :key="f">{{ f }}</li>
