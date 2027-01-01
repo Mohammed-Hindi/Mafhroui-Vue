@@ -8,58 +8,36 @@
       description="عند إسناد مجموعات إليك من لجنة الإشراف ستظهر هنا مهامها وتفاعل طلابها."
     />
 
-    <template v-else>
-      <div class="gr-filters svt-filters">
-        <label class="gr-search">
-          <Search :size="16" />
-          <input
-            v-model.trim="q"
-            type="search"
-            :placeholder="view === 'tasks' ? 'بحث في مهام المجموعة…' : 'بحث باسم الطالب أو رقمه الجامعي…'"
-          >
-        </label>
-        <BaseSelect
-          :model-value="selectedTeamId"
-          class="sup-select"
-          aria-label="الشعبة"
-          :options="teamOptions"
-          @change="pickTeam"
-        />
-        <BaseSelect
-          v-model="who"
-          class="sup-select"
-          aria-label="المكلّف"
-          :placeholder="view === 'tasks' ? 'كل المهام' : 'كل الطلاب'"
-          include-placeholder-option
-          :options="whoOptions"
-        />
-        <BaseSelect v-model="sort" class="sup-select" aria-label="الترتيب" :options="sortOptions" />
-        <div class="svt-views" role="tablist" aria-label="طريقة العرض">
-          <button
-            v-for="v in views"
-            :key="v.key"
-            type="button"
-            role="tab"
-            :class="view === v.key && 'is-active'"
-            :aria-selected="view === v.key"
-            @click="setView(v.key)"
-          >
-            <component :is="v.icon" :size="15" /> {{ v.label }} <b>{{ v.count }}</b>
-          </button>
+    <section v-else class="dash-card">
+      <div class="dash-card-head">
+        <div class="wh-title">
+          <h3>{{ view === 'tasks' ? 'مهام' : 'تفاعل طلاب' }} {{ selectedTeam ? teamTitle(selectedTeam) : '' }}</h3>
+          <p v-if="selectedTeam?.projectName">{{ selectedTeam.projectName }}</p>
+        </div>
+        <div v-if="view === 'tasks'" class="wh-actions">
+          <button type="button" class="pbtn is-outline" @click="$refs.board.openArchive()"><Archive :size="16" /> الأرشيف</button>
+          <button type="button" class="pbtn is-green" @click="$refs.board.openCreate()"><Plus :size="16" /> مهمة جديدة</button>
         </div>
       </div>
 
-      <section v-if="view === 'engagement'" class="gr gr-card sup-tall-card">
-        <header class="gr-card-head">
-          <div class="gr-card-title"><h3>تفاعل الطلاب</h3><span>{{ selectedTeam?.name }}</span></div>
-        </header>
+      <div class="gr-filters">
+        <label class="gr-search">
+          <Search :size="16" />
+          <input v-model.trim="q" type="search" :placeholder="view === 'tasks' ? 'بحث في مهام المجموعة…' : 'بحث باسم الطالب أو رقمه الجامعي…'">
+        </label>
+        <FilterSelect :model-value="selectedTeamId" aria-label="الشعبة" :options="teamOptions" @update:model-value="pickTeam" />
+        <FilterSelect :model-value="view" aria-label="طريقة العرض" :options="views" @update:model-value="setView" />
+        <FilterSelect v-model="who" aria-label="المكلّف" :placeholder="view === 'tasks' ? 'كل المكلّفين' : 'كل الطلاب'" include-placeholder-option :options="whoOptions" />
+        <FilterSelect v-model="sort" aria-label="الترتيب" :options="sortOptions" />
+      </div>
+
+      <div v-if="view === 'engagement'" class="wh-table">
         <div class="gr-table-wrap">
           <table class="gr-table sh-table">
             <thead>
               <tr>
                 <th>الطالب</th>
                 <th>الرقم الجامعي</th>
-                <th>الدور</th>
                 <th>المهام الموكلة</th>
                 <th>المنجزة</th>
                 <th>المتبقية</th>
@@ -70,10 +48,6 @@
               <tr v-for="s in engagement" :key="s.id" class="gr-row">
                 <td class="pt-strong">{{ s.name }}</td>
                 <td class="mono">{{ s.uid }}</td>
-                <td>
-                  <span v-if="s.leader" class="svt-leader">قائد المجموعة</span>
-                  <span v-else class="svt-muted">عضو</span>
-                </td>
                 <td>{{ s.total }}</td>
                 <td>{{ s.done }}</td>
                 <td>{{ s.total - s.done }}</td>
@@ -82,7 +56,7 @@
                   <span class="gr-pct">{{ s.pct }}%</span>
                 </td>
               </tr>
-              <tr v-if="!engagement.length"><td colspan="7" class="gr-empty">لا يوجد طلاب في هذه المجموعة</td></tr>
+              <tr v-if="!engagement.length"><td colspan="6" class="gr-empty">لا يوجد طلاب في هذه المجموعة</td></tr>
             </tbody>
           </table>
         </div>
@@ -92,15 +66,17 @@
           <span>المنجزة: {{ group.done }}</span>
           <span>متوسط إنجاز الطلاب: {{ group.avg }}%</span>
         </div>
-      </section>
+      </div>
 
       <TaskBoard
         v-else
+        ref="board"
+        class="wh-board"
         variant="tk"
+        hide-toolbar
         :tasks="shownTasks"
         :loading="tasksLoading"
         :can-create="true"
-        :hint="selectedTeam?.projectName || ''"
         :members="selectedTeam?.members || []"
         :can-drag="false"
         :can-delete="true"
@@ -119,16 +95,16 @@
         @load-notes="onLoadNotes"
         @add-note="onAddNote"
       />
-    </template>
+    </section>
   </div>
 </template>
 
 <script>
 import { mapState, mapActions } from 'pinia'
 import { markRaw } from 'vue'
-import { ListTodo, Users, Search } from 'lucide-vue-next'
+import { Archive, Plus, Search, Users } from 'lucide-vue-next'
 import TaskBoard from '@/components/shared/TaskBoard.vue'
-import BaseSelect from '@/components/ui/BaseSelect.vue'
+import FilterSelect from '@/components/ui/FilterSelect.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { level } from '@/utils/progressData'
 import { useTeamsStore } from '@/stores/teams.store'
@@ -138,7 +114,7 @@ import { toFormData } from '@/services/files'
 export default {
   name: 'SupervisorTasksPage',
 
-  components: { TaskBoard, EmptyState, BaseSelect, Search },
+  components: { Archive, EmptyState, FilterSelect, Plus, Search, TaskBoard },
 
   data() {
     return {
@@ -171,8 +147,8 @@ export default {
 
     views() {
       return [
-        { key: 'tasks', label: 'المهام', icon: markRaw(ListTodo), count: this.shownTasks.length },
-        { key: 'engagement', label: 'تفاعل الطلاب', icon: markRaw(Users), count: this.engagement.length }
+        { value: 'tasks', label: 'عرض المهام' },
+        { value: 'engagement', label: 'تفاعل الطلاب' }
       ]
     },
 

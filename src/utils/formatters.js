@@ -82,3 +82,9 @@ export function shortName(fullName) {
   const first = parts.find((part) => !HONORIFICS.has(part.replace(/[.،,]/g, '')))
   return first || parts[0] || '؟'
 }
+
+export const briefNames = (people, empty = '—') => {
+  const names = (people || []).map((p) => p.name)
+  if (names.length <= 3) return names.join('، ') || empty
+  return `${names.slice(0, 2).map(shortName).join('، ')} و${names.length - 2} آخرون`
+}

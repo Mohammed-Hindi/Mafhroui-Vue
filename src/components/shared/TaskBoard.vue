@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div v-if="canCreate || canDelete || $slots.actions" class="flex items-center justify-between gap-4 mb-5 flex-wrap">
+    <div v-if="!hideToolbar && (canCreate || canDelete || $slots.actions)" class="flex items-center justify-between gap-4 mb-5 flex-wrap">
       <p v-if="hint || canCreate" class="text-body-sm text-text-600" :title="hint || undefined">{{ hint || (canDrag ? 'اسحب البطاقات أو استخدم القائمة على البطاقة لتحديث الحالة' : 'الطلاب يحرّكون حالة المهام من لوحتهم') }}</p>
       <div class="flex items-center gap-2 ms-auto">
         <button v-if="canDelete" type="button" class="pbtn is-outline tb-archive" @click="openArchive"><ArchiveIcon :size="16" /> الأرشيف</button>
@@ -38,7 +38,7 @@
             >
               <b>{{ task.title }}</b>
               <span v-if="showSource && staffSource(task)" class="pt-muted">من {{ staffSource(task) }}</span>
-              <span class="tk-card-who"><Users :size="13" /> {{ whoNames(task) }}</span>
+              <span class="tk-card-who" :title="whoNames(task)"><Users :size="13" /> {{ briefNames(task.assignees, 'كل الفريق') }}</span>
               <footer>
                 <BaseSelect
                   v-if="canDrag && acts(task)"
@@ -397,7 +397,7 @@ import { useAuthStore } from '@/stores/auth.store'
 import SkeletonLoader from '@/components/ui/SkeletonLoader.vue'
 import AttachmentList from '@/components/shared/AttachmentList.vue'
 import FileDropzone from '@/components/shared/FileDropzone.vue'
-import { formatRelativeTime, shortName } from '@/utils/formatters'
+import { briefNames, formatRelativeTime, shortName } from '@/utils/formatters'
 
 const COLUMNS = [
   { id: 'pending', label: 'قيد الانتظار', dot: 'bg-text-400', headBg: '' },
@@ -430,6 +430,7 @@ export default {
     canNote: { type: Boolean, default: true },
     members: { type: Array, default: () => [] },
     hint: { type: String, default: '' },
+    hideToolbar: { type: Boolean, default: false },
     variant: { type: String, default: 'kanban' }
   },
 
@@ -543,6 +544,8 @@ export default {
       }
       this.uploading = null
     },
+
+    briefNames,
 
     whoNames(task) {
       return (task.assignees || []).map((a) => a.name).join('، ') || 'كل الفريق'

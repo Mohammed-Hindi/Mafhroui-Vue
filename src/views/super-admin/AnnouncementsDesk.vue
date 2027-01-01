@@ -1,14 +1,20 @@
 <template>
   <div class="dash ads-page">
     <section class="dash-card ads-card">
-      <div class="gr-filters ads-filters">
+      <div class="dash-card-head">
+        <div class="wh-title">
+          <h3>الإعلانات والملفات الواردة</h3>
+          <p v-if="!loading">{{ items.length }} رسالة وصلتك</p>
+        </div>
+      </div>
+      <div class="gr-filters">
         <label class="gr-search">
           <Search :size="16" />
           <input v-model.trim="q" type="search" placeholder="بحث بالعنوان أو النص أو المرسل أو اسم الملف…">
         </label>
-        <BaseSelect v-model="kindFilter" class="ads-select" aria-label="النوع" placeholder="كل الأنواع" :options="typeOptions" />
-        <BaseSelect v-model="sender" class="ads-select" aria-label="المرسل" placeholder="كل المرسلين" include-placeholder-option :options="senders" />
-        <BaseSelect v-model="sort" class="ads-select" aria-label="الترتيب" :options="sortOptions" />
+        <FilterSelect v-model="kindFilter" aria-label="النوع" placeholder="كل الأنواع" :options="typeOptions" />
+        <FilterSelect v-model="sender" aria-label="المرسل" placeholder="كل المرسلين" include-placeholder-option :options="senders" />
+        <FilterSelect v-model="sort" aria-label="الترتيب" :options="sortOptions" />
       </div>
 
       <div class="ads-layout">
@@ -100,7 +106,7 @@ import { markRaw } from 'vue'
 import { ArrowRight, FileText, Inbox, Megaphone, Paperclip, Search, Star } from 'lucide-vue-next'
 import UcasLogo from '@/components/icons/UcasLogo.vue'
 import AttachmentList from '@/components/shared/AttachmentList.vue'
-import BaseSelect from '@/components/ui/BaseSelect.vue'
+import FilterSelect from '@/components/ui/FilterSelect.vue'
 import api from '@/services/api'
 import { ROLE_LABELS } from '@/utils/constants'
 import { mapState } from 'pinia'
@@ -116,7 +122,7 @@ const rtf = new Intl.RelativeTimeFormat('ar-u-nu-latn', { numeric: 'auto' })
 export default {
   name: 'AnnouncementsDesk',
 
-  components: { ArrowRight, AttachmentList, BaseSelect, Inbox, Paperclip, Search, Star, UcasLogo },
+  components: { ArrowRight, AttachmentList, FilterSelect, Inbox, Paperclip, Search, Star, UcasLogo },
 
   data() {
     return {

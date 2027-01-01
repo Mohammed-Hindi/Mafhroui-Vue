@@ -1,6 +1,7 @@
 @import './design-tokens.css';
 @import './ucas-portal.css';
 @import './full-height.css';
+@import './work-hub.css';
 
 @tailwind base;
 @tailwind components;

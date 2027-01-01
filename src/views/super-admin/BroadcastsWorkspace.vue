@@ -1,23 +1,22 @@
 <template>
   <div class="tk">
-    <section class="hm-stats tk-stats bc-stats" aria-label="ملخص المرسَلة">
-      <button v-for="s in stats" :key="s.value" type="button" :class="['hm-stat', fAudience === s.value && 'is-active']" @click="fAudience = fAudience === s.value ? '' : s.value">
-        <span class="hm-stat-label"><i :class="['tk-dot', `is-${s.dot}`]" />{{ s.label }}</span>
-        <span class="hm-stat-value">{{ s.count }}</span>
-      </button>
-    </section>
-
     <section class="dash-card">
       <div class="dash-card-head">
-        <h3>{{ isFile ? 'الملفات المرسَلة' : (isAdmin ? 'كل الإعلانات والملفات المرسلة' : isSupervisor ? 'ما أرسلته لمجموعاتك' : 'الإعلانات والملفات المرسلة') }}</h3>
+        <div class="wh-title">
+          <h3>{{ isFile ? 'الملفات المرسَلة' : (isAdmin ? 'كل الإعلانات والملفات المرسلة' : isSupervisor ? 'ما أرسلته لمجموعاتك' : 'الإعلانات والملفات المرسلة') }}</h3>
+          <p>{{ counts.all ?? 0 }} {{ isFile ? 'ملف' : 'رسالة' }} مرسلة</p>
+        </div>
         <button type="button" class="pbtn is-green" @click="openComposer"><Plus :size="16" /> {{ isFile ? 'إرسال ملف' : 'إعلان جديد' }}</button>
       </div>
 
-      <div class="gr-filters tk-filters">
+      <div class="gr-filters">
         <label class="gr-search">
           <Search :size="16" />
           <input v-model.trim="q" type="search" :placeholder="isFile ? 'بحث بعنوان الملف أو وصفه…' : 'بحث بعنوان الإعلان أو نصه…'">
         </label>
+        <select v-model="fAudience" class="gr-select" aria-label="الجهة">
+          <option v-for="s in stats" :key="s.value" :value="s.value">{{ s.label }} ({{ s.count }})</option>
+        </select>
         <select v-if="isAdmin" v-model="fMember" class="gr-select" aria-label="لجنة الإشراف">
           <option value="">لجنة الإشراف</option>
           <option v-for="m in committee" :key="m.id" :value="m.id">{{ m.name }}</option>
@@ -288,10 +287,10 @@ export default {
     },
     stats() {
       return [
-        { value: '', dot: 'all', label: this.isFile ? 'كل الملفات' : 'كل الإعلانات', count: this.counts.all ?? 0 },
-        { value: 'groups', dot: 'in_progress', label: 'للمجموعات', count: this.counts.groups ?? 0 },
-        ...(this.isAdmin ? [{ value: 'committee', dot: 'review', label: 'للجنة الإشراف', count: this.counts.committee ?? 0 }] : []),
-        ...(this.isSupervisor ? [] : [{ value: 'supervisors', dot: 'done', label: 'للمشرفين', count: this.counts.supervisors ?? 0 }])
+        { value: '', label: this.isFile ? 'كل الملفات' : 'كل الإعلانات', count: this.counts.all ?? 0 },
+        { value: 'groups', label: 'للمجموعات', count: this.counts.groups ?? 0 },
+        ...(this.isAdmin ? [{ value: 'committee', label: 'للجنة الإشراف', count: this.counts.committee ?? 0 }] : []),
+        ...(this.isSupervisor ? [] : [{ value: 'supervisors', label: 'للمشرفين', count: this.counts.supervisors ?? 0 }])
       ]
     },
     hasFilters() {
