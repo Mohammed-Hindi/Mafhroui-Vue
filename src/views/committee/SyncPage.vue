@@ -55,12 +55,14 @@
     <SyncHistory :items="history" @revert="toRevert = $event" />
 
     <BaseModal v-model="confirmOpen" title="اعتماد المزامنة" size="sm">
-      <ul class="sy-confirm">
+      <p class="sy-ask">هل تريد اعتماد المزامنة؟</p>
+      <p class="sy-text">{{ confirmLines.length ? 'عند الاعتماد يُنفَّذ التالي:' : 'لا توجد فروق بين الملفات والبيانات الحالية.' }}</p>
+      <ul v-if="confirmLines.length" class="sy-confirm">
         <li v-for="line in confirmLines" :key="line.text" :class="line.danger && 'is-danger'">{{ line.text }}</li>
       </ul>
       <template #footer>
-        <BaseButton variant="ghost" @click="confirmOpen = false">رجوع</BaseButton>
-        <BaseButton :icon="Check" :loading="saving" @click="apply">اعتماد</BaseButton>
+        <BaseButton variant="ghost" @click="confirmOpen = false">إلغاء</BaseButton>
+        <BaseButton :icon="Check" :loading="saving" @click="apply">نعم، اعتماد</BaseButton>
       </template>
     </BaseModal>
 

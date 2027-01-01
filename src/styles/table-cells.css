@@ -73,3 +73,6 @@
 
 .ucas-portal :is(.gr-table-wrap, .pt-wrap, .hm-table-wrap, .pt-scroll):has(> table > tbody > .sk-tr:first-child),
 .ucas-portal :is(.ads-list, .rv-list, .al-list):has(> [role="status"]) { overflow: hidden !important; }
+
+[role="dialog"] .sy-ask { margin-bottom: 6px; font-family: var(--font-heading); font-size: 17px; font-weight: 700; color: var(--color-text-900); }
+[role="dialog"] .sy-ask ~ .sy-confirm { margin-top: 10px; }
