@@ -102,7 +102,7 @@ export default {
 .aa-title small { margin-inline-start: 6px; font-size: 13px; font-weight: 600; color: var(--color-text-600); }
 .aa-empty { font-size: 13.5px; color: var(--color-text-600); }
 .aa-list { display: flex; flex-direction: column; gap: 8px; }
-.aa-list li { --tone: var(--color-text-400); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 16px; border-radius: 4px; background: var(--color-surface); box-shadow: inset -4px 0 0 var(--tone), inset 0 0 0 1px var(--color-border); }
+.aa-list li { --tone: var(--color-text-400); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 16px; border-radius: 4px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); }
 .aa-list li.is-approved { --tone: var(--ucas-green); }
 .aa-list li.is-changes { --tone: var(--color-error); }
 .aa-who { flex: 1 1 260px; min-width: 0; }
@@ -114,7 +114,7 @@ export default {
 .aa-form label { font-size: 13px; font-weight: 700; color: var(--color-text-700); }
 .aa-form textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 4px; font: inherit; font-size: 14px; color: var(--color-text-900); background: var(--color-surface); }
 .aa-form textarea:focus { outline: 0; border-color: var(--ucas-blue); }
-.aa-error { padding: 14px 16px; border-radius: 4px; background: var(--color-surface); box-shadow: inset -4px 0 0 var(--color-error), inset 0 0 0 1px var(--color-border); }
+.aa-error { padding: 14px 16px; border-radius: 4px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); }
 .aa-history summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--ucas-blue); }
 .aa-history p { margin-top: 8px; padding-inline-start: 12px; border-inline-start: 2px solid var(--color-border); font-size: 13.5px; line-height: 1.8; color: var(--color-text-700); white-space: pre-line; }
 .aa-history p b { display: block; font-size: 12.5px; color: var(--color-text-600); }

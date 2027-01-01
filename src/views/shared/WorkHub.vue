@@ -130,7 +130,7 @@ export default {
 .wh-section { --tone: var(--ucas-blue); display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 4px; text-align: start; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); transition: background-color .25s ease, box-shadow .25s ease; }
 .wh-section.is-announcements { --tone: var(--color-success); }
 .wh-section:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 45%, transparent); }
-.wh-section.is-active { background: color-mix(in srgb, var(--tone) 7%, var(--color-surface)); box-shadow: inset -4px 0 0 var(--tone), inset 0 0 0 1px color-mix(in srgb, var(--tone) 40%, transparent); }
+.wh-section.is-active { background: color-mix(in srgb, var(--tone) 7%, var(--color-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 40%, transparent); }
 .wh-section:focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
 .wh-icon { display: grid; flex: none; place-items: center; width: 46px; height: 46px; border-radius: 4px; color: var(--tone); background: color-mix(in srgb, var(--tone) 11%, var(--color-surface)); transition: background-color .25s ease, color .25s ease; }
 .is-active .wh-icon { color: var(--color-surface); background: var(--tone); }

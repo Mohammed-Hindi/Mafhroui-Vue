@@ -1,18 +1,18 @@
 <template>
   <div class="dash hd-page aq-page">
-    <nav class="aq-stages" aria-label="مرحلة المشروع">
-      <button v-for="s in stageTabs" :key="s.value" type="button" :class="[`is-${toneOf(s.value)}`, stage === s.value && 'is-active']" :aria-pressed="stage === s.value" @click="stage = s.value">
-        <b class="mono">{{ s.count }}</b><span>{{ s.label }}</span>
-      </button>
-    </nav>
-
     <section class="aq-filters">
       <label class="rv-search aq-q"><Search :size="16" /><input v-model.trim="q" type="search" placeholder="اسم المشروع، الشعبة، المشرف، الطالب، المناقش"></label>
+      <select v-model="stage" class="gr-select" aria-label="مرحلة المشروع">
+        <option v-for="s in stageTabs" :key="s.value" :value="s.value">{{ s.label }} ({{ s.count }})</option>
+      </select>
       <select v-model="spec" class="gr-select" aria-label="التخصص">
         <option value="">كل التخصصات</option>
         <option v-for="s in specs" :key="s" :value="s">{{ s }}</option>
       </select>
-      <button type="button" :class="['aq-mine', mineOnly && 'is-active']" :aria-pressed="mineOnly" @click="mineOnly = !mineOnly">بانتظار قراري ({{ mineCount }})</button>
+      <select v-model="mineOnly" class="gr-select" aria-label="القرار المطلوب">
+        <option :value="false">كل القرارات</option>
+        <option :value="true">بانتظار قراري ({{ mineCount }})</option>
+      </select>
     </section>
 
     <section class="aq-card">
@@ -150,7 +150,7 @@ export default {
 
     stageTabs() {
       const count = (value) => this.matching.filter((p) => p.stage === value).length
-      return [{ value: '', label: 'الكل', count: this.matching.length }, ...STAGES.map((s) => ({ ...s, count: count(s.value) }))]
+      return [{ value: '', label: 'كل المراحل', count: this.matching.length }, ...STAGES.map((s) => ({ ...s, count: count(s.value) }))]
     },
 
     shown() {
@@ -273,12 +273,6 @@ export default {
 
 <style scoped>
 .aq-page { display: flex; flex-direction: column; gap: 14px; }
-.aq-stages { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 8px; }
-.aq-stages button { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 4px; text-align: start; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); transition: background-color .25s ease, box-shadow .25s ease; }
-.aq-stages button:hover { box-shadow: inset 0 0 0 1px var(--tone); }
-.aq-stages button.is-active { background: color-mix(in srgb, var(--tone) 9%, var(--color-surface)); box-shadow: inset 0 -3px 0 var(--tone), inset 0 0 0 1px color-mix(in srgb, var(--tone) 45%, transparent); }
-.aq-stages b { font-size: 20px; font-weight: 800; color: var(--color-text-900); }
-.aq-stages span { font-size: 13px; font-weight: 600; color: var(--color-text-600); }
 .is-idle { --tone: var(--color-text-400); }
 .is-now { --tone: var(--ucas-blue); }
 .is-ok { --tone: var(--ucas-green); }
@@ -286,10 +280,7 @@ export default {
 
 .aq-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px; border-radius: 4px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); }
 .aq-q { flex: 1 1 320px; max-width: none; height: 42px; }
-.aq-filters .gr-select { flex: 0 1 240px; min-width: 0; }
-.aq-mine { height: 42px; padding-inline: 14px; border-radius: 4px; font-size: 13px; font-weight: 700; color: var(--color-text-600); background: var(--color-bg); transition: background-color .2s ease, color .2s ease; }
-.aq-mine:hover { color: var(--ucas-blue); }
-.aq-mine.is-active { color: var(--color-surface); background: var(--ucas-blue); }
+.aq-filters .gr-select { flex: 0 1 210px; min-width: 0; }
 
 .aq-card { border-radius: 4px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); }
 .aq-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--color-border); }
@@ -299,14 +290,14 @@ export default {
 .aq-page input[type="checkbox"] { width: 18px; height: 18px; flex: none; accent-color: var(--ucas-blue); }
 .aq-page input[type="checkbox"]:disabled { opacity: .4; }
 
-.aq-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 14px 18px; border-bottom: 1px solid var(--color-border); background: color-mix(in srgb, var(--ucas-blue) 6%, var(--color-surface)); box-shadow: inset -4px 0 0 var(--ucas-blue); }
+.aq-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 14px 18px; border-bottom: 1px solid var(--color-border); background: color-mix(in srgb, var(--ucas-blue) 6%, var(--color-surface)); }
 .aq-bar > b { font-size: 14px; color: var(--color-text-900); }
 .aq-reason { flex: 1 1 360px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--color-text-700); }
 .aq-reason .ev-input { flex: none; }
 .aq-bar-act { display: flex; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; }
 .aq-error { flex: 1 1 100%; padding: 14px 18px; }
 
-.aq-item { border-top: 1px solid var(--color-border-soft); border-inline-start: 3px solid var(--tone); }
+.aq-item { border-top: 1px solid var(--color-border-soft); }
 .aq-item:first-child { border-top: 0; }
 .aq-line { display: flex; align-items: center; gap: 4px; padding-inline-start: 18px; transition: background-color .2s ease; }
 .aq-line:hover, .is-open > .aq-line { background: var(--color-bg); }
@@ -321,34 +312,35 @@ export default {
 .aq-more { display: flex; flex-direction: column; gap: 18px; padding: 8px 18px 20px; background: var(--color-bg); }
 .aq-sub { margin-bottom: 10px; font-size: 15px; font-weight: 800; color: var(--color-text-900); }
 .aq-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.aq-steps li { --step: var(--color-border); padding: 12px 10px 8px; background: var(--color-surface); box-shadow: inset 0 4px 0 var(--step); }
+.aq-steps li { --step: var(--color-text-400); padding: 12px; border: 1px solid var(--color-border); border-radius: 4px; background: var(--color-surface); }
 .aq-steps li.is-done { --step: var(--ucas-green); }
 .aq-steps li.is-current { --step: var(--ucas-blue); }
 .aq-steps li.is-bad { --step: var(--color-error); }
+.aq-steps b::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-inline-end: 7px; border-radius: 50%; background: var(--step); }
 .aq-steps b { display: block; font-size: 13.5px; font-weight: 700; color: var(--color-text-900); }
 .aq-steps .is-todo b { color: var(--color-text-600); }
 .aq-steps small { font-size: 12.5px; color: var(--color-text-600); }
-.aq-note { padding: 12px 16px; border-radius: 4px; font-size: 14px; line-height: 1.8; color: var(--color-text-900); white-space: pre-line; background: var(--color-surface); box-shadow: inset -4px 0 0 var(--color-error), inset 0 0 0 1px var(--color-border); }
+.aq-note { padding: 12px 16px; border-radius: 4px; font-size: 14px; line-height: 1.8; color: var(--color-text-900); white-space: pre-line; background: var(--color-surface); border: 1px solid var(--color-border); }
 .aq-note b { display: block; font-size: 13px; color: var(--color-text-600); }
-.aq-review { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 4px; background: var(--color-surface); box-shadow: inset -4px 0 0 var(--ucas-blue), inset 0 0 0 1px var(--color-border); }
+.aq-review { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 4px; background: var(--color-surface); border: 1px solid var(--color-border); }
 .aq-review .aq-sub { margin-bottom: 0; }
 .aq-review textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 4px; font: inherit; font-size: 14px; color: var(--color-text-900); background: var(--color-surface); }
 .aq-review textarea:focus { outline: 0; border-color: var(--ucas-blue); }
 .aq-team { font-size: 13.5px; line-height: 1.8; color: var(--color-text-700); }
 
-@media (max-width: 1199.98px) { .aq-stages { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (max-width: 899.98px) {
   .aq-row { grid-template-columns: minmax(0, 1fr) 20px; gap: 8px 12px; }
   .aq-arrow { grid-area: 1 / 2; }
   .aq-sup, .aq-stage { grid-column: 1 / -1; }
   .aq-sup small { display: inline; margin-inline-end: 4px; }
   .aq-steps { grid-template-columns: 1fr; }
-  .aq-steps li { padding: 10px 14px; box-shadow: inset -4px 0 0 var(--step); }
+  .aq-steps li { padding: 10px 14px; }
+  .aq-filters .gr-select { flex: 1 1 200px; }
 }
 @media (max-width: 639.98px) {
   .aq-stages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .aq-stages button { padding: 10px; }
-  .aq-filters .gr-select, .aq-mine { flex: 1 1 100%; }
+  .aq-filters .gr-select { flex: 1 1 100%; }
   .aq-bar-act { width: 100%; margin-inline-start: 0; }
   .aq-bar-act .pbtn { flex: 1 1 auto; justify-content: center; }
 }

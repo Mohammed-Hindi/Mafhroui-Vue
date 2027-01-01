@@ -15,19 +15,6 @@
       </div>
     </section>
 
-    <nav v-if="!isStaff" class="evp-modes" aria-label="نوع التقييم">
-      <button v-for="m in modes" :key="m.key" type="button" :class="mode === m.key && 'is-active'" :aria-pressed="mode === m.key" @click="mode = m.key">
-        <b>{{ m.label }}</b><small>{{ m.hint }}</small><span v-if="m.left">بانتظارك {{ m.left }}</span>
-      </button>
-    </nav>
-
-    <div class="dp-kpis evp-kpis">
-      <div class="dp-kpi"><b>{{ groupsWithStatus.length }}</b><span>{{ isStaff ? 'المجموعات' : mode === 'own' ? 'مجموعاتي' : 'مجموعات أناقشها' }}</span></div>
-      <div class="dp-kpi is-good"><b>{{ statusCount('done') }}</b><span>مكتمل التقييم</span></div>
-      <div class="dp-kpi is-warn"><b>{{ statusCount('partial') }}</b><span>قيد التقييم</span></div>
-      <div class="dp-kpi"><b>{{ avg }}</b><span>متوسط الدرجات</span></div>
-    </div>
-
     <section class="gr gr-card evp-card">
       <div class="gr-card-title">
         <h3>{{ isStaff ? 'تقييم المجموعات' : mode === 'own' ? 'تقييم مجموعاتي' : 'تقييم المجموعات التي أناقشها' }}</h3>
@@ -38,6 +25,11 @@
         <label class="gr-search">
           <Search :size="16" />
           <input v-model.trim="gq" type="search" placeholder="بحث برقم الشعبة أو المشروع أو الطالب…">
+        </label>
+        <label v-if="!isStaff" class="gr-pick">
+          <select v-model="mode" class="gr-select" aria-label="نوع التقييم">
+            <option v-for="m in modes" :key="m.key" :value="m.key">{{ m.label }}{{ m.left ? ` (بانتظارك ${m.left})` : '' }}</option>
+          </select>
         </label>
         <label class="gr-pick">
           <select v-model="gStatus" class="gr-select" aria-label="الحالة">
@@ -356,8 +348,8 @@ export default {
     modes() {
       const left = (list) => list.filter((g) => g.ev.status !== 'done').length
       return [
-        { key: 'own', label: 'مجموعاتي', hint: 'نموذج المشرف للمجموعات التي أشرف عليها', left: left(this.ownGroups) },
-        { key: 'examining', label: 'مجموعات أناقشها', hint: 'نموذج المناقش، ولا يراه باقي المناقشين', left: left(this.examinedGroups) }
+        { key: 'own', label: 'مجموعاتي', left: left(this.ownGroups) },
+        { key: 'examining', label: 'مجموعات أناقشها', left: left(this.examinedGroups) }
       ]
     },
     emptyText() {
@@ -500,14 +492,3 @@ export default {
   }
 }
 </script>
-
-<style scoped>
-.evp-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.evp-modes button { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; padding: 16px 18px; border-radius: 4px; text-align: start; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); transition: background-color .25s ease, box-shadow .25s ease; }
-.evp-modes button:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ucas-blue) 45%, transparent); }
-.evp-modes button.is-active { background: color-mix(in srgb, var(--ucas-blue) 7%, var(--color-surface)); box-shadow: inset -4px 0 0 var(--ucas-blue), inset 0 0 0 1px color-mix(in srgb, var(--ucas-blue) 40%, transparent); }
-.evp-modes b { font-size: 16px; font-weight: 800; color: var(--color-text-900); }
-.evp-modes small { grid-column: 1; font-size: 13px; color: var(--color-text-600); }
-.evp-modes span { grid-area: 1 / 2 / 3; padding: 4px 10px; border-radius: 4px; font-size: 12.5px; font-weight: 700; color: var(--color-surface); background: var(--ucas-blue); }
-@media (max-width: 639.98px) { .evp-modes { grid-template-columns: 1fr; } }
-</style>

@@ -28,7 +28,6 @@
 
     <section class="dash-kpis" aria-label="المؤشرات العامة">
       <router-link v-for="k in kpis" :key="k.label" :to="k.to" class="dash-kpi">
-        <span class="dash-kpi-ic"><component :is="k.icon" :size="18" /></span>
         <div class="dash-kpi-body">
           <b class="dash-kpi-val"><span v-if="loading" class="sk sa-stat-sk" /><CountUp v-else :value="k.value" /></b>
           <span class="dash-kpi-label">{{ k.label }}</span>
@@ -36,7 +35,6 @@
             <template v-for="(p, i) in k.split" :key="p.label"><span v-if="i" class="hm-sep">·</span>{{ p.label }} <b>{{ p.value }}</b></template>
           </span>
         </div>
-        <ArrowUpLeft :size="15" class="dash-kpi-go" aria-hidden="true" />
       </router-link>
     </section>
 
@@ -60,7 +58,7 @@
             <line class="ov-grid" x1="0" :x2="projectTrend.W" :y1="projectTrend.baseY" :y2="projectTrend.baseY" vector-effect="non-scaling-stroke" />
             <template v-if="!projectTrend.empty">
               <path class="ov-trend-area" :d="projectTrend.area" fill="url(#ovTrendFill)" />
-              <path class="ov-trend-line" :d="projectTrend.line" pathLength="1" vector-effect="non-scaling-stroke" />
+              <path class="ov-trend-line" :d="projectTrend.line" vector-effect="non-scaling-stroke" />
             </template>
           </svg>
           <ul class="ov-stats">
@@ -282,7 +280,7 @@
 import { reportFailure, reportRejected } from '@/utils/reportFailure'
 import { ref } from 'vue'
 import { mapState } from 'pinia'
-import { ChevronDown, Search, Printer, ArrowRight, ArrowUpLeft, Layers, GraduationCap, ListChecks, Gauge, UserCheck, Users } from 'lucide-vue-next'
+import { ChevronDown, Search, Printer, ArrowRight } from 'lucide-vue-next'
 import CountUp from '@/components/ui/CountUp.vue'
 import { useAuthStore } from '@/stores/auth.store'
 import { useTeamsStore } from '@/stores/teams.store'
@@ -293,7 +291,6 @@ import api from '@/services/api'
 import { exportSupervisorsPdf } from '@/utils/ucasReports'
 import ProfileModal from '@/components/shared/ProfileModal.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
-import SlideTable from '@/components/ui/SlideTable.vue'
 
 const GENDER_OPTIONS = [{ value: 'male', label: 'طلاب' }, { value: 'female', label: 'طالبات' }]
 const TASK_STATE_OPTIONS = [{ value: 'done', label: 'مكتملة' }, { value: 'open', label: 'غير مكتملة' }, { value: 'late', label: 'متأخرة' }]
@@ -312,7 +309,7 @@ const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0)
 export default {
   name: 'PortalDashboard',
 
-  components: { ChevronDown, ArrowRight, ArrowUpLeft, CountUp, Search, Printer, ProfileModal, BaseSelect, SlideTable },
+  components: { ChevronDown, ArrowRight, CountUp, Search, Printer, ProfileModal, BaseSelect },
 
   setup() {
     const root = ref(null)
@@ -389,11 +386,10 @@ export default {
 
     kpis() {
       const p = this.isSup ? '/supervisor' : '/committee'
-      const icons = this.isSup ? [Layers, GraduationCap, ListChecks, Gauge] : [Layers, GraduationCap, UserCheck, Users]
       const tos = this.isSup
         ? [`${p}/teams`, `${p}/teams`, `${p}/tasks`, `${p}/progress`]
         : [`${p}/teams`, `${p}/members`, `${p}/teams`, `${p}/members`]
-      return this.stats.map((s, i) => ({ ...s, icon: icons[i] || Layers, to: tos[i] || `${p}/teams` }))
+      return this.stats.map((s, i) => ({ ...s, to: tos[i] || `${p}/teams` }))
     },
 
     projectTrend() {
