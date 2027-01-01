@@ -18,7 +18,10 @@
   *::-webkit-scrollbar-thumb:hover,
   *::-webkit-scrollbar-thumb:active { background: var(--cell-active); }
 
-  [role="listbox"]::-webkit-scrollbar { width: 6px; }
+  [role="listbox"]::-webkit-scrollbar { width: 12px; }
+  [role="listbox"]::-webkit-scrollbar-track { margin-block: 4px; }
+  [role="listbox"]::-webkit-scrollbar-thumb { border: solid transparent; border-width: 0 4px; background-clip: padding-box; }
+  [role="listbox"]::-webkit-scrollbar-thumb:is(:hover, :active) { border-width: 0 3px; background-color: var(--cell-active); background-clip: padding-box; }
   :is(#app-sidebar nav, [role="listbox"])::-webkit-scrollbar-track { background: transparent; }
   #app-sidebar nav::-webkit-scrollbar { width: 4px; }
   #app-sidebar nav::-webkit-scrollbar-thumb { background: var(--color-border); }

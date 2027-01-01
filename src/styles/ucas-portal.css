@@ -3709,14 +3709,13 @@ td.dp-me { font-weight: 800; color: var(--portal-cyan); }
 :root[data-brand="ucas"] [role="dialog"] table tbody td { border-bottom: 1px solid var(--color-border); }
 
 :root[data-brand="ucas"] ul[role="listbox"] {
-  margin-top: 6px; padding: 6px; border: 0; border-radius: 4px; background: var(--color-surface);
-  box-shadow: 0 18px 40px rgba(4, 40, 80, .2), 0 0 0 1px var(--color-border);
-  border-top: 3px solid transparent; border-image: linear-gradient(270deg, #62BB46, #005BAA) 1;
+  padding: 4px; border: 1px solid var(--color-border); border-radius: 4px; background: var(--color-surface);
+  box-shadow: 0 8px 20px rgba(4, 40, 80, .12);
 }
-:root[data-brand="ucas"] ul[role="listbox"] [role="option"] { min-height: 40px; border-radius: 4px; font-size: 14px; color: var(--color-text-700); }
+:root[data-brand="ucas"] ul[role="listbox"] [role="option"] { min-height: 36px; padding-block: 6px; border-radius: 3px; font-size: 13.5px; color: var(--color-text-700); }
 :root[data-brand="ucas"] ul[role="listbox"] [role="option"]:hover { background: color-mix(in srgb, var(--ucas-blue) 8%, transparent); color: var(--ucas-blue); }
-:root[data-brand="ucas"] ul[role="listbox"] [role="option"][aria-selected="true"] { background: linear-gradient(270deg, rgba(98, 187, 70, .16), rgba(0, 91, 170, .1)); color: var(--ucas-blue); font-weight: 700; }
-:root[data-brand="ucas"] ul[role="listbox"] [role="option"][aria-selected="true"] svg { color: var(--ucas-green); }
+:root[data-brand="ucas"] ul[role="listbox"] [role="option"][aria-selected="true"] { background: color-mix(in srgb, var(--ucas-blue) 10%, var(--color-surface)); color: var(--ucas-blue); font-weight: 700; }
+:root[data-brand="ucas"] ul[role="listbox"] [role="option"][aria-selected="true"] svg { color: var(--ucas-blue); }
 .sa-skin .portal-semester button[aria-haspopup="listbox"] { height: 42px; padding-inline: 16px; border-radius: 4px; }
 .sa-skin .portal-semester button[aria-haspopup="listbox"][aria-expanded="true"] { background: #FFFFFF; border-color: #FFFFFF; box-shadow: 0 4px 14px rgba(4, 40, 80, .2); }
 .sa-skin .portal-semester button[aria-haspopup="listbox"][aria-expanded="true"] :is(span, svg) { color: var(--ucas-blue); }
@@ -4465,7 +4464,7 @@ td.dp-me { font-weight: 800; color: var(--portal-cyan); }
 :root[data-brand="ucas"] :is(.gr-members, .pb-drop) table tbody td:first-child { font-weight: 700; color: var(--color-text-900); background-image: none; }
 .gr-members .gr-member-name { display: inline-flex; align-items: center; gap: 10px; min-width: 150px; text-align: start; color: var(--color-text-900); }
 .gr-members .gr-member-name:hover { color: var(--ucas-blue); }
-.gm-av { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 4px; font-size: 13px; font-weight: 800; color: var(--ucas-blue); background: color-mix(in srgb, var(--ucas-blue) 12%, var(--color-surface)); }
+.gm-av { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 2px; font-family: var(--font-heading); font-size: 13px; font-weight: 600; line-height: 1; color: var(--color-text-600); background: color-mix(in srgb, var(--color-text-600) 9%, var(--color-surface)); }
 .pv-table .gr-name-cell { max-width: 320px; }
 .pv-reason { display: inline-flex; align-items: flex-start; gap: 6px; margin-top: 6px; font-size: 12px; font-weight: 600; line-height: 1.6; color: #C2255C; white-space: normal; }
 .pv-reason svg { flex-shrink: 0; margin-top: 2px; }

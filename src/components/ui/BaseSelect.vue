@@ -123,16 +123,19 @@ const updatePosition = () => {
     return
   }
 
+  const panelTop = document.querySelector('.portal-topbar')?.getBoundingClientRect().bottom || 0
   const spaceBelow = window.innerHeight - rect.bottom - gap * 2
   const spaceAbove = rect.top - gap * 2 - Math.max(headerBottom, 0)
   const openUp = spaceBelow < 200 && spaceAbove > spaceBelow
+  const longest = Math.max(0, ...fullOptions.value.map((option) => String(option.label || '').length))
+  const width = Math.min(Math.max(rect.width, longest > 14 ? 250 : 0), window.innerWidth - 16)
 
   listStyle.value = {
-    left: `${rect.left}px`,
-    width: `${rect.width}px`,
+    left: `${Math.max(rect.right - width, 8)}px`,
+    width: `${width}px`,
     ...(openUp
       ? { bottom: `${window.innerHeight - rect.top + gap}px`, maxHeight: `${Math.max(Math.min(spaceAbove, 288), 140)}px` }
-      : { top: `${Math.max(rect.bottom + gap, headerBottom + gap)}px`, maxHeight: `${Math.max(Math.min(spaceBelow, 288), 140)}px` })
+      : { top: `${Math.max(rect.bottom + gap, panelTop + 4)}px`, maxHeight: `${Math.max(Math.min(spaceBelow, 288), 140)}px` })
   }
 }
 

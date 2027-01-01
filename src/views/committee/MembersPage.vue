@@ -1,12 +1,11 @@
 <template>
   <div>
     <template v-if="mode !== 'credentials'">
-      <div class="mb-head-row mb-5">
-        <nav class="hm-tabs w-fit" aria-label="نوع العضو">
-          <button v-for="k in memberKindOptions" :key="k.value" type="button" :class="memberKind === k.value && 'is-active'" @click="memberKind = k.value">
-            {{ k.label }} <span>{{ listOf(k.value).length }}</span>
-          </button>
-        </nav>
+      <div class="mb-head-row mb-3">
+        <label class="gr-search mb-toolbar-search">
+          <Search :size="16" />
+          <input v-model.trim="memberSearch" type="search" :placeholder="memberKind === 'student' ? 'بحث بالاسم أو الرقم الجامعي…' : 'بحث بالاسم أو الرقم الوظيفي…'">
+        </label>
         <div class="dash-actions">
           <BaseButton variant="outline" :icon="Archive" @click="openTrashed">المحذوفون</BaseButton>
           <BaseButton :icon="UserPlus" @click="openAddModal">إضافة عضو</BaseButton>
@@ -14,23 +13,19 @@
       </div>
 
       <div class="mb-toolbar mb-6" aria-label="تصفية الأعضاء">
-        <label class="gr-search mb-toolbar-search">
-          <Search :size="16" />
-          <input v-model.trim="memberSearch" type="search" :placeholder="memberKind === 'student' ? 'بحث بالاسم أو الرقم الجامعي…' : 'بحث بالاسم أو الرقم الوظيفي…'">
-        </label>
-        <BaseSelect v-if="memberKind !== 'committee'" v-model="deptFilter" class="min-w-[150px]" aria-label="القسم" placeholder="كل الأقسام" include-placeholder-option :options="departmentOptions" />
+        <BaseSelect v-model="memberKind" class="min-w-[124px]" aria-label="نوع العضو" :options="memberKindOptions" />
+        <BaseSelect v-model="deptFilter" class="min-w-[124px]" aria-label="القسم" placeholder="كل الأقسام" include-placeholder-option :options="departmentOptions" />
+        <BaseSelect v-model="specFilter" class="min-w-[124px]" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="specializationOptions" />
         <template v-if="memberKind === 'student'">
-          <BaseSelect v-model="specFilter" class="min-w-[150px]" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="studentSpecOptions" />
-          <BaseSelect v-model="studentSupFilter" class="min-w-[160px]" aria-label="المشرف" placeholder="كل المشرفين" include-placeholder-option :options="supervisorOptions" />
-          <BaseSelect v-if="isSuperAdmin" v-model="genderFilter" class="min-w-[130px]" aria-label="الفئة" placeholder="طلاب وطالبات" include-placeholder-option :options="genderOptions" />
-          <BaseSelect v-if="isSuperAdmin" v-model="regionFilter" class="min-w-[140px]" aria-label="مكان التواجد" placeholder="كل المناطق" include-placeholder-option :options="regionOptions" />
+          <BaseSelect v-model="studentSupFilter" class="min-w-[124px]" aria-label="المشرف" placeholder="كل المشرفين" include-placeholder-option :options="supervisorOptions" />
+          <BaseSelect v-if="isSuperAdmin" v-model="genderFilter" class="min-w-[124px]" aria-label="الفئة" placeholder="طلاب وطالبات" include-placeholder-option :options="genderOptions" />
+          <BaseSelect v-if="isSuperAdmin" v-model="regionFilter" class="min-w-[124px]" aria-label="مكان التواجد" placeholder="كل المناطق" include-placeholder-option :options="regionOptions" />
         </template>
-        <BaseSelect v-if="memberKind === 'supervisor'" v-model="supSpecFilter" class="min-w-[150px]" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="specializationOptions" />
-        <BaseSelect v-model="pageSize" class="min-w-[110px]" aria-label="عدد الصفوف" :options="pageSizeOptions" />
+        <BaseSelect v-model="pageSize" class="min-w-[124px]" aria-label="عدد الصفوف" :options="pageSizeOptions" />
       </div>
 
       <div class="mb-12">
-        <SlideTable :rows="activeFiltered" :size="pageSize" :label="{ student: 'الطلاب', supervisor: 'المشرفون', committee: 'الأعضاء' }[memberKind]">
+        <SlideTable :rows="activeFiltered" :size="pageSize" :label="memberKindOptions.find((k) => k.value === memberKind)?.label">
           <template #default="{ rows: shown }">
             <DataTable fixed class="mb-table" :class="isSuperAdmin && 'mb-rows-link'" :columns="activeColumns" :rows="shown" row-key="id" :primary-keys="['name', 'actions']" :loading="activeLoading" empty-title="لا توجد نتائج مطابقة" @row-click="isSuperAdmin && openProfile($event)">
               <template #cell-grp="{ row }">
@@ -64,8 +59,8 @@
                       <span v-else class="font-bold text-text-900">{{ row.name }}</span>
                       <span v-if="row.restricted" class="cell-state is-bad ms-2">موقوف</span>
                     </div>
-                    <div class="mt-0.5"><span class="mono text-caption text-text-400">{{ (memberKind === 'student' ? row.uid : row.empId) || '—' }}</span></div>
-                    <span v-if="memberKind === 'student'" class="cell-sub">{{ GENDERS[row.gender] || 'غير محدد' }} · {{ REGIONS[row.region] || 'غير محدد' }}</span>
+                    <div class="mt-0.5"><span class="mono text-caption text-text-400">{{ (row.kind === 'student' ? row.uid : row.empId) || '—' }}</span></div>
+                    <span v-if="row.kind === 'student'" class="cell-sub">{{ GENDERS[row.gender] || 'غير محدد' }} · {{ REGIONS[row.region] || 'غير محدد' }}</span>
                     <div v-if="row.restricted && row.restrictedReason" class="text-label text-error mt-0.5">السبب: {{ row.restrictedReason }}</div>
                   </div>
                 </div>
@@ -88,19 +83,19 @@
                 <div class="flex flex-wrap md:flex-nowrap justify-center gap-1.5" @click.stop>
                   <button type="button" class="grid place-items-center w-8 h-8 rounded-sm border border-whatsapp-bg text-whatsapp hover:bg-whatsapp-bg disabled:opacity-40 disabled:pointer-events-none" :disabled="!row.whats" title="واتساب" @click="sendWhats(row.whats)"><MessageCircle :size="14" /></button>
                   <button type="button" class="grid place-items-center w-8 h-8 rounded-sm border border-primary-100 text-primary-600 hover:bg-primary-50" title="بريد" @click="sendMail(row.mail)"><Mail :size="14" /></button>
-                  <button type="button" class="grid place-items-center w-8 h-8 rounded-sm border border-border text-text-600 hover:bg-border-soft hover:text-primary-700" title="تعديل" @click="openEdit(row, memberKind)"><Pencil :size="14" /></button>
-                  <button v-if="canManagePerms && memberKind === 'supervisor'" type="button" class="grid place-items-center w-8 h-8 rounded-sm border border-border text-text-600 hover:bg-border-soft hover:text-primary-700" title="التحكم بقبول/رفض المقترحات" @click="openModuleRestrict(row)"><SlidersHorizontal :size="14" /></button>
+                  <button type="button" class="grid place-items-center w-8 h-8 rounded-sm border border-border text-text-600 hover:bg-border-soft hover:text-primary-700" title="تعديل" @click="openEdit(row, row.kind)"><Pencil :size="14" /></button>
+                  <button v-if="canManagePerms && row.kind === 'supervisor'" type="button" class="grid place-items-center w-8 h-8 rounded-sm border border-border text-text-600 hover:bg-border-soft hover:text-primary-700" title="التحكم بقبول/رفض المقترحات" @click="openModuleRestrict(row)"><SlidersHorizontal :size="14" /></button>
                   <button v-if="isSuperAdmin" type="button" class="grid place-items-center w-8 h-8 rounded-sm border border-border text-text-600 hover:bg-border-soft hover:text-primary-700" :disabled="reinvitingId === row.id" title="نسخ رابط دعوة جديد" @click="quickReinvite(row)"><Link2 :size="14" /></button>
                   <button
                     type="button"
                     class="grid place-items-center w-8 h-8 rounded-sm border transition-colors duration-fast"
                     :class="row.restricted ? 'bg-error text-white border-error hover:brightness-95' : 'border-border text-text-600 hover:bg-error-bg hover:text-error'"
-                    :title="row.restricted ? 'إلغاء الإيقاف' : (memberKind === 'student' ? 'إيقاف دخول الطالب' : 'إيقاف دخول المشرف')"
-                    @click="toggleRestrict(row, memberKind)"
+                    :title="row.restricted ? 'إلغاء الإيقاف' : { student: 'إيقاف دخول الطالب', supervisor: 'إيقاف دخول المشرف', committee: 'إيقاف دخول عضو اللجنة' }[row.kind]"
+                    @click="toggleRestrict(row, row.kind)"
                   >
                     <Lock :size="14" />
                   </button>
-                  <button type="button" class="grid place-items-center w-8 h-8 rounded-sm border border-error-bg text-error hover:bg-error-bg" title="حذف" @click="openDelete(row, memberKind)"><Trash2 :size="14" /></button>
+                  <button type="button" class="grid place-items-center w-8 h-8 rounded-sm border border-error-bg text-error hover:bg-error-bg" title="حذف" @click="openDelete(row, row.kind)"><Trash2 :size="14" /></button>
                 </div>
               </template>
             </DataTable>
@@ -484,9 +479,7 @@ export default {
       GENDERS, REGIONS, DELIVERY_TONE,
       genderFilter: '',
       regionFilter: '',
-      assignedFilter: '',
       genderOptions: [{ value: 'male', label: 'طلاب' }, { value: 'female', label: 'طالبات' }],
-      assignedOptions: [{ value: 'yes', label: 'ضمن مجموعة' }, { value: 'no', label: 'بدون مجموعة' }],
       pageSize: 25,
       pageSizeOptions: [{ value: 25, label: 'عرض 25' }, { value: 50, label: 'عرض 50' }, { value: 100, label: 'عرض 100' }],
       addError: '',
@@ -499,14 +492,8 @@ export default {
       generatingPwFor: null,
       reinvitingId: null,
       memberKind: ['student', 'supervisor', 'committee'].includes(this.$route?.query.kind) ? this.$route.query.kind : 'student',
-      memberKindOptions: [
-        { value: 'student', label: 'الطلاب' },
-        { value: 'supervisor', label: 'المشرفون' },
-        { value: 'committee', label: 'لجنة الإشراف' }
-      ],
       memberSearch: '',
       deptFilter: '',
-      supSpecFilter: '',
       specFilter: '',
       studentSupFilter: '',
       submitting: false,
@@ -592,6 +579,9 @@ export default {
       return this.userRole === ROLES.SUPER_ADMIN || this.userRole === ROLES.COMMITTEE
     },
 
+    memberKindOptions() {
+      return this.addRoleOptions
+    },
     addRoleCards() {
       const hints = { student: 'ينضم لمجموعة مشروع', supervisor: 'يشرف على المجموعات', committee: 'مرتبط بتخصص واحد' }
       return this.addRoleOptions.map((o) => ({ ...o, icon: CR_ROLES.find((r) => r.value === o.value)?.icon, hint: hints[o.value] }))
@@ -619,6 +609,7 @@ export default {
         const entry = this.studentTeamMap[u.id]
         return {
           id: u.id,
+          kind: 'student',
           grp: entry?.team.id ?? null,
           section: entry?.team.section || '',
           teamName: entry?.team.name || '',
@@ -639,11 +630,13 @@ export default {
     supervisors() {
       return this.supervisorUsers.map((u) => ({
         id: u.id,
+        kind: 'supervisor',
         name: u.name,
         empId: u.employee_number,
         mail: u.email,
         whats: u.whatsapp,
         spec: u.specialization_id,
+        specs: [...new Set([u.specialization_id, ...(u.specialization_ids || []), ...this.supGroups(u.id).map((t) => t.specialization_id ?? t.specialization?.id)].filter(Boolean))],
         tasks: u.tasks_count ?? 0,
         lastActive: u.last_active_at ? formatDateTime(u.last_active_at) : 'لم يسجّل دخولًا بعد',
         restricted: u.status === 'restricted',
@@ -654,6 +647,7 @@ export default {
     committee() {
       return this.committeeUsers.map((u) => ({
         id: u.id,
+        kind: 'committee',
         name: u.name,
         empId: u.employee_number,
         mail: u.email,
@@ -686,9 +680,6 @@ export default {
     addRegionOptions() {
       return Object.entries(REGIONS).map(([value, label]) => ({ value, label }))
     },
-    studentSpecOptions() {
-      return this.specializationOptions
-    },
     supervisorOptions() {
       const pool = this.specFilter ? this.students.filter((s) => String(s.spec) === String(this.specFilter)) : this.students
       return [...new Set(pool.map((s) => s.sup).filter(Boolean))].map((name) => ({ value: name, label: name }))
@@ -708,15 +699,6 @@ export default {
       return this.supervisors.map((s) => s.mail)
     },
 
-    filteredStudents() {
-      return this.students.filter((s) =>
-        (!this.deptSpecIdSet || this.deptSpecIdSet.has(s.spec)) &&
-        (!this.specFilter || String(s.spec) === String(this.specFilter)) &&
-        (!this.studentSupFilter || s.sup === this.studentSupFilter) &&
-        (!this.assignedFilter || (this.assignedFilter === 'yes') === !!s.grp)
-      )
-    },
-
     activeColumns() {
       const second = {
         student: { key: 'grp', label: 'المجموعة', className: this.isSuperAdmin ? 'mb-second w-[98px]' : 'mb-second w-[124px]' },
@@ -734,12 +716,14 @@ export default {
       ].filter(Boolean)
     },
     activeFiltered() {
-      if (this.memberKind === 'student') return this.filteredStudents
-      const list = this.listOf(this.memberKind)
-      if (!this.deptSpecIdSet) return list
-      return list.filter((row) => {
-        const ids = (row.specs && row.specs.length) ? row.specs : (row.spec ? [row.spec] : [])
-        return ids.some((id) => this.deptSpecIdSet.has(id))
+      return this.listOf(this.memberKind).filter((row) => {
+        const ids = row.specs || (row.spec ? [row.spec] : [])
+        const open = row.kind === 'committee' && !ids.length && !row.depts.length
+        return (!this.deptFilter || open || row.depts?.includes(this.deptFilter) || ids.some((id) => this.deptSpecIdSet.has(id))) &&
+          (!this.specFilter || open || ids.includes(this.specFilter) || row.depts?.includes(this.specializations.find((s) => s.id === this.specFilter)?.department_id)) &&
+          (!this.studentSupFilter || row.sup === this.studentSupFilter) &&
+          (!this.genderFilter || row.gender === this.genderFilter) &&
+          (!this.regionFilter || row.region === this.regionFilter)
       })
     },
     activeLoading() {
@@ -797,38 +781,25 @@ export default {
 
   watch: {
     deptFilter() {
-      if (this.specFilter && !this.studentSpecOptions.some((o) => o.value === this.specFilter)) this.specFilter = ''
-      if (this.supSpecFilter && !this.specializationOptions.some((o) => o.value === this.supSpecFilter)) this.supSpecFilter = ''
-    },
-    genderFilter(v) {
-      if (v && this.regionFilter) this.regionFilter = ''
-      else this.loadStudents()
-    },
-    regionFilter(v) {
-      if (v && this.genderFilter) this.genderFilter = ''
-      else this.loadStudents()
-    },
-    supSpecFilter() {
-      this.loadSupervisors()
+      if (this.specFilter && !this.specializationOptions.some((o) => o.value === this.specFilter)) this.specFilter = ''
     },
     specFilter() {
       if (this.studentSupFilter && !this.supervisorOptions.some((o) => o.value === this.studentSupFilter)) this.studentSupFilter = ''
       if (this.regionFilter && !this.regionOptions.some((o) => o.value === this.regionFilter)) this.regionFilter = ''
     },
     studentSupFilter() {
-      if (this.specFilter && !this.studentSpecOptions.some((o) => o.value === this.specFilter)) this.specFilter = ''
       if (this.regionFilter && !this.regionOptions.some((o) => o.value === this.regionFilter)) this.regionFilter = ''
     },
     memberSearch() {
       clearTimeout(this.searchTimer)
-      this.searchTimer = setTimeout(() => this.reloadKind(this.memberKind), 350)
+      this.searchTimer = setTimeout(() => this.loadMembers().catch(reportFailure('تعذّر البحث في الأعضاء')), 350)
     },
     memberKind(v) {
-      this.memberSearch = ''
+      if (v !== 'student') Object.assign(this, { studentSupFilter: '', genderFilter: '', regionFilter: '' })
       if (this.$route?.query.kind !== v) this.$router.replace({ query: { ...this.$route.query, kind: v } }).catch(() => {})
     },
     '$route.query.kind'(v) {
-      if (['student', 'supervisor', 'committee'].includes(v) && this.memberKind !== v) this.memberKind = v
+      this.memberKind = this.memberKindOptions.some((o) => o.value === v) ? v : 'student'
     },
     '$route.query.add'(v) {
       if (v) this.$nextTick(() => this.autoAddFromQuery())
@@ -836,9 +807,8 @@ export default {
   },
 
   async created() {
-    const qk = this.$route?.query?.kind
-    if (['student', 'supervisor', 'committee'].includes(qk) && this.memberKind !== qk) this.memberKind = qk
-    await Promise.all([this.loadStudents(), this.loadSupervisors(), this.isSuperAdmin && this.loadCommittee(), this.fetchTeams()])
+    if (!this.memberKindOptions.some((o) => o.value === this.memberKind)) this.memberKind = 'student'
+    await Promise.all([this.loadMembers(), this.fetchTeams()])
     this.fetchSpecializations()
     this.fetchDepartments().catch(reportFailure('تعذّر تحميل الأقسام'))
     if (this.isSuperAdmin) {
@@ -865,7 +835,7 @@ export default {
       return this.teams.filter((t) => t.supervisor?.id === supId)
     },
 
-    openProfile(row, kind = this.memberKind) {
+    openProfile(row, kind = row?.kind) {
       if (!row?.id) return
       if (kind === 'committee') {
         this.profile = {
@@ -883,16 +853,17 @@ export default {
       this.profile = { open: true, kind: kind === 'student' ? 'student' : 'supervisor', id: row.id, name: row.name, preset: null }
     },
 
-    filterParams(kind) {
-      const p = { search: this.memberSearch.trim() }
-      if (kind === 'student') Object.assign(p, { gender: this.genderFilter, region: this.regionFilter })
-      if (kind === 'supervisor') p.specialization_id = this.supSpecFilter
-      return Object.fromEntries(Object.entries(p).filter(([, v]) => v !== '' && v != null))
+    searchParams() {
+      const search = this.memberSearch.trim()
+      return search ? { search } : {}
+    },
+    loadMembers() {
+      return Promise.all([this.loadStudents(), this.loadSupervisors(), this.isSuperAdmin && this.loadCommittee()])
     },
     async loadStudents() {
       this.studentsLoading = true
       try {
-        this.studentUsers = await this.fetchUsers('student', this.filterParams('student'))
+        this.studentUsers = await this.fetchUsers('student', this.searchParams())
       } finally {
         this.studentsLoading = false
       }
@@ -900,7 +871,7 @@ export default {
     async loadSupervisors() {
       this.supervisorsLoading = true
       try {
-        this.supervisorUsers = await this.fetchUsers('supervisor', this.filterParams('supervisor'))
+        this.supervisorUsers = await this.fetchUsers('supervisor', this.searchParams())
       } finally {
         this.supervisorsLoading = false
       }
@@ -911,7 +882,7 @@ export default {
     async loadCommittee() {
       this.committeeLoading = true
       try {
-        this.committeeUsers = await this.fetchUsers('committee', this.filterParams('committee'))
+        this.committeeUsers = await this.fetchUsers('committee', this.searchParams())
       } catch (err) {
         reportFailure('تعذّر تحميل أعضاء اللجنة')(err)
         this.committeeUsers = []
@@ -983,12 +954,9 @@ export default {
           this.specFilter = ''
           this.studentSupFilter = ''
           this.regionFilter = ''
-          this.assignedFilter = ''
           if (addedGender && this.genderFilter && this.genderFilter !== addedGender) this.genderFilter = addedGender
-          else await this.reloadKind(role)
-        } else {
-          await this.reloadKind(role)
         }
+        await this.reloadKind(role)
       } catch (err) {
         this.addError = err.normalized?.message || 'تعذّر إنشاء الحساب — راجع البيانات وحاول مجددًا'
       } finally {
@@ -1408,7 +1376,13 @@ export default {
 .mb-rows-link :deep(tbody > tr.row-interactive) { cursor: pointer; }
 .mb-name { color: var(--portal-cyan, var(--color-primary-600)); text-align: start; }
 .mb-name:hover { text-decoration: underline; }
-.mb-head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.mb-head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .mb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.mb-toolbar-search { flex: 1 1 240px; min-width: 200px; }
+.mb-toolbar > * { flex: 1 1 0; }
+@media (min-width: 1024px) and (max-width: 1359.98px) {
+  .mb-toolbar { gap: 8px; }
+  .mb-toolbar > * { min-width: 104px; }
+  .mb-toolbar :deep(button[aria-haspopup]) { padding-inline: 9px; gap: 4px; font-size: 13px; }
+}
+.mb-toolbar-search { flex: 1 1 240px; min-width: 200px; max-width: none; }
 </style>
