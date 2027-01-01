@@ -27,7 +27,7 @@
         </ul>
       </div>
 
-      <div>
+      <div class="us-footer-contact-col">
         <h2>اتصل بنا</h2>
         <ul class="us-footer-contact">
           <li><Phone :size="16" /><a :href="`tel:${CONTACT.PHONE_RAW}`" dir="ltr">{{ CONTACT.PHONE }}</a></li>
@@ -41,13 +41,12 @@
       <div class="us-wrap us-footer-copy">
         <p>{{ year }} © جميع الحقوق محفوظة لـ <button type="button" class="us-credit-btn" :aria-expanded="showDevs" @click="revealDevs">منصة {{ APP_NAME }}</button></p>
         <Transition name="us-devs">
-          <p v-if="showDevs" :key="devsKey" class="us-devs" role="status">
+          <p v-if="showDevs" class="us-devs" role="status">
             <span class="us-devs-label">تطوير</span>
-            <span v-for="(d, i) in DEVELOPERS" :key="d.name" class="us-dev" :style="{ animationDelay: `${0.25 + i * 0.25}s` }">
+            <span v-for="d in DEVELOPERS" :key="d.name" class="us-dev">
               <span class="us-devs-name">{{ d.name }}</span>
-              <a :href="`tel:${d.phone}`" class="us-dev-phone" dir="ltr"><Phone :size="13" /> {{ d.phone }}</a>
+              <a :href="`tel:${d.phone}`" class="us-dev-phone" dir="ltr">{{ d.phone }}</a>
             </span>
-            <span class="us-devs-timer" />
           </p>
         </Transition>
       </div>
@@ -75,11 +74,9 @@ const DEVELOPERS = [
 ]
 const DEVS_MS = 10000
 const showDevs = ref(false)
-const devsKey = ref(0)
 let devsTimer = 0
 const revealDevs = () => {
   clearTimeout(devsTimer)
-  devsKey.value++
   showDevs.value = true
   nextTick(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' }))
   devsTimer = setTimeout(() => { showDevs.value = false }, DEVS_MS)
