@@ -58,7 +58,7 @@
               <template #cell-name="{ row }">
                 <div class="mb-person">
                   <span class="gm-av" aria-hidden="true">{{ initial(row.name) }}</span>
-                  <div class="min-w-0">
+                  <div class="mb-line min-w-0">
                     <div>
                       <button v-if="isSuperAdmin" type="button" class="mb-name font-bold" title="عرض البروفايل" @click.stop="openProfile(row)">{{ row.name }}</button>
                       <span v-else class="font-bold text-text-900">{{ row.name }}</span>
@@ -434,7 +434,7 @@ import { useTeamsStore } from '@/stores/teams.store'
 import { useUsersStore } from '@/stores/users.store'
 import { useNotifyStore } from '@/stores/notify.store'
 import { useAuthStore } from '@/stores/auth.store'
-import { ROLES, APP_NAME } from '@/utils/constants'
+import { ROLES, APP_NAME, DENSE_TABLE_ROLES } from '@/utils/constants'
 import { formatDateTime } from '@/utils/formatters'
 import { sendEmail, sendWhatsapp } from '@/services/api'
 import EmailComposeModal from '@/components/shared/EmailComposeModal.vue'
@@ -718,6 +718,7 @@ export default {
     },
 
     activeColumns() {
+      if (this.dense) return this.denseColumns
       const actions = { key: 'actions', label: 'إجراءات', className: (this.isSuperAdmin ? 'w-[240px]' : 'w-[190px]') + ' !text-center' }
       const tail = [{ key: 'contact', label: 'التواصل', className: 'w-[240px]' }, { key: 'pw', label: 'كلمة السر', className: 'w-[180px] !text-center' }, actions]
       if (this.memberKind === 'student') {
@@ -734,6 +735,24 @@ export default {
         name,
         { key: 'lastActive', label: 'آخر نشاط', className: 'w-[110px]' },
         ...tail
+      ]
+    },
+    dense() {
+      return DENSE_TABLE_ROLES.includes(useAuthStore().userRole)
+    },
+    denseColumns() {
+      const second = {
+        student: { key: 'grp', label: 'المجموعة', className: 'w-[98px]' },
+        supervisor: { key: 'lastActive', label: 'آخر نشاط', className: 'w-[168px]' },
+        committee: { key: 'spec', label: 'التخصص', className: 'w-[290px]' }
+      }[this.memberKind]
+      const title = { student: 'الطالب / الرقم الجامعي', supervisor: 'المشرف / الرقم الوظيفي', committee: 'العضو / الرقم الوظيفي' }[this.memberKind]
+      return [
+        { key: 'name', label: title },
+        second,
+        { key: 'contact', label: 'التواصل', className: this.memberKind === 'student' ? 'w-[316px]' : 'w-[240px]' },
+        { key: 'pw', label: 'كلمة السر', className: 'w-[132px] !text-center' },
+        { key: 'actions', label: 'إجراءات', className: (this.memberKind === 'supervisor' ? 'w-[226px]' : 'w-[200px]') + ' !text-center' }
       ]
     },
     activeFiltered() {
