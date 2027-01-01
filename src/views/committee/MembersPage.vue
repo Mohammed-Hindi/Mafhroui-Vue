@@ -56,14 +56,19 @@
                 </div>
               </template>
               <template #cell-name="{ row }">
-                <div>
-                  <button v-if="isSuperAdmin" type="button" class="mb-name font-bold" title="عرض البروفايل" @click.stop="openProfile(row)">{{ row.name }}</button>
-                  <span v-else class="font-bold text-text-900">{{ row.name }}</span>
-                  <span v-if="row.restricted" class="cell-state is-bad ms-2">موقوف</span>
+                <div class="mb-person">
+                  <span class="gm-av" aria-hidden="true">{{ initial(row.name) }}</span>
+                  <div class="min-w-0">
+                    <div>
+                      <button v-if="isSuperAdmin" type="button" class="mb-name font-bold" title="عرض البروفايل" @click.stop="openProfile(row)">{{ row.name }}</button>
+                      <span v-else class="font-bold text-text-900">{{ row.name }}</span>
+                      <span v-if="row.restricted" class="cell-state is-bad ms-2">موقوف</span>
+                    </div>
+                    <div class="mt-0.5"><span class="mono text-caption text-text-400">{{ (memberKind === 'student' ? row.uid : row.empId) || '—' }}</span></div>
+                    <span v-if="memberKind === 'student'" class="cell-sub">{{ GENDERS[row.gender] || 'غير محدد' }} · {{ REGIONS[row.region] || 'غير محدد' }}</span>
+                    <div v-if="row.restricted && row.restrictedReason" class="text-label text-error mt-0.5">السبب: {{ row.restrictedReason }}</div>
+                  </div>
                 </div>
-                <div class="mt-0.5"><span class="mono text-caption text-text-400">{{ (memberKind === 'student' ? row.uid : row.empId) || '—' }}</span></div>
-                <span v-if="memberKind === 'student'" class="cell-sub">{{ GENDERS[row.gender] || 'غير محدد' }} · {{ REGIONS[row.region] || 'غير محدد' }}</span>
-                <div v-if="row.restricted && row.restrictedReason" class="text-label text-error mt-0.5">السبب: {{ row.restrictedReason }}</div>
               </template>
               <template #cell-lastActive="{ value }">
                 <span v-if="value && value !== 'لم يسجّل دخولًا بعد'" class="inline-flex items-center gap-1.5 text-caption text-text-600"><span class="w-1.5 h-1.5 rounded-sm bg-primary-600" aria-hidden="true" />{{ value }}</span>
@@ -847,6 +852,10 @@ export default {
   },
 
   methods: {
+    initial(name) {
+      return (name || '').replace(/^(د|أ|م)\s*\.\s*/, '').trim().charAt(0) || '؟'
+    },
+
     ...mapActions(useTeamsStore, ['fetchTeams', 'fetchSpecializations', 'fetchDepartments', 'specializationName']),
     ...mapActions(useUsersStore, [
       'fetchUsers', 'createUser', 'updateUser', 'updateUserStatus', 'reinviteUser',

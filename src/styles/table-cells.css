@@ -78,3 +78,7 @@
 [role="dialog"] .sy-ask ~ .sy-confirm { margin-top: 10px; }
 
 :root[data-brand="ucas"][data-theme="dark"] .sa-skin .mb-rows-link table tbody tr.row-interactive td:first-child .font-bold { color: var(--cell-active); }
+
+.mb-person { display: flex; align-items: center; gap: 12px; }
+.mb-person .gm-av { width: 36px; height: 36px; font-size: 14px; }
+@media (max-width: 1023.98px) { .mb-person .gm-av { display: none; } }

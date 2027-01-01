@@ -3568,7 +3568,7 @@ td.dp-me { font-weight: 800; color: var(--portal-cyan); }
 :root[data-brand="ucas"] .sa-skin .mb-table table :is(th, td) { border-left: 0 !important; border-right: 0 !important; }
 :root[data-brand="ucas"] .sa-skin .mb-table table tbody td { padding-top: 13px; padding-bottom: 13px; }
 :root[data-brand="ucas"] .sa-skin .mb-table table tbody tr.row-interactive { transition: background-color .2s ease; }
-:root[data-brand="ucas"] .sa-skin .mb-table table tbody tr.row-interactive:hover { background: var(--color-bg); }
+:root[data-brand="ucas"] .sa-skin .mb-table table tbody tr.row-interactive:hover { background: color-mix(in srgb, var(--ucas-blue) 5%, var(--color-surface)); }
 .sa-skin .hm-table tbody tr.is-link:hover { background: var(--color-bg); }
 .sa-skin .gr-progress > span.is-high { background: var(--ucas-green); }
 .sa-skin .hm-donut { box-shadow: none; }
@@ -5093,7 +5093,7 @@ td.dp-me { font-weight: 800; color: var(--portal-cyan); }
 .sa-skin :is(.portal-head, .portal-head-card)::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: 5px; background: linear-gradient(180deg, #62BB46, #005BAA); }
 .sa-skin :is(.portal-head, .portal-head-card) .portal-title { color: var(--ucas-blue); }
 
-.sa-skin table tbody > tr.row-interactive > td:first-child { padding-inline-start: 22px; background-image: linear-gradient(color-mix(in srgb, var(--color-bg) 85%, transparent), color-mix(in srgb, var(--color-bg) 85%, transparent)); }
+.sa-skin table tbody > tr.row-interactive > td:first-child { padding-inline-start: 22px; }
 .sa-skin table thead > tr.divide-x > th:first-child { padding-inline-start: 22px; }
 .sa-skin table :is(thead > tr.divide-x, tbody > tr.row-interactive) > * { border-inline-width: 0 !important; }
 .sa-skin table tbody > tr.row-interactive { transition: background-color .35s ease; }
