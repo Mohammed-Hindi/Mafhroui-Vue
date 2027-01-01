@@ -51,12 +51,38 @@ ${PUBLIC_PAGES.map((p) => `  <url>
   }
 }
 
+function contentPolicy(apiBase) {
+  const api = new URL(apiBase).origin
+  const policy = [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    `img-src 'self' data: blob: ${api}`,
+    `connect-src 'self' blob: data: ${api}`,
+    "frame-src 'self' blob: https://www.youtube.com",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'"
+  ].join('; ')
+
+  return {
+    name: 'content-policy',
+    apply: 'build',
+    transformIndexHtml: () => [
+      { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: policy }, injectTo: 'head-prepend' },
+      { tag: 'meta', attrs: { name: 'referrer', content: 'strict-origin-when-cross-origin' }, injectTo: 'head' }
+    ]
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const siteUrl = (env.VITE_PUBLIC_URL || 'https://masar.slidd.app').replace(/\/+$/, '')
 
   return {
-    plugins: [vue({ template: { compilerOptions: { comments: false } } }), seoSiteUrl(siteUrl)],
+    plugins: [vue({ template: { compilerOptions: { comments: false } } }), seoSiteUrl(siteUrl), contentPolicy(env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api')],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url))

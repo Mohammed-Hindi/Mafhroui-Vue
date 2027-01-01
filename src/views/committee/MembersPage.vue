@@ -1248,7 +1248,7 @@ export default {
       if (!whats) return
       const num = digitsOnly(whats)
       const full = num.startsWith('970') || num.startsWith('972') ? num : `970${num}`
-      window.open(`https://wa.me/${full}`, '_blank')
+      window.open(`https://wa.me/${full}`, '_blank', 'noopener')
     },
     sendMail(mail) {
       if (!mail) return

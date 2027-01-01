@@ -145,8 +145,8 @@ export default {
       const u = this.user || {}
       return [
         { title: 'بيانات الحساب', fields: [
-          { label: 'الاسم', value: u.name, key: 'name', required: true },
-          { label: 'الرقم الوظيفي', value: u.employee_number, key: 'employee_number', mono: true, max: 30 }
+          { label: 'الاسم', value: u.name },
+          { label: 'الرقم الوظيفي', value: u.employee_number || '—', mono: true }
         ] },
         { title: 'بيانات التواصل', fields: [
           { label: 'البريد الإلكتروني', value: u.email, key: 'email', type: 'email', required: true, mono: true },

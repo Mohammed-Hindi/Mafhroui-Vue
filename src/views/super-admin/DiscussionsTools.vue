@@ -452,6 +452,7 @@ import api from '@/services/api'
 import { loadGroups, loadSupervisors, loadDiscussions, groupGender, groupRegion } from '@/services/adminData'
 import { useExaminersStore } from '@/stores/examiners.store'
 import { buildSchedule, overlaps, sameRoomPairs } from '@/utils/discussionScheduler'
+import { fileProblem } from '@/utils/uploadRules'
 
 const EXTERNAL_BASE = 1_000_000
 
@@ -1178,6 +1179,8 @@ export default {
       const file = ev.target.files[0]
       ev.target.value = ''
       if (!file) return
+      const problem = await fileProblem(file, ['xlsx'], 5)
+      if (problem) return this.$toast?.error(problem)
       try {
         const { default: ExcelJS } = await import('exceljs')
         const wb = new ExcelJS.Workbook()

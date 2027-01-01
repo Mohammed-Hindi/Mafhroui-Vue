@@ -81,6 +81,7 @@ import BaseSelect from '@/components/ui/BaseSelect.vue'
 import { placeholderMeetings } from '@/utils/studentPlaceholders'
 import { useTeamsStore } from '@/stores/teams.store'
 import { useAuthStore } from '@/stores/auth.store'
+import { safeUrl } from '@/utils/safeUrl'
 
 const DAY = 864e5
 
@@ -121,7 +122,7 @@ export default {
             at: at.getTime(),
             date: at.toLocaleDateString('en-CA'),
             time: at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
-            link: m.google_meet_link || '',
+            link: safeUrl(m.google_meet_link),
             notes: m.notes || '',
             past: at.getTime() < now,
             when: days <= 0 ? 'اليوم' : days === 1 ? 'غدًا' : `بعد ${days} أيام`

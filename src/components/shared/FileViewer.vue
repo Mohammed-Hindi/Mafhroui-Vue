@@ -32,6 +32,7 @@
 import { ExternalLink } from 'lucide-vue-next'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import api from '@/services/api'
+import { safeUrl } from '@/utils/safeUrl'
 
 export default {
   name: 'FileViewer',
@@ -59,21 +60,28 @@ export default {
     file: {
       immediate: true,
       handler(f) {
-        this.pdfUrl = ''
+        this.dropPdf()
         this.reason = ''
         if (f?.reportId) this.loadPdf(f.reportId)
       }
     }
   },
 
+  beforeUnmount() {
+    this.dropPdf()
+  },
+
   methods: {
+    dropPdf() {
+      if (this.pdfUrl) URL.revokeObjectURL(this.pdfUrl)
+      this.pdfUrl = ''
+    },
+
     async loadPdf(id) {
       this.loading = true
       try {
-        const { data } = await api.get(`/final-reports/${id}/download-link`)
-        const res = await fetch(data.url, { method: 'HEAD' })
-        if (res.ok) this.pdfUrl = data.url
-        else this.reason = res.status === 404 ? 'التقرير مسجّل في المنصة لكن ملفه غير موجود على الخادم. اطلب من الطلاب رفعه من جديد.' : `رفض الخادم فتح الملف، رمز الرد ${res.status}.`
+        const { data } = await api.get(`/final-reports/${id}/download`, { responseType: 'blob', timeout: 120000 })
+        if (this.file?.reportId === id) this.pdfUrl = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }))
       } catch (err) {
         this.reason = err.normalized?.message || 'انقطع الاتصال بالخادم قبل وصول الملف. تحقّق من الإنترنت ثم أعد المحاولة.'
       } finally {
@@ -82,7 +90,8 @@ export default {
     },
 
     openNew() {
-      window.open(this.pdfUrl || this.file.url, '_blank', 'noopener')
+      const url = this.pdfUrl || safeUrl(this.file.url)
+      if (url) window.open(url, '_blank', 'noopener')
     }
   }
 }

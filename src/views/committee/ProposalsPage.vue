@@ -152,7 +152,7 @@ export default {
             statusKey: p.status,
             status: STATUS_LABELS[p.status] || p.status,
             rejectReason: p.rejection_reason,
-            ext: p.pdf_path?.split('.').pop() || 'pdf',
+            ext: p.file_extension || 'pdf',
             supervisor: t.supervisor?.name || ''
           }
         })

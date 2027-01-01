@@ -114,8 +114,9 @@ import ProfileModal from '@/components/shared/ProfileModal.vue'
 import api from '@/services/api'
 import { completedBy, describeTaskEvent } from '@/utils/progressData'
 import { formatDate, formatDateTime, initials } from '@/utils/formatters'
+import { DOCUMENT_TYPES, acceptOf, fileProblem } from '@/utils/uploadRules'
 
-export const ACCEPT = '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.rar,.png,.jpg,.jpeg'
+export const ACCEPT = acceptOf(DOCUMENT_TYPES)
 
 export default {
   name: 'TaskDetailModal',
@@ -204,7 +205,8 @@ export default {
       const file = e.target.files[0]
       e.target.value = ''
       if (!file) return
-      if (file.size > 10 * 1024 * 1024) return this.$toast?.error('الحد الأقصى لحجم الملف 10MB')
+      const problem = await fileProblem(file)
+      if (problem) return this.$toast?.error(problem)
       this.uploading = true
       try {
         const fd = new FormData()

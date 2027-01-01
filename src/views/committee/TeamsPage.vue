@@ -626,7 +626,7 @@ export default {
     sendMailAll() {
       const emails = this.groups.flatMap((g) => g.members.map((m) => m.mail))
       const url = `https://mail.google.com/mail/?view=cm&fs=1&bcc=${encodeURIComponent(emails.join(','))}&su=${encodeURIComponent('تعميم لطلاب مشاريع التخرج')}`
-      window.open(url, '_blank')
+      window.open(url, '_blank', 'noopener')
     },
 
     async exportExcel() {

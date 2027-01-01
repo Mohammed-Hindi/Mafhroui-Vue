@@ -85,7 +85,7 @@ export default {
       const u = this.user || {}
       return [
         { title: 'بيانات الطالب', fields: [
-          { label: 'الاسم', value: u.name, key: 'name', required: true },
+          { label: 'الاسم', value: u.name },
           { label: 'الرقم الجامعي', value: u.university_number, mono: true },
           { label: 'التخصص', value: u.specialization?.name },
           { label: 'الفصل الدراسي', value: u.academicTerm?.name }

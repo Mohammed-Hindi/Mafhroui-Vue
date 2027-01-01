@@ -57,7 +57,7 @@
               </footer>
               <AttachmentList :files="filesOf(task)" compact class="tb-attach" />
               <label v-if="uploads && acts(task)" class="tb-upload-drop tb-attach" @click.stop @dragover.prevent @drop.prevent="addFiles(task.id, $event.dataTransfer.files)">
-                <input type="file" multiple class="sr-only" :disabled="uploading === task.id" @change="addFiles(task.id, $event.target.files); $event.target.value = ''">
+                <input type="file" multiple :accept="ACCEPT" class="sr-only" :disabled="uploading === task.id" @change="addFiles(task.id, $event.target.files); $event.target.value = ''">
                 <Paperclip :size="14" /> {{ uploading === task.id ? 'جارٍ الرفع…' : 'إرفاق ملف' }}
               </label>
               <button type="button" class="tk-card-more" :aria-expanded="!!openInfo[task.id]" @click.stop="toggleCardInfo(task)">
@@ -193,7 +193,7 @@
               <div v-if="filesOf(task).length || (uploads && acts(task))" class="tb-upload mt-2.5 pt-2.5 border-t border-border-soft" @click.stop>
                 <AttachmentList :files="filesOf(task)" compact />
                 <label v-if="uploads && acts(task)" class="tb-upload-drop tb-attach" @dragover.prevent @drop.prevent="addFiles(task.id, $event.dataTransfer.files)">
-                  <input type="file" multiple class="sr-only" :disabled="uploading === task.id" @change="addFiles(task.id, $event.target.files); $event.target.value = ''">
+                  <input type="file" multiple :accept="ACCEPT" class="sr-only" :disabled="uploading === task.id" @change="addFiles(task.id, $event.target.files); $event.target.value = ''">
                   <Paperclip :size="14" /> {{ uploading === task.id ? 'جارٍ الرفع…' : 'إرفاق ملف' }}
                 </label>
               </div>
@@ -398,6 +398,7 @@ import SkeletonLoader from '@/components/ui/SkeletonLoader.vue'
 import AttachmentList from '@/components/shared/AttachmentList.vue'
 import FileDropzone from '@/components/shared/FileDropzone.vue'
 import { briefNames, formatRelativeTime, shortName } from '@/utils/formatters'
+import { DOCUMENT_TYPES, acceptOf, fileProblem } from '@/utils/uploadRules'
 
 const COLUMNS = [
   { id: 'pending', label: 'قيد الانتظار', dot: 'bg-text-400', headBg: '' },
@@ -438,6 +439,7 @@ export default {
 
   data() {
     return {
+      ACCEPT: acceptOf(DOCUMENT_TYPES),
       uploaded: {},
       uploading: null,
       logs: {},
@@ -532,6 +534,11 @@ export default {
       if (id < 0) return
       this.uploading = id
       for (const file of [...list]) {
+        const problem = await fileProblem(file)
+        if (problem) {
+          this.$toast?.error(problem)
+          continue
+        }
         try {
           const form = new FormData()
           form.append('file', file)

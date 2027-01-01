@@ -26,8 +26,8 @@
 <script>
 import { UploadCloud, X } from 'lucide-vue-next'
 import { formatFileSize } from '@/utils/formatters'
+import { DOCUMENT_TYPES, acceptOf, fileProblem } from '@/utils/uploadRules'
 
-const EXTS = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'zip', 'rar', 'png', 'jpg', 'jpeg']
 const KINDS = { pdf: 'pdf', doc: 'doc', docx: 'doc', ppt: 'ppt', pptx: 'ppt', xls: 'xls', xlsx: 'xls', png: 'img', jpg: 'img', jpeg: 'img' }
 
 export default {
@@ -53,7 +53,7 @@ export default {
 
   computed: {
     acceptAttr() {
-      return this.accept || EXTS.map((e) => `.${e}`).join(',')
+      return this.accept || acceptOf(DOCUMENT_TYPES)
     },
     hintText() {
       if (this.hint) return this.hint
@@ -63,9 +63,9 @@ export default {
       return `${list} — حتى ${this.maxMb}MB للملف${this.multiple ? ` · بحد أقصى ${this.max} ملفات` : ''}`
     },
     acceptExts() {
-      if (!this.accept) return EXTS
+      if (!this.accept) return DOCUMENT_TYPES
       const list = this.accept.split(',').map((e) => e.trim().replace(/^\./, '').toLowerCase()).filter(Boolean)
-      return list.length ? list : EXTS
+      return list.length ? list : DOCUMENT_TYPES
     }
   },
 
@@ -86,13 +86,10 @@ export default {
       this.add([...e.dataTransfer.files])
     },
 
-    add(files) {
-      this.errors = []
-      const ok = files.filter((f) => {
-        if (!this.acceptExts.includes(this.ext(f.name))) return this.errors.push(`«${f.name}»: نوع غير مدعوم`) && false
-        if (f.size > this.maxMb * 1024 * 1024) return this.errors.push(`«${f.name}»: أكبر من ${this.maxMb}MB`) && false
-        return !this.modelValue.some((x) => x.name === f.name && x.size === f.size)
-      })
+    async add(files) {
+      const problems = await Promise.all(files.map((f) => fileProblem(f, this.acceptExts, this.maxMb)))
+      this.errors = problems.filter(Boolean)
+      const ok = files.filter((f, i) => !problems[i] && !this.modelValue.some((x) => x.name === f.name && x.size === f.size))
       if (!this.multiple) return ok.length && this.$emit('update:modelValue', [ok[0]])
       const room = this.max - this.modelValue.length
       if (ok.length > room) this.errors.push(`الحد الأقصى ${this.max} ملفات`)

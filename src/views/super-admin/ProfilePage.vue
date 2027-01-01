@@ -32,6 +32,16 @@
           </label>
         </div>
       </div>
+
+      <div v-if="emailChanged" class="pf-row">
+        <h4 class="pf-row-title">تأكيد تغيير البريد</h4>
+        <div class="pf-row-fields">
+          <label class="profile-field">
+            <span class="profile-field-label">كلمة المرور الحالية</span>
+            <span class="pf-input"><b class="pf-req" aria-hidden="true">*</b><input v-model="currentPassword" type="password" required autocomplete="current-password" dir="ltr"></span>
+          </label>
+        </div>
+      </div>
       <div class="pf-form-actions">
         <small class="pf-req-note"><b>*</b> تعني أن الحقل مطلوب</small>
         <button type="button" class="pbtn is-outline" :disabled="!isDirty || saving" @click="resetForm">تراجع</button>
@@ -66,6 +76,7 @@ import { useAuthStore } from '@/stores/auth.store'
 import { useUiStore } from '@/stores/ui.store'
 import { useLandingStore } from '@/stores/landing.store'
 import { ROLE_LABELS } from '@/utils/constants'
+import { IMAGE_TYPES, fileProblem } from '@/utils/uploadRules'
 import { formatDate } from '@/utils/formatters'
 
 export default {
@@ -77,6 +88,7 @@ export default {
     return {
       saving: false,
       uploading: false,
+      currentPassword: '',
       form: { name: '', email: '', whatsapp: '', employee_number: '' }
     }
   },
@@ -88,6 +100,14 @@ export default {
 
     roleLabel() {
       return ROLE_LABELS[this.user?.role] || ''
+    },
+
+    isAdmin() {
+      return this.user?.role === 'super_admin'
+    },
+
+    emailChanged() {
+      return 'email' in this.form && this.form.email !== (this.user?.email || '')
     },
 
     isDirty() {
@@ -115,8 +135,8 @@ export default {
       const u = this.user || {}
       return [
         { title: 'بيانات الحساب', fields: [
-          { label: 'الاسم', value: u.name, key: 'name', required: true },
-          { label: 'الرقم الوظيفي', value: u.employee_number, key: 'employee_number', mono: true, max: 30 }
+          { label: 'الاسم', value: u.name, key: this.isAdmin ? 'name' : '', required: true },
+          { label: 'الرقم الوظيفي', value: u.employee_number, key: this.isAdmin ? 'employee_number' : '', mono: true, max: 30 }
         ] },
         { title: 'بيانات التواصل', fields: [
           { label: 'البريد الإلكتروني', value: u.email, key: 'email', type: 'email', required: true, mono: true },
@@ -146,6 +166,7 @@ export default {
     ...mapActions(useLandingStore, ['fetchStats']),
 
     resetForm() {
+      this.currentPassword = ''
       const u = this.user || {}
       this.form = { name: u.name || '', email: u.email || '', whatsapp: u.whatsapp || '', employee_number: u.employee_number || '' }
     },
@@ -153,7 +174,7 @@ export default {
     async saveEdit() {
       this.saving = true
       try {
-        await this.updateProfile({ ...this.form, whatsapp: this.form.whatsapp || null, employee_number: this.form.employee_number || null })
+        await this.updateProfile({ ...this.form, whatsapp: this.form.whatsapp || null, employee_number: this.form.employee_number || null, ...(this.emailChanged ? { current_password: this.currentPassword } : {}) })
         this.$toast?.success('تم حفظ بياناتك')
       } catch (err) {
         this.$toast?.error(err.normalized?.message || 'تعذّر حفظ البيانات')
@@ -166,7 +187,8 @@ export default {
       const file = ev.target.files[0]
       ev.target.value = ''
       if (!file) return
-      if (file.size > 2 * 1024 * 1024) return this.$toast?.error('حجم الصورة أكبر من 2MB')
+      const problem = await fileProblem(file, IMAGE_TYPES, 2)
+      if (problem) return this.$toast?.error(problem)
       this.uploading = true
       try {
         await this.uploadAvatar(file)
