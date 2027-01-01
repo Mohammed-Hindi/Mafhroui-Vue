@@ -1,6 +1,4 @@
 <template>
-  <!-- نموذج كلمة مرور جديدة داخل قالب AuthSplit: تلميح الشروط، الحقلان بأيقونات وزر إظهار، مقياس القوة، زر الحفظ.
-       تستخدمه صفحتا تغيير كلمة المرور الإجبارية وتعيينها من رابط الدعوة (done = نجاح التعيين) -->
   <AuthSplit :title="title" :subtitle="subtitle" :back="back">
     <div v-if="error" class="au-split-alert" role="alert"><AlertCircle :size="18" /> {{ error }}</div>
 
@@ -73,16 +71,12 @@ export default {
   props: {
     title: { type: String, default: 'تغيير كلمة المرور' },
     subtitle: { type: String, default: '' },
-    /** رابط العودة أسفل الفورم — للرئيسية (زر الدخول يظهر بالفعل في حالتَي النجاح/الرابط غير الصالح) */
     back: { type: Object, default: () => ({ to: { name: 'landing' }, label: 'العودة للرئيسية' }) },
-    /** نجاح التعيين: يُستبدل الفورم برسالة وزر الدخول */
     done: { type: Boolean, default: false },
-    /** رابط غير صالح/مستخدم/منتهٍ: يُخفى الفورم ويُعرض الخطأ مع زر الدخول */
     blocked: { type: Boolean, default: false },
     loading: { type: Boolean, default: false },
     askEmail: { type: Boolean, default: false },
     error: { type: String, default: '' },
-    /** أخطاء حقول الخادم بعد الإرسال */
     serverErrors: { type: Object, default: () => ({}) }
   },
 
@@ -97,7 +91,6 @@ export default {
   },
 
   computed: {
-    /** تحقق شروط كلمة المرور لحظيًا لتلوين القائمة */
     checks() {
       return passwordStrength(this.form.password).checks
     }

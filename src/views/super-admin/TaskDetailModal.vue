@@ -1,5 +1,4 @@
 <template>
-  <!-- تفاصيل مهمة: الحالة، التعديل، المكلّفون، المرفقات، الملاحظات، وسجل الحركة — الإدارة العامة تملك كل الصلاحيات -->
   <BaseModal :model-value="!!task" :title="task ? task.title : ''" size="xl" @update:model-value="!$event && $emit('close')">
     <div v-if="task" class="tk-detail">
       <div class="tk-detail-main">
@@ -50,7 +49,6 @@
           </form>
         </section>
 
-        <!-- سجل الحركة: من يراه يحدده الأب (صفحة التكليفات حسب الدور) -->
         <section v-if="showLog" class="tk-detail-block">
           <h4>سجل الحركة</h4>
           <p v-if="!log.length" class="tk-empty"><History :size="15" /> لا توجد حركات مسجّلة بعد</p>
@@ -65,7 +63,6 @@
       </div>
 
       <aside class="tk-detail-side">
-        <!-- الحالة للمتابعة فقط: يحرّكها المشرف والطلاب -->
         <div class="pfield">
           <span>الحالة</span>
           <span :class="['tk-status', `is-${task.status}`]">{{ statuses.find((s) => s.value === task.status)?.label || task.status }}</span>
@@ -104,12 +101,12 @@
       </aside>
     </div>
 
-    <!-- بروفايل المشرف: نافذة منبثقة بمعلوماته عند الضغط على اسمه -->
     <ProfileModal v-if="supervisor && supervisor.id" v-model="profileOpen" kind="supervisor" :person-id="supervisor.id" :name="task ? task.sup : ''" />
   </BaseModal>
 </template>
 
 <script>
+import { reportRejected } from '@/utils/reportFailure'
 import { ChevronLeft, FileText, History, MessageSquare, Paperclip, Pencil, Trash2 } from 'lucide-vue-next'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import AttachmentList from '@/components/shared/AttachmentList.vue'
@@ -165,7 +162,7 @@ export default {
     initials,
 
     async load(id) {
-      const [detail, log] = await Promise.allSettled([api.get(`/tasks/${id}`), api.get(`/tasks/${id}/activity`)])
+      const [detail, log] = reportRejected('تعذّر تحميل تفاصيل المهمة', await Promise.allSettled([api.get(`/tasks/${id}`), api.get(`/tasks/${id}/activity`)]))
       const t = detail.value?.data?.data || detail.value?.data || {}
       this.files = t.files || []
       this.notes = t.notes || []
@@ -185,7 +182,6 @@ export default {
       this.editing = false
     },
 
-    /** PUT /tasks/{id} — يعيد المهمة المحدّثة للصفحة الأم */
     async saveField(payload) {
       this.saving = true
       try {

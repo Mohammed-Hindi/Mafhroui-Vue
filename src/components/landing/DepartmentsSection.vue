@@ -1,6 +1,4 @@
 <template>
-  <!-- الأقسام والتخصصات بنمط قسم الإعلانات (195840): خلفية رمادية فاتحة وبطاقات بيضاء بعنوان أزرق.
-       الحركة (GSAP): العنوان كلمة كلمة، البطاقات تنكشف من الأعلى قادمة من جانبيها، ثم التخصصات تتوالى -->
   <section id="departments" ref="root" class="us-section is-gray scroll-mt-24">
     <div class="us-wrap">
       <h2 class="us-title">الأقسام والتخصصات</h2>
@@ -21,6 +19,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { ref } from 'vue'
 import { mapState, mapActions } from 'pinia'
 import { useLandingStore, DEGREE_LABELS } from '@/stores/landing.store'
@@ -32,7 +31,6 @@ export default {
   setup() {
     const root = ref(null)
     const store = useLandingStore()
-    // تُبنى الحركة بعد وصول الأقسام من الخادم
     useScrollMotion(root, (el) => {
       const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: 'top 80%' } })
       titleIn(tl, el.querySelector('.us-title'))
@@ -53,7 +51,7 @@ export default {
   },
 
   created() {
-    if (!this.departments.length) this.fetchDepartments()
+    if (!this.departments.length) this.fetchDepartments().catch(reportFailure('تعذّر تحميل الأقسام'))
   },
 
   methods: {

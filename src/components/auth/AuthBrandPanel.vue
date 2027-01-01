@@ -47,6 +47,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { mapState, mapActions } from 'pinia'
 import { useLandingStore } from '@/stores/landing.store'
 import { formatNumber } from '@/utils/formatters'
@@ -62,7 +63,6 @@ export default {
     return {
       APP_NAME,
       APP_DESCRIPTION,
-      /* محتوى تسويقي ثابت — لا يُجلب من الـ API */
       features: [
         { icon: 'teams', text: 'إدارة الفرق والمشرفين والطلاب في مكان واحد' },
         { icon: 'checkSquare', text: 'مراجعة المقترحات واعتمادها بضغطة واحدة' },
@@ -76,8 +76,7 @@ export default {
   },
 
   created() {
-    // فجوة باك إند: لا يوجد GET /stats عام — القيم تظهر "—" (راجعي API_REFERENCE.md)
-    this.fetchStats().catch(() => {})
+    this.fetchStats().catch(reportFailure('تعذّر تحميل الإحصاءات'))
   },
 
   methods: {

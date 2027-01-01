@@ -1,6 +1,4 @@
 <template>
-  <!-- اختيار التخصص داخل النماذج: مجموعات حسب القسم، وكل تخصص بطاقة باسمه ودرجته (يميّز التخصصات المتشابهة بالاسم)،
-       بحث سريع عند كثرة التخصصات، وخيار "كل التخصصات" اختياري -->
   <fieldset class="spk">
     <legend class="spk-label">{{ label }} <b v-if="required" class="spk-req">*</b></legend>
 
@@ -44,13 +42,11 @@ export default {
 
   props: {
     modelValue: { type: [Number, String, Array], default: '' },
-    /** عناصر GET /specializations (فيها department و degree) */
     specializations: { type: Array, default: () => [] },
     label: { type: String, default: 'التخصص' },
     required: { type: Boolean, default: false },
     allowAll: { type: Boolean, default: false },
     hint: { type: String, default: '' },
-    /** اختيار متعدّد (حتى `max` تخصصات) — modelValue مصفوفة */
     multiple: { type: Boolean, default: false },
     max: { type: Number, default: 2 }
   },

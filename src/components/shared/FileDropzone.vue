@@ -1,5 +1,4 @@
 <template>
-  <!-- رفع ملفات بالسحب والإفلات أو الاختيار — v-model = مصفوفة File، مع التحقق من النوع والحجم قبل القبول -->
   <div class="fz">
     <label
       v-if="multiple || !modelValue.length"
@@ -28,7 +27,6 @@
 import { UploadCloud, X } from 'lucide-vue-next'
 import { formatFileSize } from '@/utils/formatters'
 
-// نفس قائمة الخادم (AllowedDocumentTypes::MIMES)
 const EXTS = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'zip', 'rar', 'png', 'jpg', 'jpeg']
 const KINDS = { pdf: 'pdf', doc: 'doc', docx: 'doc', ppt: 'ppt', pptx: 'ppt', xls: 'xls', xlsx: 'xls', png: 'img', jpg: 'img', jpeg: 'img' }
 

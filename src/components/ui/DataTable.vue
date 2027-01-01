@@ -1,25 +1,20 @@
 <template>
   <div :class="flush ? 'overflow-hidden' : 'bg-surface rounded-lg border border-border shadow-card overflow-hidden'">
-    <!-- رأس الجدول: عنوان + أدوات -->
     <div v-if="title || $slots.toolbar" class="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-border-soft">
       <h2 v-if="title" class="portal-title font-cairo font-bold text-h3 text-text-900">{{ title }}</h2>
       <div class="flex items-center gap-2 ms-auto"><slot name="toolbar" /></div>
     </div>
 
-    <!-- تحميل -->
     <div v-if="loading" class="p-6">
       <SkeletonLoader :rows="5" height="20px" />
     </div>
 
-    <!-- خطأ -->
     <ErrorState v-else-if="error" :message="error" @retry="$emit('retry')" />
 
-    <!-- فارغ -->
     <slot v-else-if="!rows.length" name="empty">
       <EmptyState :title="emptyTitle" :description="emptyDescription" />
     </slot>
 
-    <!-- الجدول (ديسكتوب) -->
     <div v-else :class="['hidden md:block', fixed ? 'overflow-hidden' : 'overflow-x-auto scrollbar-thin']">
       <table class="w-full text-start border-collapse" :style="fixed ? { tableLayout: 'fixed' } : { minWidth: tableMinWidth }">
         <thead>
@@ -57,7 +52,6 @@
       </table>
     </div>
 
-    <!-- بطاقات (موبايل) -->
     <div v-if="!loading && !error && rows.length" class="md:hidden divide-y divide-border-soft">
       <div v-for="(row, index) in rows" :key="rowKey ? row[rowKey] : index" class="p-4 space-y-2">
         <div v-for="column in visibleMobileColumns" :key="column.key" class="flex items-start justify-between gap-3">
@@ -93,7 +87,6 @@
       </div>
     </div>
 
-    <!-- ترقيم الصفحات -->
     <div v-if="!loading && !error && rows.length && meta" class="px-4 sm:px-6 py-3 border-t border-border-soft">
       <Pagination
         :current-page="meta.current_page"
@@ -118,7 +111,6 @@ export default {
   components: { SkeletonLoader, EmptyState, ErrorState, Pagination, ChevronDown },
 
   props: {
-    /** [{ key, label, className }] */
     columns: { type: Array, required: true },
     rows: { type: Array, default: () => [] },
     rowKey: { type: String, default: 'id' },
@@ -128,13 +120,9 @@ export default {
     meta: { type: Object, default: null },
     emptyTitle: { type: String, default: 'لا توجد سجلات' },
     emptyDescription: { type: String, default: '' },
-    /** مفاتيح الأعمدة المعروضة دومًا بالموبايل — الباقي يُخفى خلف زر "عرض التفاصيل" */
     primaryKeys: { type: Array, default: null },
-    /** بدون خلفية/حدود/ظل خاصة به — للاستخدام متداخلًا داخل بطاقة أخرى بالفعل لها هذا التنسيق */
     flush: { type: Boolean, default: false },
-    /** عرض ثابت بعرض البطاقة: بلا سكرول أفقي، والنصوص الطويلة تنكسر داخل الخلية */
     fixed: { type: Boolean, default: false },
-    /** متى يُعرض صف row-extra لكل صف (افتراضيًا دائمًا عند وجود السلوت) — يمنع الصفوف الفارغة */
     rowExtraWhen: { type: Function, default: null }
   },
 
@@ -145,9 +133,7 @@ export default {
   },
 
   computed: {
-    /** يمنع تكدّس الأعمدة على الشاشات المتوسطة — تمرير للسكرول الأفقي بدل الانضغاط */
     tableMinWidth() {
-      // الأعمدة المخفية بكلاس (hidden lg:table-cell) لا تُحسب حتى لا تُجبر التمرير الأفقي على التابلت
       const visible = this.columns.filter((c) => !/(^|\s)hidden(\s|$)/.test(c.className || '')).length
       return `${Math.max(640, visible * 140)}px`
     },

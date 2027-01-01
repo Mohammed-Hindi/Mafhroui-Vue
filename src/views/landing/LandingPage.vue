@@ -11,6 +11,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { mapState } from 'pinia'
 import { useLandingStore } from '@/stores/landing.store'
 import HeroSection from '@/components/landing/HeroSection.vue'
@@ -29,9 +30,7 @@ export default {
   },
 
   created() {
-    useLandingStore().fetchFeaturedProjects().catch(() => {
-      // القسم يعرض رسالة "لا مشاريع" عند الفشل
-    })
+    useLandingStore().fetchFeaturedProjects().catch(reportFailure('تعذّر تحميل المشاريع المرموقة'))
   }
 }
 </script>

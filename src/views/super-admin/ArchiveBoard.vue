@@ -231,6 +231,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { mapState } from 'pinia'
 import { useAuthStore } from '@/stores/auth.store'
 import { useTeamsStore } from '@/stores/teams.store'
@@ -326,9 +327,9 @@ export default {
   },
 
   async created() {
-    useTeamsStore().fetchOrgCatalog().catch(() => {})
+    useTeamsStore().fetchOrgCatalog().catch(reportFailure('تعذّر تحميل الأقسام والتخصصات'))
     try {
-      const [groups, teams] = await Promise.all([loadGroups(), api.get('/teams').then(({ data }) => data.data || data).catch(() => [])])
+      const [groups, teams] = await Promise.all([loadGroups(), api.get('/teams').then(({ data }) => data.data || data).catch(reportFailure('تعذّر تحميل التقارير النهائية', []))])
       const reports = Object.fromEntries(teams.filter((t) => t.project).map((t) => [t.project.id, latestReport(t.project)]))
       this.projects = groups.filter((g) => g.projectId && g.archivedAt).map((g) => ({ ...g, report: reports[g.projectId] || null }))
       const { spec, project } = this.$route.query

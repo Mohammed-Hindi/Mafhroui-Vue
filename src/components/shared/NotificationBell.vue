@@ -68,6 +68,7 @@
 </template>
 
 <script setup>
+import { reportFailure } from '@/utils/reportFailure'
 import { ref, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import { Bell } from 'lucide-vue-next'
@@ -102,7 +103,7 @@ const closeDropdown = () => {
 
 const handleRead = (item) => {
   closeDropdown()
-  if (!item.is_read) notificationsStore.markAsRead(item.id).catch(() => {})
+  if (!item.is_read) notificationsStore.markAsRead(item.id).catch(reportFailure('تعذّر تعليم الإشعار كمقروء'))
   const target = notificationTarget(item.type, authStore.userRole)
   if (target) router.push(target)
 }
@@ -110,8 +111,8 @@ const handleRead = (item) => {
 const handleMarkAll = async () => {
   try {
     await notificationsStore.markAllAsRead()
-  } catch {
-    // الحالة السابقة تُستعاد تلقائيًا داخل الـ store عند الفشل
+  } catch (err) {
+    reportFailure('تعذّر تعليم الإشعارات كمقروءة')(err)
   }
 }
 </script>

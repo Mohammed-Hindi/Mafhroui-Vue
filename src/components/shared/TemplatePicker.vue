@@ -1,6 +1,4 @@
 <template>
-  <!-- قوالب دائمة لنافذة الإرسال (إعلان/ملف/تكليف): بطاقات معاينة (العنوان + مقتطف النص + صاحب القالب)،
-       الضغط على "استخدام" يعبّئ العنوان والنص، و"حفظ كقالب" يحفظ المكتوب حاليًا -->
   <section class="tp">
     <header class="tp-head">
       <span class="tp-title"><LayoutTemplate :size="17" /> القوالب الدائمة <b v-if="templates.length" class="rv-count">{{ templates.length }}</b></span>
@@ -14,7 +12,6 @@
       </span>
     </header>
 
-    <!-- إضافة قالب جديد مباشرة: عنوان ونص ثم حفظ — تنزلق النافذة بحركة الهوية -->
     <transition name="tp-add">
       <form v-if="adding" class="tp-add" @submit.prevent="save(draft)">
         <label class="pfield"><span>عنوان القالب <b class="as-req">*</b></span><input v-model.trim="draft.title" type="text" maxlength="200" :placeholder="`مثال: ${KIND[kind].label.replace('قالب ', '')} …`" required></label>
@@ -41,7 +38,6 @@
       </article>
     </div>
 
-    <!-- أثناء التحميل أو عند عدم وجود قوالب: بطاقات وهمية بنفس شكل القالب (الشارة، العنوان، سطرا النص، التذييل والزر) -->
     <div v-else :class="['tp-grid tp-ph', loading && 'is-loading']" :aria-busy="loading" :aria-label="loading ? 'جارٍ تحميل القوالب' : 'لا توجد قوالب محفوظة بعد'">
       <div v-for="n in 3" :key="n" class="tp-card is-ph" aria-hidden="true">
         <span class="tp-ph-chip" />
@@ -55,6 +51,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { markRaw } from 'vue'
 import { Check, ClipboardList, FileText, LayoutTemplate, Megaphone, Plus, Save, Trash2 } from 'lucide-vue-next'
 import { mapState } from 'pinia'
@@ -74,7 +71,6 @@ export default {
   components: { Check, LayoutTemplate, Plus, Save, Trash2 },
 
   props: {
-    /** announcement | file | task */
     kind: { type: String, required: true },
     title: { type: String, default: '' },
     body: { type: String, default: '' }
@@ -94,7 +90,8 @@ export default {
     try {
       const { data } = await api.get('/compose-templates', { params: { kind: this.kind } })
       this.templates = data
-    } catch {
+    } catch (err) {
+      reportFailure('تعذّر تحميل القوالب')(err)
       this.templates = []
     } finally {
       this.loading = false
@@ -104,19 +101,16 @@ export default {
   methods: {
     formatDate,
 
-    /** اختيار قالب: البطاقة تتوهّج بتدرّج الهوية ويظهر "تم الاختيار"، ثم يُطبَّق بعد لحظة قصيرة لتُرى الحركة */
     pick(t) {
       if (this.picked) return
       this.picked = t.id
       setTimeout(() => { this.$emit('apply', t); this.picked = null }, 420)
     },
 
-    /** الإدارة العامة تحذف أي قالب، ولجنة الإشراف قوالبها فقط */
     canDelete(t) {
       return this.userRole === 'super_admin' || t.created_by?.id === this.user?.id
     },
 
-    /** حفظ قالب: المكتوب حاليًا في النافذة، أو مسودة "إضافة قالب" */
     async save(src = { title: this.title, body: this.body }) {
       this.saving = true
       try {

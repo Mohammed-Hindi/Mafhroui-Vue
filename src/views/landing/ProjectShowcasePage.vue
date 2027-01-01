@@ -1,6 +1,4 @@
 <template>
-  <!-- صفحة المشروع بنمط موقع الكلية: شريط عنوان متدرّج (مسار التنقل + التخصص + العنوان)،
-       ثم عمودان: نبذة المشروع وفيديو العرض، وبطاقة بيانات المشروع والفريق -->
   <div class="us-proj">
     <header class="us-pagehead">
       <div class="us-wrap">
@@ -20,7 +18,6 @@
 
         <div v-else-if="project" class="us-detail">
           <div class="us-detail-main">
-            <!-- صورة المشروع هي غلاف الفيديو: الضغط على التشغيل يخفيها ويشغّل الفيديو مكانها (يوتيوب مضمّن، وغيره في تبويب جديد) -->
             <figure class="us-detail-cover us-pf-media">
               <iframe
                 v-if="playing && embedUrl" :src="embedUrl" :title="`فيديو ${project.title}`"
@@ -64,6 +61,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { mapState, mapActions } from 'pinia'
 import { Play } from 'lucide-vue-next'
 import { useLandingStore } from '@/stores/landing.store'
@@ -82,7 +80,6 @@ export default {
   },
 
   computed: {
-    /** رابط التضمين ليوتيوب (watch / youtu.be / shorts) */
     embedUrl() {
       const m = (this.project?.video_url || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/)
       return m ? `https://www.youtube.com/embed/${m[1]}?autoplay=1&rel=0` : ''
@@ -115,8 +112,7 @@ export default {
   watch: {
     id: { immediate: true, async handler(id) {
         this.playing = false
-        await this.fetchProjectById(id).catch(() => {})
-        // قادم من معرض المشاريع بزر التشغيل: الفيديو يعمل مباشرة مكان الصورة
+        await this.fetchProjectById(id).catch(reportFailure('تعذّر تحميل المشروع'))
         if (this.$route.query.play && this.embedUrl) this.playing = true
       } }
   },

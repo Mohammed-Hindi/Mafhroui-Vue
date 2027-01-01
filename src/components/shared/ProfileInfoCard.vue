@@ -1,6 +1,4 @@
 <template>
-  <!-- بطاقة "المعلومات الشخصية" المشتركة (طالب/مشرف): الصورة + الحقول القابلة للتعديل مفتوحة دائمًا،
-       وزر الحفظ يتفعّل فقط عند وجود تغيير فعلي. الحقول ذات key تُحفظ عبر PATCH /me، والصورة POST /me/avatar. -->
   <form class="profile-card" @submit.prevent="save">
     <div class="pf-photo">
       <span class="pf-photo-img">
@@ -53,9 +51,7 @@ export default {
   components: { Camera, Check, Lock },
 
   props: {
-    /** [{ title, fields: [{ label, value, key?, required?, type?, mono?, max?, placeholder? }] }] */
     sections: { type: Array, required: true },
-    /** اسم مسار "تغيير كلمة المرور" لهذا الدور (يظهر زرّه في الإجراءات إن مُرِّر) */
     changePasswordRoute: { type: String, default: '' }
   },
 
@@ -66,19 +62,16 @@ export default {
   computed: {
     ...mapState(useAuthStore, ['user', 'avatarSrc']),
 
-    /** مفاتيح الحقول القابلة للتعديل (المستخرجة من الأقسام) */
     editableKeys() {
       return this.sections.flatMap((s) => s.fields).filter((f) => f.key).map((f) => f.key)
     },
 
-    /** الحفظ يتفعّل فقط لو في تغيير فعلي عن البيانات الحالية */
     isDirty() {
       return this.editableKeys.some((k) => (this.form[k] || '') !== (this.user?.[k] || ''))
     }
   },
 
   watch: {
-    // تعبئة النموذج من بيانات المستخدم فور توفّرها/تحديثها (وبعد الحفظ → يُطفأ زر الحفظ)
     user: { handler() { this.resetForm() }, immediate: true }
   },
 
@@ -92,7 +85,6 @@ export default {
     async save() {
       this.saving = true
       try {
-        // الحقول الاختيارية الفارغة تُرسل null (ما عدا الاسم والبريد)
         await this.updateProfile(Object.fromEntries(Object.entries(this.form).map(([k, v]) => [k, v || (k === 'name' || k === 'email' ? v : null)])))
         this.$toast?.success('تم حفظ بياناتك')
       } catch (err) {

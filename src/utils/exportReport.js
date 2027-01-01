@@ -13,12 +13,6 @@ export function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 }
 
-/**
- * يبني ملف Excel فعلي (.xlsx) بتنسيق احترافي: ترويسة مُلوّنة بهوية مسار، حدود، صفوف متبادلة اللون، اتجاه RTL،
- * ودمج رأسي (merge) للحقول المتكررة على مستوى كل مجموعة عبر rowGroups + mergeKeys — عبر مكتبة exceljs
- * rowGroups: مصفوفة مصفوفات، كل مصفوفة داخلية تمثل صفوف مجموعة واحدة متتالية
- * mergeKeys: مفاتيح الأعمدة التي يجب دمجها رأسيًا داخل كل مجموعة (تتكرر قيمتها في كل صفوف المجموعة)
- */
 export async function exportStyledExcel({ fileName, sheetTitle, columns, rowGroups, mergeKeys = [] }) {
   const { default: ExcelJS } = await import('exceljs')
 
@@ -50,7 +44,6 @@ export async function exportStyledExcel({ fileName, sheetTitle, columns, rowGrou
     })
   })
 
-  // دمج الحقول المتكررة رأسيًا لكل مجموعة + خط فاصل أوضح بين كل مجموعة والتالية
   let cursor = 2
   rowGroups.forEach((group) => {
     const startRow = cursor
@@ -83,7 +76,6 @@ export async function exportStyledExcel({ fileName, sheetTitle, columns, rowGrou
   )
 }
 
-/** يرسم عنصر HTML بمعزل عن الصفحة الحالية ويحوّله لصورة Canvas */
 async function renderHtmlToCanvas(html2canvas, html, widthPx) {
   const wrapper = document.createElement('div')
   wrapper.style.cssText = `position:fixed; top:0; inset-inline-start:-99999px; width:${widthPx}px; background:#ffffff; direction:rtl;`
@@ -96,11 +88,6 @@ async function renderHtmlToCanvas(html2canvas, html, widthPx) {
   }
 }
 
-/**
- * يبني تقرير PDF رسمي كامل (ترويسة بهوية مسار + بطاقة ملخص + قسم مستقل لكل مجموعة وجدول أعضائها) عبر html2canvas + jsPDF.
- * كل قسم يُرسم كصورة منفصلة ويُوضع بحساب المساحة المتبقية بالصفحة — لا يُقطَع أي صف جدول منتصف صفحة.
- * تذييل برقم صفحة/إجمالي الصفحات يُضاف بمرحلة ثانية بعد معرفة العدد الكلي.
- */
 export async function exportGroupsPdf({ fileName, title, subtitle, sections }) {
   const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([import('jspdf'), import('html2canvas')])
 
@@ -121,7 +108,6 @@ export async function exportGroupsPdf({ fileName, title, subtitle, sections }) {
     return heightPt
   }
 
-  // ===== ترويسة التقرير + بطاقة ملخص =====
   const totalMembers = sections.reduce((sum, sec) => sum + sec.tableRows.length, 0)
   const headerHtml = `
     <div style="font-family:'Cairo','Tajawal',sans-serif; color:#0F172A;">
@@ -162,7 +148,6 @@ export async function exportGroupsPdf({ fileName, title, subtitle, sections }) {
   let cursorY = MARGIN
   cursorY += placeCanvas(headerCanvas, cursorY) + 22
 
-  // ===== قسم مستقل لكل مجموعة — يُنقل لصفحة جديدة كاملًا إن لم يتّسع بالمساحة المتبقية =====
   for (const sec of sections) {
     const sectionHtml = `
       <div style="font-family:'Cairo','Tajawal',sans-serif; color:#0F172A; border:1px solid #E7ECF3; border-radius:14px; overflow:hidden;">
@@ -199,7 +184,6 @@ export async function exportGroupsPdf({ fileName, title, subtitle, sections }) {
     cursorY += placeCanvas(sectionCanvas, cursorY) + SECTION_GAP
   }
 
-  // ===== تذييل مرقّم بكل صفحة — يُضاف بعد معرفة العدد الكلي =====
   const totalPages = pdf.internal.getNumberOfPages()
   for (let page = 1; page <= totalPages; page++) {
     const footerHtml = `
@@ -217,11 +201,6 @@ export async function exportGroupsPdf({ fileName, title, subtitle, sections }) {
   pdf.save(fileName)
 }
 
-/**
- * PDF من صفحات HTML جاهزة بمقاس A4 كامل (794×1123 عمودي أو 1123×794 أفقي) — كل عنصر صفحة مستقلة.
- * تُستخدم لنماذج الكلية الرسمية (كشف الشعبة، جدول المناقشات) حيث تصميم الصفحة ثابت.
- * asBlob: يعيد الملف (Blob) بدل تنزيله — لإرفاقه بطلب (مثل مقترح يُنشأ من النموذج).
- */
 export async function exportPagesPdf({ fileName, pages, landscape = false, asBlob = false }) {
   const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([import('jspdf'), import('html2canvas')])
   const pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation: landscape ? 'landscape' : 'portrait' })
@@ -236,5 +215,4 @@ export async function exportPagesPdf({ fileName, pages, landscape = false, asBlo
   pdf.save(fileName)
 }
 
-/** شعار الكلية (نفس UcasLogo.vue) كصورة SVG — html2canvas يرسم <img> أدق من SVG المضمّن */
 export const UCAS_LOGO = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="44 18 226 568"><path d="M124 243C88 300 66 380 70 450C74 512 100 556 124 578C128 546 135 516 142 494C118 450 106 400 108 340C109 300 115 268 124 243Z" fill="#6CBB4A"/><path d="M52 98L130 25C178 95 212 200 212 330C212 440 175 525 124 578C150 500 158 420 152 340C146 240 112 160 52 98Z" fill="#1660AB"/><circle cx="203" cy="70" r="29" fill="#9B9B9B"/><circle cx="228" cy="127" r="27" fill="#9B9B9B"/></svg>')}`

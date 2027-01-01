@@ -1,5 +1,4 @@
 <template>
-  <!-- المساعد الآلي للإدارة العامة واللجنة: رأس صفحة بطاقة بوابة + المحادثة بهوية البوابة (أنماط .ac-* في ucas-portal.css) -->
   <div class="dash hd-page ac-page">
     <AssistantChat
       title="مساعدك الذكي لإدارة مشاريع التخرج"

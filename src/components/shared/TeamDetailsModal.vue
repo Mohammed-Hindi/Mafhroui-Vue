@@ -1,5 +1,4 @@
 <template>
-  <!-- تفاصيل المجموعة: بيانات المشروع + الأعضاء بمعلوماتهم الكاملة — مشترك بين صفحة الاجتماعات وصفحة المواعيد -->
   <BaseModal
     :model-value="modelValue"
     :title="detail?.name || 'تفاصيل المجموعة'"
@@ -9,7 +8,6 @@
   >
     <SkeletonLoader v-if="loading" variant="list" :rows="3" />
     <div v-else-if="detail" class="svm-team">
-      <!-- بطاقات المعلومات: صف أفقي ياخد كل العرض بدل التكديس العمودي -->
       <div class="svm-meta">
         <div class="svm-meta-cell">
           <span class="svm-meta-label">المشروع</span>
@@ -36,7 +34,6 @@
         </div>
       </div>
 
-      <!-- الأعضاء بمعلوماتهم الكاملة -->
       <section class="svm-team-members">
         <header class="svm-team-members-head">
           <h4>أعضاء المجموعة <b>{{ members.length }}</b></h4>
@@ -77,7 +74,6 @@
     <p v-else class="gr-muted">تعذّر تحميل بيانات المجموعة</p>
   </BaseModal>
 
-  <!-- بروفايل المشرف: يفتح من داخل بوب-أب المجموعة — GET /supervisors/{id}/profile -->
   <ProfileModal
     v-model="supervisorOpen"
     kind="supervisor"
@@ -94,22 +90,14 @@ import ProfileModal from '@/components/shared/ProfileModal.vue'
 import api from '@/services/api'
 import { REGIONS } from '@/utils/progressData'
 
-/**
- * نافذة تفاصيل المجموعة — تفتح بيانات المجموعة (GET /teams/{id}):
- * المشروع ونوعه والمشرف وقائد المجموعة + جدول الأعضاء بكامل معلوماتهم.
- * تُستخدم في صفحة الاجتماعات وصفحة مواعيد المناقشات للمشرف.
- */
 export default {
   name: 'TeamDetailsModal',
 
   components: { BaseModal, ProfileModal, StarIcon, UserRound },
 
   props: {
-    /** فتح/إغلاق النافذة (v-model) */
     modelValue: { type: Boolean, default: false },
-    /** معرّف المجموعة — يُحمَّل عند الفتح */
     teamId: { type: [Number, String], default: null },
-    /** التخصص — يظهر في سطر العنوان الفرعي */
     spec: { type: String, default: '' }
   },
 
@@ -120,12 +108,10 @@ export default {
   },
 
   computed: {
-    /** أعضاء المجموعة */
     members() {
       return this.detail?.members || []
     },
 
-    /** سطر العنوان الفرعي: الشعبة والتخصص وعدد الأعضاء */
     subtitle() {
       if (!this.detail) return ''
       const parts = []
@@ -161,7 +147,6 @@ export default {
       this.$emit('update:modelValue', false)
     },
 
-    /** فتح بروفايل المشرف (ProfileModal) من داخل النافذة */
     openSupervisor() {
       if (!this.detail?.supervisor?.id) return
       this.supervisorOpen = true

@@ -1,5 +1,4 @@
 <template>
-  <!-- صفحات الهبوط بنمط موقع الكلية الرئيسي (195704 → 200241): هيدر أبيض بشريط تدرج، أقسام بعناوين الخطين، فوتر كحلي -->
   <div class="us-page">
     <LandingNavBar />
     <main class="flex-1">
@@ -27,8 +26,6 @@ import LandingNavBar from '@/components/landing/LandingNavBar.vue'
 import LandingFooter from '@/components/landing/LandingFooter.vue'
 import '@/styles/ucas-site.css'
 
-
-// التوكنز (الخط Cairo وألوان الهوية) تعمل تحت data-brand="ucas" كباقي صفحات المنصة
 onMounted(() => {
   document.documentElement.setAttribute('data-brand', 'ucas')
 })

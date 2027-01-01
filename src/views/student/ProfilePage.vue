@@ -1,6 +1,4 @@
 <template>
-  <!-- بياناتي (الطالب) — صفحة واحدة بتمرير: بطاقة المعلومات (تعديل مباشر) ← مجموعتي (الشعبة/المجموعة/المشرف).
-       البيانات من GET /students/{me}/profile. اسم المشرف والمجموعة يفتحان نافذة تفاصيل. -->
   <div class="flex flex-col gap-6">
     <ProfileInfoCard :sections="infoSections" change-password-route="student-change-password" />
 
@@ -20,18 +18,15 @@
       </div>
     </section>
 
-    <!-- بروفايل المشرف -->
     <BaseModal v-model="supOpen" :title="`المشرف: ${supervisor?.name || ''}`" size="md">
       <dl class="sv-info st-modal-info">
         <div><dt>الاسم :</dt><dd>{{ supervisor?.name || '—' }}</dd></div>
         <div><dt>رقم الواتساب :</dt><dd dir="ltr"><a v-if="supervisor?.whatsapp" :href="`https://wa.me/${supervisor.whatsapp}`" target="_blank" rel="noopener">{{ supervisor.whatsapp }}</a><template v-else>—</template></dd></div>
-        <!-- ponytail: مكان تواجد المشرف placeholder — الخادم لا يعيد region للمشرف في بروفايل الطالب -->
         <div><dt>مكان التواجد :</dt><dd>{{ REGIONS[supervisor?.region] || '—' }}</dd></div>
         <div><dt>رقم الشعبة :</dt><dd>{{ section || '—' }}</dd></div>
       </dl>
     </BaseModal>
 
-    <!-- بيانات المجموعة -->
     <BaseModal v-model="groupOpen" :title="`مجموعتي: ${myTeam?.name || ''}`" size="md">
       <table class="pt st-mates">
         <thead><tr><th>الطالب</th><th>مكان التواجد</th></tr></thead>
@@ -45,6 +40,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { mapState, mapActions } from 'pinia'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import ProfileInfoCard from '@/components/shared/ProfileInfoCard.vue'
@@ -74,7 +70,6 @@ export default {
     ...mapState(useAuthStore, ['user']),
 
     myTeam() {
-      // بلا مجموعة: مجموعة تجريبية (placeholder) حتى يظهر شكل الصفحة
       return this.teams.find((t) => t.members?.some((m) => m.student?.id === this.user?.id)) || (this.loaded ? placeholderGroup() : null)
     },
 
@@ -119,13 +114,13 @@ export default {
 
   async created() {
     await this.fetchCurrentUser()
-    await this.fetchTeams()
+    await this.fetchTeams().catch(reportFailure('تعذّر تحميل بيانات فريقك'))
     this.loaded = true
     try {
       const { data } = await api.get(`/students/${this.user?.id}/profile`)
       this.profile = data
-    } catch {
-      // بيانات الفريق الأساسية تكفي
+    } catch (err) {
+      reportFailure('تعذّر تحميل ملفك الشخصي')(err)
     }
   },
 

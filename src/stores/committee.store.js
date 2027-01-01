@@ -1,8 +1,8 @@
+import { reportFailure } from '@/utils/reportFailure'
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
 import api from '@/services/api'
 
-/** إحصائيات لوحة تحكم اللجنة — GET /committee/dashboard-stats، حقيقي (CommitteeDashboardController) */
 const DASHBOARD_STATS_ERROR = 'تعذّر تحميل إحصائيات لوحة اللجنة'
 
 export const useCommitteeStore = defineStore('committee', () => {
@@ -10,7 +10,6 @@ export const useCommitteeStore = defineStore('committee', () => {
   const dashboardLoading = ref(false)
   const dashboardError = ref(null)
 
-  /** البطاقات الثلاث بأعلى الداشبورد */
   const summaryCards = computed(() => [
     {
       label: 'المشاريع المكتملة',
@@ -58,7 +57,6 @@ export const useCommitteeStore = defineStore('committee', () => {
     }
   }
 
-  /** جزئي: نعبّي عدد الشعب والطلاب فورًا من /stats العام لحين توفر endpoint اللجنة الكامل */
   const fetchPartialStatsFromPublic = async () => {
     dashboardLoading.value = true
     try {
@@ -69,7 +67,7 @@ export const useCommitteeStore = defineStore('committee', () => {
         students_count: data.students
       }
     } catch (err) {
-      // نتجاهل هنا لأن الخطأ الأساسي يظهر عبر fetchDashboardStats
+      reportFailure('تعذّر تحميل الإحصاءات العامة')(err)
     } finally {
       dashboardLoading.value = false
     }

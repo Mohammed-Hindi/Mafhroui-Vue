@@ -231,6 +231,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { mapState, mapActions } from 'pinia'
 import { ChevronDown, FileArchive, ImagePlus, Lock, PencilLine, RotateCcw, FileText, PlayCircle, Send, XCircle } from 'lucide-vue-next'
 import { latestReport, rejectedBy } from '@/utils/finalReport'
@@ -383,7 +384,7 @@ export default {
   },
 
   async created() {
-    await this.fetchTeams()
+    await this.fetchTeams().catch(reportFailure('تعذّر تحميل بيانات فريقك'))
     if (!this.proposal) this.form.types = this.projectTypes.slice(0, 3)
   },
 
@@ -425,7 +426,7 @@ export default {
         if (source) await this.sendSource(report.id, source)
         this.reportForm = { files: [], video_url: '', cover: null, zip: [] }
         this.reportEditing = false
-        await this.fetchTeams()
+        await this.fetchTeams().catch(reportFailure('تعذّر تحميل بيانات فريقك'))
       } catch (err) {
         this.$toast?.error(err.normalized?.message || 'تعذّر رفع التقرير')
       } finally {
@@ -452,7 +453,7 @@ export default {
       }
       this.uploading = true
       await this.sendSource(this.finalReport.id, file)
-      await this.fetchTeams()
+      await this.fetchTeams().catch(reportFailure('تعذّر تحميل بيانات فريقك'))
       this.uploading = false
     },
 
@@ -504,7 +505,7 @@ export default {
         else await this.submitProposal({ ...payload, project_id: this.myTeam.project.id })
         this.$toast?.success('تم إرسال المقترح للمراجعة')
         this.editing = false
-        await this.fetchTeams()
+        await this.fetchTeams().catch(reportFailure('تعذّر تحميل بيانات فريقك'))
       } catch (err) {
         this.$toast?.error(err.normalized?.message || 'تعذّر إرسال المقترح')
       } finally {

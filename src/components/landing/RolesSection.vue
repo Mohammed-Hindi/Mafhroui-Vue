@@ -1,6 +1,4 @@
 <template>
-  <!-- ميزات المنصة بنمط "ما يميز الكلية!" (195926): خلفية التدرج، أيقونات خطية بيضاء، عناوين بيضاء.
-       الحركة (GSAP): العنوان كلمة كلمة، البطاقات تصعد بوضوح تدريجي، الأيقونات تُرسم، ثم البنود تتوالى -->
   <section ref="root" class="us-section us-feature-band">
     <div class="us-wrap">
       <h2 class="us-title">ما يميز منصة مسار!</h2>
@@ -29,7 +27,6 @@ useScrollMotion(root, (el) => {
     .from(el.querySelectorAll('.us-feature'), { y: 32, autoAlpha: 0, duration: 0.7, ease: 'power2.out', stagger: 0.14 }, '-=0.25')
 })
 
-/* محتوى تعريفي ثابت — ليس بيانات أعمال */
 const roles = [
   {
     title: 'لجنة الإشراف',

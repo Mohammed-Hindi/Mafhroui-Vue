@@ -1,5 +1,4 @@
 <template>
-  <!-- مهام المشرف: شريط فلاتر واحد (الشعبة + بحث + المكلّف + الترتيب + مبدّل العرض) فوق لوحة المهام أو تفاعل الطلاب -->
   <div class="dash svt-page">
     <SkeletonLoader v-if="!teamsLoaded && !myTeams.length" variant="cards" :rows="3" />
     <EmptyState
@@ -10,7 +9,6 @@
     />
 
     <template v-else>
-      <!-- شريط الفلاتر: الشعبة (مجموعة المشرف) + بحث + المكلّف + الترتيب + مبدّل العرض (لوحة المهام / تفاعل الطلاب) -->
       <div class="gr-filters svt-filters">
         <label class="gr-search">
           <Search :size="16" />
@@ -20,7 +18,6 @@
             :placeholder="view === 'tasks' ? 'بحث في مهام المجموعة…' : 'بحث باسم الطالب أو رقمه الجامعي…'"
           >
         </label>
-        <!-- الشعبة: قائمة منسدلة بنفس نظام الفلاتر — اختيار المجموعة المعروضة -->
         <BaseSelect
           :model-value="selectedTeamId"
           class="sup-select"
@@ -52,7 +49,6 @@
         </div>
       </div>
 
-      <!-- تفاعل الطلاب: توزيع المهام على أفراد المجموعة ونسبة إنجاز كل طالب — بطاقة طويلة تملأ الشاشة -->
       <section v-if="view === 'engagement'" class="gr gr-card sup-tall-card">
         <header class="gr-card-head">
           <div class="gr-card-title"><h3>تفاعل الطلاب</h3><span>{{ selectedTeam?.name }}</span></div>
@@ -98,7 +94,6 @@
         </div>
       </section>
 
-      <!-- لوحة المهام (كانبان) للمجموعة المختارة — بنفس نمط لوحة التكليفات (tk-board/tk-col/tk-card) -->
       <TaskBoard
         v-else
         variant="tk"
@@ -170,7 +165,6 @@ export default {
       return this.myTeams.find((t) => String(t.id) === String(this.selectedTeamId)) || null
     },
 
-    /** خيارات فلتر الشعبة — مجموعات المشرف */
     teamOptions() {
       return this.myTeams.map((t) => ({ value: t.id, label: this.teamTitle(t) }))
     },
@@ -182,7 +176,6 @@ export default {
       ]
     },
 
-    /** خيارات فلتر المكلّف: في لوحة المهام تشمل مهام المجموعة (بلا مكلّفين)، وفي جدول الطلاب تقتصر على الأفراد */
     whoOptions() {
       const opts = []
       if (this.view === 'tasks') opts.push({ value: 'team', label: 'مهام المجموعة (بلا مكلّفين)' })
@@ -190,7 +183,6 @@ export default {
       return opts
     },
 
-    /** الترتيب يتبع العرض المعروض: زمني/أبجدي للمهام، ونِسَب للطلاب */
     sortOptions() {
       return this.view === 'tasks'
         ? [
@@ -205,7 +197,6 @@ export default {
           ]
     },
 
-    /** مهام المجموعة بعد الفلترة والترتيب — تُمرَّر للوحة فتعكس أعمدتها العدّادات الصحيحة */
     shownTasks() {
       const q = this.q.toLowerCase()
       const list = this.tasks.filter((t) => {
@@ -222,7 +213,6 @@ export default {
       return [...list].sort((a, b) => -byDate(a, b))
     },
 
-    /** لكل طالب: مهامه = المسندة له أو مهام المجموعة بلا مكلّفين */
     teamRows() {
       return (this.selectedTeam?.members || []).map((m) => {
         const mine = this.tasks.filter((t) => !(t.assignees || []).length || t.assignees.some((a) => String(a.id) === String(m.id)))
@@ -231,7 +221,6 @@ export default {
       })
     },
 
-    /** صفوف تفاعل الطلاب بعد الفلترة والترتيب */
     engagement() {
       const q = this.q.toLowerCase()
       let rows = this.teamRows.filter((r) => {
@@ -244,7 +233,6 @@ export default {
       return [...rows].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'))
     },
 
-    /** ملخّص المجموعة كاملًا (لا يتأثر بالفلاتر) */
     group() {
       const rows = this.teamRows
       return {
@@ -276,7 +264,6 @@ export default {
       if (v === this.view) return
       this.view = v
       this.sort = this.sortOptions[0].value
-      // خيار "مهام المجموعة" لا معنى له في جدول الطلاب — نُصفّره عند التبديل
       if (v === 'engagement' && this.who === 'team') this.who = ''
     },
 
@@ -284,7 +271,6 @@ export default {
       const teamId = Number(id)
       if (!teamId || teamId === this.selectedTeamId) return
       this.selectedTeamId = teamId
-      // فلاتر البحث والمكلّف تخصّ المجموعة المختارة — نبدأ من الصفر عند التبديل
       this.q = ''
       this.who = ''
       await this.loadTasks()

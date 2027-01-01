@@ -46,7 +46,6 @@ export default {
   },
 
   async created() {
-    // POST /magic-login/{token} | Response: { user, token }
     try {
       await this.consumeMagicLogin(String(this.$route.params.token || ''))
       const auth = useAuthStore()

@@ -1,8 +1,4 @@
 <template>
-  <!-- معرض أعمال بشريط منحنٍ (منقول من مكوّن Tilted Grid Hero إلى Vue): صف بطاقات يجري من اليمين لليسار حول
-       باطن أسطوانة، الوسط مسطّح أمامك والأطراف تنحني نحوك وتتلاشى. كل بطاقة مقطّعة إلى SLICES شرائح عمودية،
-       كل شريحة وجه مسطّح من الأسطوانة يعرض حصته من البطاقة، والبطاقة كلها حركة واحدة (rotateY حول محور الأسطوانة).
-       الوقوف بالمؤشر يوقف الحركة، السحب أو العجلة الأفقية أو الأسهم تحرّك الصف يمينًا ويسارًا، والضغط يفتح المشروع. -->
   <div
     ref="root" class="tg" :style="{ containerType: 'size' }" @mouseenter="hover = true" @mouseleave="hover = false"
     @pointerdown="dragStart" @pointermove="dragMove" @pointerup="dragEnd" @pointercancel="dragEnd" @wheel="onWheel"
@@ -58,19 +54,14 @@
 <script>
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 
-// شرائح لكل بطاقة: كل شريحة بضع درجات من القوس فلا تُرى كوجه مستقل
 const SLICES = 16
-// بُعد الكاميرا عن الشاشة كمضاعف لنصف قطر الأسطوانة
 const CAMERA = 1.6
-// أقصى عرض للبطاقة كنسبة من عرض الشريط، حتى يظهر الجيران على الجوال
 const MAX_WIDTH = 55
 
-/** نصف قطر الأسطوانة كنسبة من العرض بحيث تكون حافة الإطار bend راديان حول القوس */
 function arc(bend) {
   return (CAMERA - 1 + Math.cos(bend)) / (2 * CAMERA * Math.sin(bend))
 }
 
-/** يضع الحلقة على الأسطوانة: unit قوس ارتفاع بطاقة، limit حيث تختفي البطاقة كليًا، sweep طرفا الحلقة (بالدرجات) */
 function measure(width, height, tile, aspect, gap, bend) {
   const h = Math.min((tile / 100) * height, ((MAX_WIDTH / 100) * width) / aspect)
   const radius = width * arc(bend)
@@ -94,17 +85,12 @@ export default {
 
   props: {
     items: { type: Array, required: true },
-    /** ثوانٍ لتقدّم الصف بطاقة واحدة */
     speed: { type: Number, default: 4 },
-    /** ارتفاع البطاقة كنسبة من ارتفاع الشريط */
     tileHeight: { type: Number, default: 26 },
     aspectRatio: { type: Number, default: 16 / 9 },
     gap: { type: Number, default: 6 },
-    /** موضع خط المنتصف العمودي (٪) */
     axis: { type: Number, default: 56 },
-    /** انحناء الأطراف بالدرجات (5–85) */
     curve: { type: Number, default: 80 },
-    /** عرض التلاشي عند كل طرف (٪) */
     fade: { type: Number, default: 12 }
   },
 
@@ -125,7 +111,6 @@ export default {
     mask() { return `linear-gradient(90deg,transparent,#000 ${this.fade}%,#000 ${100 - this.fade}%,transparent)` },
     css() {
       const { sweep, limit } = this.geo
-      // خارج limit البطاقة خارج الإطار كليًا، فتُخفى هناك (ومنها لحظة الالتفاف)
       const hide = +(((sweep - limit) / (2 * sweep || 1)) * 100).toFixed(4)
       return `@keyframes ${this.orbit}{from{transform:${this.turn(-sweep)}}to{transform:${this.turn(sweep)}}` +
         `0%,${hide}%,${100 - hide}%,100%{visibility:hidden}${hide + 0.001}%,${100 - hide - 0.001}%{visibility:visible}}` +
@@ -158,14 +143,12 @@ export default {
       const prev = this.layout
       if (!prev || prev.columns !== next.columns || prev.sweep !== next.sweep || prev.unit !== next.unit) this.layout = next
     },
-    /** كل الأطوال مضاعفات لارتفاع البطاقة */
     u(n) {
       return `calc(${+n.toFixed(4)} * min(${this.tileHeight}cqh, ${+(MAX_WIDTH / this.aspectRatio).toFixed(4)}cqw))`
     },
     turn(deg) {
       return `translateZ(${this.radius}) rotateY(${+deg.toFixed(4)}deg) translateZ(-${this.radius})`
     },
-    /** البطاقة t تبدأ أقرب للمخرج؛ عنصرها = دورتها الحالية × عدد البطاقات + ترتيب دخولها */
     itemFor(t) {
       const n = Math.max(this.items.length, 1)
       const i = (this.laps[t] ?? 0) * this.geo.columns + (this.geo.columns - 1 - t)
@@ -174,15 +157,12 @@ export default {
     anims() {
       return [...(this.$refs.root?.querySelectorAll('.tg-tile') || [])].map((el) => el.getAnimations()[0]).filter(Boolean)
     },
-    /** الدورة الحالية لكل بطاقة: تتغير عند الالتفاف خارج النظر، أو بالتحريك للأمام والخلف */
     syncLaps() {
       const laps = {}
       this.anims().forEach((a, t) => { laps[t] = a.effect.getComputedTiming().currentIteration ?? 0 })
       this.laps = laps
     },
-    /** تقديم الصف أو إرجاعه بزمن الحركة (ms)؛ موجب = نحو اليسار */
     shift(ms) {
-      // ponytail: الوقت يُزاح 1000 دورة عند أول تحريك حتى يبقى الإرجاع للخلف موجبًا دائمًا
       const base = this.duration * 1000 * 1000
       for (const a of this.anims()) {
         const now = a.currentTime ?? 0
@@ -207,17 +187,14 @@ export default {
     },
     dragEnd() {
       this.drag = null
-      // الضغطة التي تلي السحب لا تفتح مشروعًا
       if (this.moved) setTimeout(() => { this.moved = false })
     },
-    /** العجلة الأفقية (أو Shift + العجلة) تحرّك الصف؛ العمودية تبقى لتمرير الصفحة */
     onWheel(e) {
       const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0
       if (!d) return
       e.preventDefault()
       this.shift((d / this.tilePx()) * this.tileMs())
     },
-    /** سهم: بطاقة كاملة بانسياب خلال 450ms (dir 1 = نحو اليسار) */
     nudge(dir) {
       const total = dir * this.tileMs()
       const t0 = performance.now()

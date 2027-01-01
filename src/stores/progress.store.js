@@ -7,7 +7,6 @@ export const useProgressStore = defineStore('progress', () => {
   const overviewLoading = ref(false)
   const overviewError = ref(null)
 
-  // GET /progress — [{ team, progress: { total, done, percentage } }]
   const fetchProgress = async () => {
     overviewLoading.value = true
     overviewError.value = null
@@ -23,7 +22,6 @@ export const useProgressStore = defineStore('progress', () => {
     }
   }
 
-  // GET /progress/export (xlsx)
   const exportProgressExcel = async () => {
     const response = await api.get('/progress/export', { responseType: 'blob' })
     const blobUrl = URL.createObjectURL(new Blob([response.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))

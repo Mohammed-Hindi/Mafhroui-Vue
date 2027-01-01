@@ -1,6 +1,4 @@
 <template>
-  <!-- الهيرو: صورة حفل تخرّج الكلية الرسمية كخلفية كاملة، مع طبقة تظليل بتدرّج الهوية
-       تُغمّق جهة النص (يمين) وتُبقي الصورة واضحة، ثم شريط الإحصائيات بأرقام بيضاء كبيرة -->
   <section class="us-hero-wrap us-hero-wrap--photo">
     <div class="us-hero-bg" aria-hidden="true" :style="{ backgroundImage: `url(${heroCover})` }"></div>
     <div class="us-hero">
@@ -36,6 +34,7 @@
 </template>
 
 <script setup>
+import { reportFailure } from '@/utils/reportFailure'
 import { onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useLandingStore } from '@/stores/landing.store'
@@ -43,7 +42,6 @@ import { formatNumber } from '@/utils/formatters'
 import { APP_NAME } from '@/utils/constants'
 import CountUp from '@/components/ui/CountUp.vue'
 import { ArrowDown, LogIn } from 'lucide-vue-next'
-// صورة الغلاف الرسمية (حفل تخرّج الكلية) — مُجمّعة محليًا بدل مؤثّر مطر البيانات
 import heroCover from '@/assets/hero/ucas-cover.jpg'
 
 const landingStore = useLandingStore()
@@ -52,8 +50,6 @@ const { bannerStats, statsLoading } = storeToRefs(landingStore)
 const withPlus = (n) => `+${formatNumber(n)}`
 
 onMounted(() => {
-  landingStore.fetchStats().catch(() => {
-    // الأرقام تبقى "—" عند تعذّر التحميل
-  })
+  landingStore.fetchStats().catch(reportFailure('تعذّر تحميل الإحصاءات'))
 })
 </script>

@@ -1,5 +1,4 @@
 <template>
-  <!-- سجل مهام مجموعة وحركتها: كل مهمة مع حالتها، والضغط عليها يعرض سجل الحركة (من نقلها ومن أي عمود لأي عمود) -->
   <BaseModal :model-value="modelValue" :title="`سجل المهام — ${teamName}`" size="xl" @update:model-value="$emit('update:modelValue', $event)">
     <SkeletonLoader v-if="loading" :rows="4" height="36px" />
     <p v-else-if="!tasks.length" class="pf-muted">لا توجد مهام لهذه المجموعة</p>
@@ -30,6 +29,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import api from '@/services/api'
 import { TASK_STATUS } from '@/utils/progressData'
@@ -71,7 +71,8 @@ export default {
       try {
         const { data } = await api.get(`/teams/${this.teamId}/tasks`)
         this.tasks = data.data || data
-      } catch {
+      } catch (err) {
+        reportFailure('تعذّر تحميل المهام')(err)
         this.tasks = []
       } finally {
         this.loading = false
@@ -84,7 +85,8 @@ export default {
         try {
           const { data } = await api.get(`/tasks/${t.id}/activity`)
           this.logs = { ...this.logs, [t.id]: data }
-        } catch {
+        } catch (err) {
+          reportFailure('تعذّر تحميل سجل المهمة')(err)
           this.logs = { ...this.logs, [t.id]: [] }
         }
       }

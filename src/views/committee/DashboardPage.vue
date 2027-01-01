@@ -1,10 +1,8 @@
 <template>
   <div>
-    <!-- الإدارة العامة: قوالب الصفحة الرئيسية لبوابة الكلية — اللجنة تبقى على تصميمها الأصلي -->
     <PortalDashboard v-if="isSuperAdmin" />
 
     <template v-else>
-      <!-- تغيير كلمة السر للسوبر أدمن من قائمة الاسم بالشريط العلوي — الزر هنا للجنة فقط -->
       <div class="ucas-hide flex justify-end mb-5">
         <button
           v-magnetic
@@ -120,7 +118,6 @@ import { PORTAL_ROLES } from '@/utils/constants'
 import ChangePasswordModal from '@/components/shared/ChangePasswordModal.vue'
 import { useCommitteeStore } from '@/stores/committee.store'
 
-/** ترتيب البطاقات ثابت من committeeStore.summaryCards: المشاريع المكتملة، عدد الشعب، إجمالي الطلاب */
 const STAT_THEME = [
   { icon: Users, bg: 'bg-primary-50', color: 'text-primary-600' },
   { icon: GraduationCap, bg: 'bg-secondary-50', color: 'text-secondary-600' },
@@ -142,7 +139,6 @@ export default {
 
   computed: {
     ...mapState(useAuthStore, ['userRole']),
-    /** قوالب البوابة (هوية UCAS) للإدارة العامة ولجنة الإشراف */
     isSuperAdmin() {
       return PORTAL_ROLES.includes(this.userRole)
     },
@@ -157,7 +153,6 @@ export default {
 
   created() {
     this.committeeStore.fetchDashboardStats().catch(() => {
-      // بانتظار endpoint الباك إند — نعبّي جزئيًا من /stats العام بالأثناء
       this.committeeStore.fetchPartialStatsFromPublic()
     })
   }

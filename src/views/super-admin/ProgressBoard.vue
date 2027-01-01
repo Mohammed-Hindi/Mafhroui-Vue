@@ -1,9 +1,6 @@
 <template>
-  <!-- تقدّم المشاريع — جدول موحّد للمجموعات، والمشرف/التخصص/الدرجة/الفئة/المستوى فلاتر متتالية منطقية.
-       كل صف قابل للفتح: طلاب المجموعة ثم مهامها. العنوان من التوب بار فلا يتكرّر هنا. -->
   <div class="dash">
     <section :class="['gr', 'gr-card', isSup && 'sup-tall-card']">
-      <!-- فلاتر مجتمعة ومتتالية + تصدير -->
       <div class="gr-filters" aria-label="تصفية تقدّم المشاريع">
         <label class="gr-search">
           <Search :size="16" />
@@ -143,7 +140,6 @@
       </div>
     </section>
 
-    <!-- بطاقة الطالب: معلوماته وإحصاؤه ومهامه — للقراءة فقط -->
     <BaseModal :model-value="!!stu" :title="stu ? stu.m.name : ''" :description="stu ? stu.g.name : ''" size="lg" @update:model-value="!$event && closeStudent()">
       <div v-if="stu" class="pbm">
         <div class="pbm-stats">
@@ -214,7 +210,6 @@
       </div>
     </BaseModal>
 
-    <!-- تفاصيل المهمة: الحالة والوصف والمرفقات والملاحظات وسجل الحركة — للقراءة فقط -->
     <BaseModal :model-value="!!taskSel" :title="taskSel ? taskSel.title : ''" size="lg" @update:model-value="!$event && closeTask()">
       <div v-if="taskSel" class="pbm">
         <div class="pbm-taskhead">
@@ -267,6 +262,7 @@
 </template>
 
 <script>
+import { reportFailure, reportRejected } from '@/utils/reportFailure'
 import SlideTable from '@/components/ui/SlideTable.vue'
 import SkeletonLoader from '@/components/ui/SkeletonLoader.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -292,7 +288,6 @@ export default {
   components: { AttachmentList, SlideTable, SkeletonLoader, BaseButton, BaseModal, ChevronDown, ChevronLeft, FileText, Search, Users, ListTodo },
 
   data() {
-    // المشرف: مجموعاته فقط (الخادم يقيّد /progress) بلا فلتر المشرف/الدرجة
     const isSup = useAuthStore().userRole === 'supervisor'
     return {
       isSup, TASK_STATUS, FileDown,
@@ -309,17 +304,14 @@ export default {
 
   computed: {
     ...mapState(useTeamsStore, ['specializationFilterOptions']),
-    /** الصفوف المعروضة: كل الفلاتر مجتمعة + البحث — محليًا */
     grpRows() {
       return this.groups.filter((g) => this.passes(g, this.f))
     },
-    /** خيارات كل فلتر تتضيّق حسب باقي الفلاتر المفعّلة (منطقية متتالية) */
     supOptions() {
       const map = new Map()
       this.baseExcept('sup').forEach((g) => g.sup?.id && map.set(g.sup.id, g.sup))
       return [...map.values()].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'))
     },
-    // فلاتر التخصص من دليل الهيكل الأكاديمي — لا من صفوف الصفحة، فتظهر الإضافات الجديدة فورًا
     specOptions() {
       return this.specializationFilterOptions.map((o) => o.value)
     },
@@ -337,7 +329,7 @@ export default {
   },
 
   async created() {
-    useTeamsStore().fetchOrgCatalog().catch(() => {})
+    useTeamsStore().fetchOrgCatalog().catch(reportFailure('تعذّر تحميل الأقسام والتخصصات'))
     try {
       this.groups = await fetchGroups()
     } finally {
@@ -357,7 +349,6 @@ export default {
     genderLabel: (g) => (g === 'female' ? 'طالبة' : g === 'male' ? 'طالب' : '—'),
     level,
 
-    /** بطاقة الطالب */
     openStudent(g, m) {
       this.stu = { g, m }
       this.stuTaskOpen = null
@@ -371,14 +362,11 @@ export default {
       this.stuTaskLog = []
     },
 
-    /** مهام الطالب الشخصية فقط (المُسندة إليه صراحةً) — مطابِقة لإحصائه؛
-        مهام "كل الفريق" تُتابَع على مستوى المجموعة لا الفرد */
     studentTasks(teamId, studentId) {
       const list = this.tasks[teamId] || []
       return list.filter((t) => (t.assignees || []).some((a) => a.id === studentId))
     },
 
-    /** فتح/طيّ تفاصيل مهمة داخل بطاقة الطالب (انسدال لا مودال فوق مودال) */
     async toggleStuTask(t) {
       if (this.stuTaskOpen === t.id) { this.stuTaskOpen = null; return }
       this.stuTaskOpen = t.id
@@ -386,7 +374,7 @@ export default {
       this.stuTaskLog = []
       this.stuTaskLoading = true
       try {
-        const [detail, log] = await Promise.allSettled([api.get(`/tasks/${t.id}`), api.get(`/tasks/${t.id}/activity`)])
+        const [detail, log] = reportRejected('تعذّر تحميل تفاصيل المهام', await Promise.allSettled([api.get(`/tasks/${t.id}`), api.get(`/tasks/${t.id}/activity`)]))
         this.stuTaskDetail = detail.value?.data?.data || detail.value?.data || {}
         this.stuTaskLog = log.value?.data || []
       } finally {
@@ -394,14 +382,13 @@ export default {
       }
     },
 
-    /** تفاصيل المهمة: الوصف والمرفقات والملاحظات وسجل الحركة — للقراءة */
     async openTask(t) {
       this.taskSel = t
       this.taskDetail = null
       this.taskLog = []
       this.taskLoading = true
       try {
-        const [detail, log] = await Promise.allSettled([api.get(`/tasks/${t.id}`), api.get(`/tasks/${t.id}/activity`)])
+        const [detail, log] = reportRejected('تعذّر تحميل تفاصيل المهام', await Promise.allSettled([api.get(`/tasks/${t.id}`), api.get(`/tasks/${t.id}/activity`)]))
         this.taskDetail = detail.value?.data?.data || detail.value?.data || {}
         this.taskLog = log.value?.data || []
       } finally {
@@ -415,7 +402,6 @@ export default {
       this.taskLog = []
     },
 
-    /** هل تمرّ المجموعة من مجموعة فلاتر (كلها مجتمعة) + البحث */
     passes(g, f) {
       if (f.sup && g.sup?.id !== f.sup) return false
       if (f.spec && g.spec !== f.spec) return false
@@ -427,7 +413,6 @@ export default {
       return true
     },
 
-    /** القائمة مفلترة بكل الفلاتر عدا المفتاح — لاشتقاق خياراته (تتالٍ) */
     baseExcept(key) {
       const f = { ...this.f, [key]: '' }
       return this.groups.filter((g) => this.passes(g, f))
@@ -447,7 +432,8 @@ export default {
       try {
         const { data } = await api.get(`/teams/${teamId}/tasks`)
         this.tasks = { ...this.tasks, [teamId]: data.data || data }
-      } catch {
+      } catch (err) {
+        reportFailure('تعذّر تحميل مهام المجموعة')(err)
         this.tasks = { ...this.tasks, [teamId]: [] }
       }
     },
@@ -457,11 +443,10 @@ export default {
       if (this.openGrp) this.loadTasks(g.id)
     },
 
-    /** تعبئة عمود "المتأخرة" لكل المجموعات في الخلفية (دفعات) دون فتحها — loadTasks محميّ ضد التكرار */
     async prefetchLate() {
       const ids = this.groups.map((g) => g.id)
       for (let i = 0; i < ids.length; i += 6) {
-        await Promise.allSettled(ids.slice(i, i + 6).map((id) => this.loadTasks(id)))
+        reportRejected('تعذّر تحميل تفاصيل المهام', await Promise.allSettled(ids.slice(i, i + 6).map((id) => this.loadTasks(id))))
       }
     },
 
@@ -474,7 +459,6 @@ export default {
       return list ? list.filter(this.isLate).length : null
     },
 
-    /** المهام المتأخرة للطالب: المُسندة إليه صراحةً فقط — متوافقة مع إحصائه الشخصي */
     studentLate(teamId, studentId) {
       const list = this.tasks[teamId]
       if (!list) return null
@@ -489,7 +473,6 @@ export default {
       return n ? 'pb-late' : ''
     },
 
-    /** وصف الفلترة المطبّقة لعنوان التقرير */
     filterLabel() {
       const sup = this.supOptions.find((s) => s.id === this.f.sup)?.name
       const lvl = { low: 'إنجاز منخفض', mid: 'إنجاز متوسط', high: 'إنجاز مرتفع' }[this.f.level]
@@ -497,7 +480,6 @@ export default {
       return [this.f.spec, DEGREES[this.f.degree], !this.isSup && sup, gen, lvl, this.f.q && `بحث: ${this.f.q}`].filter(Boolean).join(' · ')
     },
 
-    /** تصدير PDF بترويسة الكلية لجدول المجموعات حسب الفلترة */
     async exportPdf() {
       this.exporting = true
       const e = escapeHtml
@@ -518,8 +500,8 @@ export default {
           })
         })
         this.$toast?.success('تم تصدير التقرير PDF')
-      } catch {
-        this.$toast?.error('تعذّر تصدير التقرير')
+      } catch (err) {
+        reportFailure('تعذّر تصدير التقرير')(err)
       } finally {
         this.exporting = false
       }

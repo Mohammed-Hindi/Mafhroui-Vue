@@ -1,5 +1,4 @@
 <template>
-  <!-- صفحات الدخول: الدخول واسترجاع/تغيير/تعيين كلمة المرور بشاشة كاملة من قسمين (AuthSplit)، وباقي الصفحات بالشريط الداكن -->
   <div class="au-page">
     <router-view v-if="isSplit" />
     <template v-else>
@@ -29,12 +28,10 @@ export default {
   name: 'AuthLayout',
   components: { Home, UcasLogo },
   computed: {
-    // صفحات قالب AuthSplit (شاشة كاملة من قسمين)؛ الباقي بالشريط الداكن
     isSplit() {
       return ['login', 'forgot-password', 'reset-password', 'change-password'].includes(this.$route.name)
     }
   },
-  // التوكنز وألوان البوابة تعمل تحت data-brand="ucas" (نفس آلية DashboardLayout)
   mounted() {
     document.documentElement.setAttribute('data-brand', 'ucas')
   },

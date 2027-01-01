@@ -1,5 +1,4 @@
 <template>
-  <!-- اختيار مجموعات بفلاتر (التخصص، الدرجة، طلاب/طالبات، مكان التواجد، المشرف) — v-model = مصفوفة معرّفات المجموعات -->
   <div class="gp">
     <div class="gp-filters">
       <label class="gr-search">
@@ -7,7 +6,6 @@
         <input v-model.trim="q" type="search" :placeholder="isSup ? 'بحث بالمجموعة أو الشعبة…' : 'بحث بالمجموعة أو الشعبة أو المشرف…'">
       </label>
       <BaseSelect v-model="f.spec" class="tk-filter" placeholder="كل التخصصات" include-placeholder-option :options="specs" />
-      <!-- المشرف: فلتر التخصص وطلاب/طالبات فقط -->
       <BaseSelect v-if="!isSup" v-model="f.degree" class="tk-filter" placeholder="كل الدرجات" include-placeholder-option :options="degreeOptions" />
       <BaseSelect v-model="f.gender" class="tk-filter" placeholder="طلاب وطالبات" include-placeholder-option :options="genderOptions" />
       <BaseSelect v-if="!isSup" v-model="f.region" class="tk-filter" placeholder="كل المناطق" include-placeholder-option :options="regionOptions" />
@@ -39,6 +37,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { Search } from 'lucide-vue-next'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import { DEGREES, REGIONS } from '@/utils/progressData'
@@ -66,7 +65,6 @@ export default {
       return useAuthStore().userRole === 'supervisor'
     },
 
-    /** التخصصات من دليل الهيكل الأكاديمي حتى تظهر الإضافات الجديدة، وإلا تخصصات المجموعات المعروضة */
     specs() {
       const catalog = useTeamsStore().specializationFilterOptions.map((o) => o.value)
       return catalog.length ? catalog : [...new Set(this.groups.map((g) => g.spec).filter(Boolean))]
@@ -106,7 +104,7 @@ export default {
   },
 
   created() {
-    useTeamsStore().fetchOrgCatalog().catch(() => {})
+    useTeamsStore().fetchOrgCatalog().catch(reportFailure('تعذّر تحميل الأقسام والتخصصات'))
   },
 
   methods: {

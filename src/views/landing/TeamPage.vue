@@ -1,7 +1,4 @@
 <template>
-  <!-- فريق التطوير بنمط موقع الكلية: شريط عنوان متدرّج، فقرة تعريفية، ثم بطاقات أعضاء حادة مطفية
-       (أفاتار صامت بلا ملامح، الاسم، الدور، وصف موجز)، ثم سطر المشرف الأكاديمي نصّيًا.
-       الحركة هادئة (fade-up) بلا رسم: رأس الصفحة عند الفتح، والبطاقات تظهر بهدوء عند الوصول إليها -->
   <div ref="root">
     <header class="us-pagehead">
       <div class="us-wrap">
@@ -26,7 +23,6 @@
           </p>
         </div>
 
-        <!-- المشرف الأكاديمي: بطاقة بارزة مستقلّة فوق شبكة الفريق بدل سطر نصّي يسهل تجاوزه (ملاحظة #4) -->
         <div class="us-tm-supcard">
           <span class="us-tm-supcard-av" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4" /><path d="M4 20.2c0-4.1 3.7-6.7 8-6.7s8 2.6 8 6.7v.3H4z" /></svg>
@@ -75,7 +71,6 @@ import { ref } from 'vue'
 import { gsap, titleIn, useScrollMotion } from '@/composables/useScrollMotion'
 
 const root = ref(null)
-// دخول هادئ رسمي بلا رسم: رأس الصفحة عند الفتح، والفقرة والبطاقات وسطر المشرف تظهر بهدوء (fade-up)
 useScrollMotion(root, (el) => {
   const q = (s, scope = el) => scope.querySelector(s)
 
@@ -92,13 +87,11 @@ useScrollMotion(root, (el) => {
   })
 })
 
-// المشرف الأكاديمي على المشروع — يُعرض في بطاقة بارزة مستقلّة فوق شبكة الفريق
 const supervisor = {
   name: 'م. محمود ظهير',
   role: 'المشرف القدير على مشروع التخرّج'
 }
 
-// أدوار الفريق — مع روابط الحسابات (تظهر أيقونات أسفل كل بطاقة)
 const members = [
   {
     name: 'انس محمد الشنطي', role: 'Front-End Developer', desc: 'بناء واجهة المنصة وتجربة المستخدم وربطها بواجهات الخادم.',

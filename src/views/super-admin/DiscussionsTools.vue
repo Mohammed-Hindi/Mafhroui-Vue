@@ -440,6 +440,7 @@
 </template>
 
 <script>
+import { reportRejected } from '@/utils/reportFailure'
 import SlideTable from '@/components/ui/SlideTable.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
@@ -801,7 +802,7 @@ export default {
     } catch (err) {
       this.$toast?.error(`تعذّر تحميل المجموعات: ${err.normalized?.message || err.message}`)
     }
-    const [departments, occupied] = await Promise.allSettled([api.get('/departments'), api.get('/discussions/occupied')])
+    const [departments, occupied] = reportRejected('تعذّر تحميل بيانات الجدولة', await Promise.allSettled([api.get('/departments'), api.get('/discussions/occupied')]))
     this.departments = (departments.value?.data?.data || departments.value?.data || []).map((d) => d.name)
     this.occupied = occupied.value?.data || []
     this.supList = await loadSupervisors(this.groups)

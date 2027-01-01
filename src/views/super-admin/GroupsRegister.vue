@@ -1,7 +1,4 @@
 <template>
-  <!-- سجل المجموعات للإدارة العامة — بيانات تجريبية (placeholder) بلا ربط بالخادم، بنمط بوابة الكلية (200639 → 200940):
-       بطاقة بيضاء واحدة: عنوان + الفصل ← أزرار الإدارة ← التصنيف ← "حدد …" ← جدول برأس سماوي ← شريط ملخص أخضر ← أزرار الملفات
-       رقم المجموعة = رقم الشعبة من ملف الاستيراد، والفرز الأساسي حسب التخصص -->
   <section :class="['gr', 'gr-card', isSupervisor && 'sup-tall-card']">
     <header class="gr-card-head">
       <div class="gr-card-title">
@@ -27,20 +24,17 @@
         <Search :size="16" />
         <input v-model.trim="q" type="search" placeholder="بحث برقم الشعبة، المشروع، المشرف أو الطالب…">
       </label>
-      <!-- المشرف يرى مجموعاته فقط: فلترا الدرجة والمكان والتخصص والمشرف والحجم بلا معنى له -->
       <BaseSelect v-if="userRole !== 'supervisor'" v-model="f.degree" class="min-w-[140px]" aria-label="الدرجة" placeholder="كل الدرجات" include-placeholder-option :options="degreeSelectOptions" />
       <BaseSelect v-model="f.gender" class="min-w-[140px]" aria-label="الفئة" placeholder="طلاب وطالبات" include-placeholder-option :options="genderSelectOptions" />
       <BaseSelect v-if="userRole !== 'supervisor'" v-model="f.region" class="min-w-[150px]" aria-label="مكان التواجد" placeholder="كل المناطق" include-placeholder-option :options="regionSelectOptions" />
       <BaseSelect v-if="userRole !== 'supervisor'" v-model="f.dept" class="min-w-[160px]" aria-label="القسم" placeholder="كل الأقسام" include-placeholder-option :options="departmentFilterOptions" />
       <BaseSelect v-if="userRole !== 'supervisor'" v-model="f.spec" class="min-w-[170px]" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="specSelectOptions" />
-      <!-- المشرف يرى مجموعاته فقط: فلتر المشرف بلا معنى له -->
       <BaseSelect v-if="userRole !== 'supervisor'" v-model="f.sup" class="min-w-[180px]" aria-label="المشرف" placeholder="كل المشرفين" include-placeholder-option :options="supSelectOptions" />
       <BaseSelect v-if="userRole !== 'supervisor'" v-model="f.status" class="min-w-[140px]" aria-label="حالة المشروع" placeholder="حالة المشروع" include-placeholder-option :options="statusSelectOptions" />
       <BaseSelect v-model="pageSize" class="min-w-[110px]" aria-label="عدد الصفوف" :options="pageSizeOptions" />
       <button v-if="hasFilters" type="button" class="gr-clear" @click="clearFilters"><X :size="14" /> مسح الفلاتر</button>
     </div>
 
-    <!-- المشرف: الجدول يملأ ارتفاع الشاشة ورأسه يثبت أثناء التمرير -->
     <div :class="isSupervisor && 'sup-tall-slide'">
       <SlideTable :rows="rows" :size="pageSize" label="المجموعات">
         <template #default="{ rows: pageRows }">
@@ -125,7 +119,6 @@
                           </table>
                         </div>
                         <aside class="gr-side">
-                          <!-- المشرف: الشعبة ووصف المشروع (المطلوب في صفحة المجموعات) -->
                           <template v-if="isSupervisor">
                             <h4>الشعبة</h4>
                             <p class="gr-sup">{{ g.section }}</p>
@@ -141,13 +134,11 @@
                           </div>
   
                           <h4>نوع المشروع</h4>
-                          <!-- يحدده الطالب مع المقترح ويعدّله المشرف فقط (الخادم يقصر تعديل النوع عليه) -->
                           <ProjectTypes
                             class="gr-ptypes" :project-id="g.projectId" :types="g.types" :editable="userRole === 'supervisor' && !!g.projectId"
                             @saved="(types) => { g.types = types; g.type = types.join('، ') }"
                           />
 
-                          <!-- نفس تفاصيل الإدارة العامة للمشرف أيضًا، على مجموعاته فقط -->
                           <h4>{{ isSupervisor ? 'تفاعلي مع المجموعة' : 'تفاعل المشرف مع المجموعة' }}</h4>
                           <p v-if="!isSupervisor" class="gr-sup">
                             <button type="button" class="gr-link" title="عرض بروفايل المشرف" @click="openPerson('supervisor', g.supId, g.supName)">{{ g.supName }}</button>
@@ -200,7 +191,6 @@
           </div>
         </template>
 
-        <!-- شريط الملخص الأخضر أسفل الجدول (نمط "المعدل الفصلي" في البوابة) -->
         <template #after>
           <div class="gr-sumbar">
             <span>عدد المجموعات: {{ rows.length }}</span>
@@ -211,12 +201,10 @@
       </SlideTable>
     </div>
 
-
     <SyncExportModal v-model="exportOpen" :preselected="exportSpecializations" />
 
     <ProfileModal v-model="profile.open" :kind="profile.kind" :person-id="profile.id" :name="profile.name" />
 
-    <!-- تفاصيل مهمة/إعلان -->
     <BaseModal v-model="tlItem.open" :title="tlItem.item?.title || ''" :description="tlItem.item?.kind" size="sm">
       <dl v-if="tlItem.item" class="gr-kv">
         <div><dt>النوع</dt><dd>{{ tlItem.item.kind }}</dd></div>
@@ -228,11 +216,11 @@
       <p v-else class="gr-muted">لا يوجد وصف إضافي.</p>
     </BaseModal>
 
-    <!-- إضافة مهمة / إعلان / ملف (محلي فقط) -->
   </section>
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import SlideTable from '@/components/ui/SlideTable.vue'
 import ProjectTypes from '@/components/shared/ProjectTypes.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
@@ -250,7 +238,6 @@ import { useTeamsStore } from '@/stores/teams.store'
 
 import { loadGroups, loadSupervisors, loadGroupTimeline, activeSemesterName, day } from '@/services/adminData'
 
-/** حالة المهمة في القائمة: مكتملة / متأخرة (تجاوزت موعدها) / جارية */
 const taskStatus = (t) => {
   if (t.status === 'done') return { label: 'مكتملة', pill: 'is-approved' }
   if (t.due && t.due < new Date().toISOString().slice(0, 10)) return { label: 'متأخرة', pill: 'is-rejected' }
@@ -265,7 +252,6 @@ const ITEM_TYPES = {
 
 const EMPTY_FILTERS = { degree: '', gender: '', region: '', dept: '', spec: '', sup: '', status: '' }
 
-/** حالة المشروع كشارة ملوّنة: مقترح (رمادي) · قيد التنفيذ (أزرق) · مكتمل (أخضر) */
 const STATUS_CLASS = { proposed: 'is-neutral', in_progress: 'is-active', completed: 'is-done' }
 
 export default {
@@ -303,7 +289,6 @@ export default {
   computed: {
     ...mapState(useAuthStore, ['userRole']),
     ...mapState(useTeamsStore, ['specializationFilterOptions', 'departmentFilterOptions']),
-    /** المشرف: مجموعاته فقط (من الخادم) وبصلاحياته — بيانات الطلاب كاملة وأماكنهم، المشروع ووصفه ونوعه، الشعبة، طباعة تقرير */
     isSupervisor() {
       return this.userRole === 'supervisor'
     },
@@ -311,7 +296,6 @@ export default {
       return activeSemesterName()
     },
 
-    /** المجموعات الخام (قبل أي فلترة) — المصدر لكل قوائم الفلاتر المتداخلة */
     baseGroups() {
       return this.list
     },
@@ -329,7 +313,6 @@ export default {
       })
     },
 
-    /** المجموعات المطابقة لفلاتر معيّنة مع تجاهل فلتر محدد — لبناء قوائم الخيارات المتداخلة */
     groupsMatching() {
       const f = this.f
       const q = this.q
@@ -347,16 +330,13 @@ export default {
       return (skip) => this.baseGroups.filter((g) => match(g, skip))
     },
 
-    /** فلاتر التخصص من دليل الهيكل الأكاديمي — تشمل التخصصات المضافة حديثًا بلا فرق */
     specOptions() {
       return this.specializationFilterOptions.map((o) => o.value)
     },
 
-    /** تخصصات القسم المحدَّد فقط (تتابع قسم→تخصص) */
     specSelectOptions() {
       return useTeamsStore().specializationFilterOptionsForDept(this.f.dept)
     },
-    /** أسماء تخصصات القسم المحدَّد — لفلترة المجموعات بالقسم */
     deptSpecNameSet() {
       return new Set(useTeamsStore().specializationFilterOptionsForDept(this.f.dept).map((o) => o.value))
     },
@@ -384,7 +364,6 @@ export default {
       return Object.entries(REGIONS).filter(([value]) => regions.has(value)).map(([value, label]) => ({ value, label }))
     },
 
-    /** وصف الفلترة الحالية لتقرير المشرفين (مثل: بكالوريوس · طالبات · غزة) */
     filterLabel() {
       const f = this.f
       return [
@@ -405,7 +384,6 @@ export default {
       return !!this.q || Object.values(this.f).some(Boolean)
     },
 
-    /** التخصص هو معيار الفرز الأساسي، ثم الدرجة، ثم رقم الشعبة */
     rows() {
       const q = this.q
       const f = this.f
@@ -424,7 +402,6 @@ export default {
         .sort((a, b) => a.spec.localeCompare(b.spec, 'ar') || a.degree.localeCompare(b.degree) || a.section.localeCompare(b.section, 'en', { numeric: true }))
     },
 
-
     studentsCount() {
       return this.rows.reduce((n, g) => n + g.shown.length, 0)
     },
@@ -436,18 +413,17 @@ export default {
   },
 
   watch: {
-    // تغيير القسم يصفّر التخصص إن خرج عن تخصصات القسم (تتابع قسم→تخصص)
     'f.dept'() {
       if (this.f.spec && !this.specSelectOptions.some((o) => o.value === this.f.spec)) this.f.spec = ''
     }
   },
 
   async created() {
-    useTeamsStore().fetchOrgCatalog().catch(() => {})
+    useTeamsStore().fetchOrgCatalog().catch(reportFailure('تعذّر تحميل الأقسام والتخصصات'))
     try {
       this.list = await loadGroups()
-    } catch {
-      this.$toast?.error('تعذّر تحميل المجموعات')
+    } catch (err) {
+      reportFailure('تعذّر تحميل المجموعات')(err)
     } finally {
       this.loading = false
     }
@@ -469,22 +445,20 @@ export default {
       this.loadSupProfile(g.supId)
     },
 
-    /** مهام وإعلانات المجموعة (GET /teams/{id}/tasks + /announcements) */
     async loadTimeline(id, force = false) {
       if (this.timelines[id] && !force) return
       this.timelines = { ...this.timelines, [id]: { loading: true, tasks: [], announcements: [] } }
       this.timelines = { ...this.timelines, [id]: { loading: false, ...(await loadGroupTimeline(id)) } }
     },
 
-    /** تفاعل المشرف مع كل مجموعة (GET /supervisors/{id}/profile → interaction.teams) */
     async loadSupProfile(id) {
       if (!id || this.supProfiles[id] || this.supLoading[id]) return
       this.supLoading = { ...this.supLoading, [id]: true }
       try {
         const { data } = await api.get(`/supervisors/${id}/profile`)
         this.supProfiles = { ...this.supProfiles, [id]: data }
-      } catch {
-        // تظهر "لا تتوفر بيانات نشاط"
+      } catch (err) {
+        reportFailure('تعذّر تحميل نشاط المشرف')(err)
       } finally {
         this.supLoading = { ...this.supLoading, [id]: false }
       }
@@ -505,7 +479,6 @@ export default {
       this.tlItem = { open: true, item }
     },
 
-    /** تقرير كل مشرف ومجموعاته (نوع المشروع، الدرجة، طلاب/طالبات، مكان التواجد) — بنفس الفلترة الحالية */
     async exportSupReport() {
       this.exporting = 'sups'
       try {

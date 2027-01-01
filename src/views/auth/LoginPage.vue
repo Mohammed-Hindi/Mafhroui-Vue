@@ -1,5 +1,4 @@
 <template>
-  <!-- تسجيل الدخول داخل قالب AuthSplit: البريد وكلمة المرور بأيقونات، "نسيت كلمة المرور؟"، زر الدخول المتوهّج -->
   <AuthSplit title="تسجيل الدخول" subtitle="أهلًا بك، أدخل بريدك الإلكتروني وكلمة المرور للمتابعة">
     <div v-if="authError" class="au-split-alert" role="alert"><AlertCircle :size="18" /> {{ authError }}</div>
 
@@ -86,7 +85,6 @@ export default {
       return emailOk && passwordOk
     },
 
-    // POST /login | body: { email, password }
     async handleSubmit() {
       if (!this.validate()) return
 
@@ -98,7 +96,6 @@ export default {
           return
         }
 
-        // لا نحوّل لوجهة لا يملك دور المستخدم صلاحيتها (كانت تُظهر صفحة 403 بعد الدخول)
         const redirect = this.$route.query.redirect
         let target = this.homeRoute
         if (typeof redirect === 'string' && redirect) {

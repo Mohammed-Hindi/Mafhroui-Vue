@@ -1,8 +1,5 @@
 <template>
-  <!-- sa-skin: هوية صفحة الهبوط (تدرّج، خطوط، حركة) للشريط العلوي والسايد بار والفوتر في كل لوحات التحكم -->
   <div :class="['min-h-screen bg-bg flex relative', isSuperAdmin && 'ucas-portal sa-skin']">
-    <!-- خلفية متحركة زخرفية — قطرات ماء + فقاعات، خلف كل المحتوى، لا تتفاعل مع الفأرة.
-         هوية الكلية (السوبر أدمن) مسطّحة بلا خلفيات متحركة -->
     <template v-if="!isSuperAdmin">
       <WaterBackground />
       <div aria-hidden="true" class="pointer-events-none fixed inset-0 overflow-hidden">
@@ -14,7 +11,6 @@
 
     <AppSidebar :nav-items="navItems" :role-label="roleLabel" />
 
-    <!-- زر القائمة (تحت lg): نفس الزر يفتح السايد بار ويغلقه، ويبقى مكانه فوق الـ Drawer ويتحوّل ☰ ← ✕ -->
     <button
       v-if="isSuperAdmin"
       type="button"
@@ -43,7 +39,6 @@
         </router-view>
       </main>
 
-      <!-- فوتر بوابة الكلية (201014): شريط رمادي فاتح بسطر الحقوق فقط — فوتر صفحة الهبوط لا يدخل لوحات التحكم -->
       <footer v-if="isSuperAdmin" class="portal-footer">
         <div class="portal-footer-in px-4 lg:px-6">
           <span>{{ year }} © جميع الحقوق محفوظة لـ <router-link :to="homeRoute">منصة {{ appName }}</router-link> في <a href="https://www.ucas.edu.ps" target="_blank" rel="noopener">الكلية الجامعية للعلوم التطبيقية</a></span>
@@ -52,7 +47,6 @@
       </footer>
     </div>
 
-    <!-- زر العودة للأعلى بهوية مسار (حلقة تقدّم التمرير) -->
     <BackToTop v-if="isSuperAdmin" />
   </div>
 </template>
@@ -69,13 +63,6 @@ import { useUiStore } from '@/stores/ui.store'
 import { NAV_ITEMS_BY_ROLE } from '@/utils/navConfig'
 import { ROLE_LABELS, APP_NAME } from '@/utils/constants'
 
-/**
- * تخطيط لوحات التحكم الموحّد لكل الأدوار (سوبر أدمن/لجنة/مشرف/طالب).
- * عناصر القائمة تُشتق من دور المستخدم الحالي عبر NAV_ITEMS_BY_ROLE — لا layout مخصص لكل دور.
- *
- * السوبر أدمن يأخذ هوية الكلية (UCAS): data-brand="ucas" على <html> يحوّل كل التوكنز
- * (بما فيها المودالات والقوائم المنقولة لـ <body>) — المرجع: docs/design/UCAS_DESIGN_SYSTEM.md
- */
 export default {
   name: 'DashboardLayout',
 
@@ -85,7 +72,6 @@ export default {
     return {
       year: new Date().getFullYear(),
       appName: APP_NAME,
-      // فريق التطوير — سطر حقوق بأسمائهم فقط أسفل الفوتر
       devs: ['انس محمد الشنطي', 'محمد زياد الغول', 'محمد رفعت سامي النونو', 'محمد هشام الهندي']
     }
   },
@@ -94,7 +80,6 @@ export default {
     ...mapState(useAuthStore, ['userRole', 'homeRoute', 'usesPortal']),
     ...mapState(useUiStore, ['sidebarOpen', 'pendingProposals']),
 
-    /** واجهة البوابة: الإدارة العامة ولجنة الإشراف */
     isSuperAdmin() {
       return this.usesPortal
     },
@@ -102,13 +87,11 @@ export default {
     navItems() {
       const items = NAV_ITEMS_BY_ROLE[this.userRole] || []
       if (!this.pendingProposals) return items
-      // المقترحات المنتظرة: دائرة حمرا بعددها بالسايد بار تجذب للإجراء المطلوب
       const mark = (arr) => arr.map((it) => (it.to && it.to.endsWith('/proposals') ? { ...it, badge: this.pendingProposals } : it))
       const grouped = items[0] && Object.prototype.hasOwnProperty.call(items[0], 'items')
       return grouped ? items.map((g) => ({ ...g, items: mark(g.items) })) : mark(items)
     },
 
-    /** الأدوار التي تراجع المقترحات (تظهر لها نقطة الإجراء) */
     reviewsProposals() {
       return JSON.stringify(NAV_ITEMS_BY_ROLE[this.userRole] || []).includes('/proposals')
     },
@@ -127,7 +110,6 @@ export default {
       }
     }
   },
-
 
   created() {
     if (this.reviewsProposals) this.fetchPendingProposals()

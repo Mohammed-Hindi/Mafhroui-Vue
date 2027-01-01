@@ -1,5 +1,4 @@
 <template>
-  <!-- فوتر موقع الكلية (200153): كحلي بأربعة أعمدة، عناوين بيضاء تحتها خط تدرج قصير، وخط تدرج فوق الحقوق -->
   <footer class="us-footer">
     <div class="us-wrap us-footer-cols">
       <div class="us-footer-brand-col">
@@ -38,9 +37,7 @@
       </div>
     </div>
 
-    <!-- شريط الحقوق السفلي؛ السنة من تاريخ الجهاز -->
     <div class="us-footer-bar">
-      <!-- الحقوق في المنتصف؛ الضغط على "منصة مسار" يُظهر أسماء المطورين بحركة لمدة 10 ثوانٍ ثم تختفي -->
       <div class="us-wrap us-footer-copy">
         <p>{{ year }} © جميع الحقوق محفوظة لـ <button type="button" class="us-credit-btn" :aria-expanded="showDevs" @click="revealDevs">منصة {{ APP_NAME }}</button></p>
         <Transition name="us-devs">
@@ -59,6 +56,7 @@
 </template>
 
 <script setup>
+import { reportFailure } from '@/utils/reportFailure'
 import { nextTick, onBeforeUnmount, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { Mail, MapPin, Phone } from 'lucide-vue-next'
@@ -68,8 +66,7 @@ import { CONTACT, APP_NAME, APP_DESCRIPTION, LANDING_LINKS } from '@/utils/const
 
 const landingStore = useLandingStore()
 const { departments } = storeToRefs(landingStore)
-// الأقسام لعمود الفوتر (تُجلب مرة واحدة حتى خارج الصفحة الرئيسية)
-if (!departments.value.length) landingStore.fetchDepartments().catch(() => {})
+if (!departments.value.length) landingStore.fetchDepartments().catch(reportFailure('تعذّر تحميل الأقسام'))
 const year = new Date().getFullYear()
 
 const DEVELOPERS = [
@@ -80,12 +77,10 @@ const DEVS_MS = 10000
 const showDevs = ref(false)
 const devsKey = ref(0)
 let devsTimer = 0
-/** إظهار أسماء المطورين 10 ثوانٍ؛ ضغطة جديدة تعيد الحركة والعدّاد من البداية */
 const revealDevs = () => {
   clearTimeout(devsTimer)
   devsKey.value++
   showDevs.value = true
-  // نزول تلقائي لأسفل الصفحة حتى تظهر الأسماء كاملة
   nextTick(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' }))
   devsTimer = setTimeout(() => { showDevs.value = false }, DEVS_MS)
 }

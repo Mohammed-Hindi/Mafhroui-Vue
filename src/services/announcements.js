@@ -1,12 +1,7 @@
-// مراسلات الإدارة (إعلانات وملفات) — مشتركة بين لوحة الإدارة وصندوق الإعلانات لكل الأدوار
 import api, { sendEmail } from '@/services/api'
 
 export const CHANNELS = { platform: 'المنصة', whatsapp: 'واتساب', email: 'البريد' }
 
-/**
- * قناتا واتساب والبريد (للأشخاص: أعضاء اللجنة والمشرفون): يرسل لكل من لديه رقم/بريد ويرجع ملاحظات بما تعذّر.
- * people: [{ id, name, whatsapp, email }]
- */
 export async function notifyExternal(people, channels, subject, message) {
   const warnings = []
   if (channels.includes('whatsapp')) {

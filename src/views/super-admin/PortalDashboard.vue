@@ -1,6 +1,4 @@
 <template>
-  <!-- الرئيسية للإدارة العامة وللمشرف (نفس التصميم؛ المشرف يرى مجموعاته فقط):
-       الإحصاءات ← نشاط المشرفين والمجموعات (بحث + فلاتر + بروفايل) ← مهام وتكليفات كل مجموعة + الرسم البياني -->
   <div ref="root" class="dash">
     <section v-if="hero" class="sa-hero">
       <div class="sa-hero-in">
@@ -17,7 +15,6 @@
         <h2 class="dash-title">الرئيسية</h2>
       </header>
 
-      <!-- الإحصاءات -->
       <section class="hm-stats" aria-label="إحصاءات عامة">
         <div v-for="s in stats" :key="s.label" class="hm-stat">
           <span class="hm-stat-label">{{ s.label }}</span>
@@ -29,7 +26,6 @@
       </section>
     </template>
 
-    <!-- بطاقات المؤشّرات العامة (أعلى الهرم) — كل بطاقة رابط لقسمها -->
     <section class="dash-kpis" aria-label="المؤشرات العامة">
       <router-link v-for="k in kpis" :key="k.label" :to="k.to" class="dash-kpi">
         <span class="dash-kpi-ic"><component :is="k.icon" :size="18" /></span>
@@ -44,7 +40,6 @@
       </router-link>
     </section>
 
-    <!-- رسوم النظرة العامة (وسط الهرم): حالة المشاريع + التفاعل -->
     <section class="dash-charts">
       <article class="dash-card ov-card ov-card-wide">
         <div class="dash-card-head">
@@ -94,7 +89,6 @@
       </article>
     </section>
 
-    <!-- جدول البيانات (أسفل الهرم): المشرفون أو المجموعات، وفتح الصف يعرض كل تفاصيل المجموعة -->
     <section class="dash-card">
       <div class="dash-card-head">
         <h3>{{ isSup ? 'مجموعاتي وطلابي' : 'النشاط وحالة المشاريع' }}</h3>
@@ -125,7 +119,6 @@
         </template>
       </div>
 
-      <!-- جدول المشرفين: نشاطهم وآخر تفاعل (يمرَّر داخليًا) -->
       <div v-if="tab === 'sup'" class="hm-table-wrap hm-scroll">
           <table class="hm-table">
             <thead><tr><th>المشرف</th><th>التخصص</th><th class="hm-center">المجموعات</th><th>الطلاب</th><th>التفاعل</th><th>آخر تفاعل</th><th>نوع التفاعل</th></tr></thead>
@@ -149,10 +142,8 @@
       </div>
       <p v-if="tab === 'sup'" class="hm-count">{{ supRows.length }} مشرف</p>
 
-      <!-- المجموعات: نظرة عامة على الشعب، وفتح أيّ شعبة يعرض كل ما يخصها (طلاب + مهام + تفاعل) -->
       <template v-else>
 
-      <!-- جدول المجموعات: صف لكل شعبة، والضغط عليه يفتح كل ما يخصها -->
       <div v-if="!taskGroup" class="hm-table-wrap hm-scroll">
         <table class="hm-table">
           <thead><tr><th>الشعبة</th><th data-rt-show>المشروع</th><th v-if="!isSup">المشرف</th><th class="hm-center">المهام</th><th>التقدّم</th><th class="hm-center">الحالة</th></tr></thead>
@@ -174,7 +165,6 @@
         </table>
       </div>
 
-      <!-- تفاصيل الشعبة المختارة -->
       <template v-else-if="selectedGroup">
         <header class="hm-detail-head">
           <div>
@@ -188,7 +178,6 @@
           <span class="dash-chip">{{ detailMembers.length }} طالب</span>
         </header>
 
-        <!-- مؤشرات سريعة عن المجموعة -->
         <div class="hm-detail-kpis">
           <span class="hm-kpi"><b class="mono">{{ selectedGroup.percentage }}%</b><span>الإنجاز</span></span>
           <span class="hm-kpi"><b class="mono">{{ selectedGroup.done }}/{{ selectedGroup.tasksTotal }}</b><span>المهام المكتملة</span></span>
@@ -196,7 +185,6 @@
           <span class="hm-kpi"><b>{{ DEGREES[selectedGroup.degree] }}</b><span>الفئة</span></span>
         </div>
 
-        <!-- طلاب الشعبة: الأسماء، والضغط يفتح البروفايل -->
         <div class="hm-detail-students">
           <h4>الطلاب <small>{{ detailMembers.length }}</small></h4>
           <ul v-if="detailMembers.length" class="hm-student-cards">
@@ -220,7 +208,6 @@
 
         <div class="hm-health-grid">
           <div class="hm-health-tasks">
-            <!-- جدول مهام الشعبة: الضغط على الصف يفتح تفاصيلها وحالتها — بلا سكرول أفقي -->
             <div class="hm-table-wrap hm-scroll hm-noscroll">
               <table class="hm-table hm-table-fit">
                 <thead><tr><th>المهمة / التكليف</th><th>المكلّفون</th><th>تاريخ الإصدار</th><th>موعد التسليم</th><th>الحالة</th></tr></thead>
@@ -292,6 +279,7 @@
 </template>
 
 <script>
+import { reportFailure, reportRejected } from '@/utils/reportFailure'
 import { ref } from 'vue'
 import { mapState } from 'pinia'
 import { ChevronDown, Search, Printer, ArrowRight, ArrowUpLeft, Layers, GraduationCap, ListChecks, Gauge, UserCheck, Users } from 'lucide-vue-next'
@@ -326,7 +314,6 @@ export default {
 
   components: { ChevronDown, ArrowRight, ArrowUpLeft, CountUp, Search, Printer, ProfileModal, BaseSelect, SlideTable },
 
-  /** حركة الصفحة (الإدارة العامة): البانر يدخل عند الفتح، البطاقات تصعد عند الوصول إليها، والصفوف تتوالى بعد وصول البيانات */
   setup() {
     const root = ref(null)
     const auth = useAuthStore()
@@ -335,7 +322,6 @@ export default {
         gsap.timeline({ delay: 0.15 })
           .from(el.querySelectorAll('.sa-hero-text > *'), { y: 24, autoAlpha: 0, duration: 0.7, ease: 'power3.out', stagger: 0.12 })
           .from(el.querySelectorAll('.sa-stat, .dash-kpi'), { y: 20, autoAlpha: 0, duration: 0.6, ease: 'power2.out', stagger: 0.08 }, '-=0.3')
-        // البطاقات تصعد مباشرة بعد البانر (بلا ScrollTrigger: مواضعه تُحسب قبل وصول البيانات فتبقى البطاقات مخفية)
         gsap.from(el.querySelectorAll('.dash-card'), { y: 30, autoAlpha: 0, duration: 0.7, ease: 'power3.out', stagger: 0.1, delay: 0.35, clearProps: 'all' })
       })
     }
@@ -398,11 +384,9 @@ export default {
     },
 
     firstName() {
-      // تخطّي الألقاب المختصرة ("م."، "د."، "أ.") إلى الاسم الأول
       return (this.userName || '').split(/\s+/).find((w) => w && !w.endsWith('.')) || 'بك'
     },
 
-    /** بطاقات المؤشّرات (أعلى الهرم): كل بطاقة رقم + أيقونة + رابط للقسم المناسب */
     kpis() {
       const p = this.isSup ? '/supervisor' : '/committee'
       const icons = this.isSup ? [Layers, GraduationCap, ListChecks, Gauge] : [Layers, GraduationCap, UserCheck, Users]
@@ -412,8 +396,6 @@ export default {
       return this.stats.map((s, i) => ({ ...s, icon: icons[i] || Layers, to: tos[i] || `${p}/teams` }))
     },
 
-    /** منحنى تقدّم المشاريع (ناعم monotone cubic): نقطة لكل مجموعة بنسبة تقدّمها.
-     * أقل من نقطتين → إطار فارغ (شبكة فقط) بنفس الحجم بدل نص يكسر ارتفاع السيكشن. */
     projectTrend() {
       const vals = this.trendGroups.map((g) => g.percentage || 0)
       const W = 320
@@ -431,12 +413,10 @@ export default {
       return { ...frame, line, area, empty: false }
     },
 
-    /** مجموعات المخطط حسب فلتر الفئة (الكل / دبلوم / بكالوريوس) */
     trendGroups() {
       return this.statusDegree ? this.groups.filter((g) => g.degree === this.statusDegree) : this.groups
     },
 
-    /** حالة المشاريع: توزيع المجموعات حسب التقدّم + نسبة إنجاز المهام (ضمن الفئة المختارة) */
     overallStatus() {
       const b = { high: 0, mid: 0, low: 0 }
       let done = 0
@@ -458,7 +438,6 @@ export default {
       }
     },
 
-    /** رسم التفاعل الأفقي: أعلى المشرفين تفاعلًا (الإدارة) أو أعلى مجموعاتي تقدّمًا (المشرف) */
     barRows() {
       if (this.isSup) {
         return [...this.groups].sort((a, b) => b.percentage - a.percentage).slice(0, 6).map((g) => ({ id: g.id, name: g.name, value: g.percentage }))
@@ -466,7 +445,6 @@ export default {
       return [...this.supervisors].sort((a, b) => b.activity - a.activity).slice(0, 6).map((s) => ({ id: s.id, name: s.name, value: s.activity }))
     },
 
-    /** آخر المهام الموكلة (GET /committee/dashboard-stats → latest_tasks) */
     tasks() {
       return normalizeTasks(this.raw.latest_tasks)
     },
@@ -475,13 +453,11 @@ export default {
       return this.supList.map((s) => {
         const groups = this.groups.filter((g) => g.supId === s.id)
         const students = groups.reduce((n, g) => n + g.members.length, 0)
-        // التفاعل من /supervisors/{id}/profile، وإلى أن يصل: متوسط تقدّم مجموعاته
         const fallback = groups.length ? Math.round(groups.reduce((n, g) => n + g.percentage, 0) / groups.length) : 0
         return { ...s, groups, students, activity: Math.round(this.supActivity[s.id] ?? fallback), ...this.lastInteraction(s, groups) }
       })
     },
 
-    /** طلاب/طالبات: من الخادم إن توفّر، وإلا من حقل gender في قائمة الطلاب */
     genderCount() {
       if (this.isSup) {
         const all = this.groups.flatMap((x) => x.members)
@@ -513,19 +489,16 @@ export default {
       ]
     },
 
-    /** التخصصات من دليل الهيكل الأكاديمي — تظهر الإضافات الجديدة ولو بلا مشرفين بعد */
     specOptions() {
       return this.specializationFilterOptions
     },
 
-    /** خريطة اسم التخصص ← اسم القسم (لفلاتر سكشن حالة المشاريع) */
     deptOfSpec() {
       const map = {}
       for (const s of this.specializations || []) map[s.name] = s.department?.name || ''
       return map
     },
 
-    /** فلاتر سكشن حالة المشاريع: القسم ← التخصص ← المشرف ← الشعبة، مربوطة ببعضها */
     statusDeptOptions() {
       return this.departmentFilterOptions
     },
@@ -540,7 +513,6 @@ export default {
         .map((s) => ({ id: s.id, name: s.name }))
     },
 
-    /** كل الشعب المطابقة للفلاتر (القسم/التخصص/المشرف) — مصدر النظرة العامة وقائمة فلتر الشعبة */
     statusGroups() {
       return this.groups
         .filter((g) =>
@@ -556,12 +528,10 @@ export default {
       return this.statusGroups.map((g) => ({ id: g.id, name: g.name }))
     },
 
-    /** الشعبة المختارة (لكل شعبة مجموعة واحدة) */
     selectedGroup() {
       return this.groups.find((g) => g.id === this.taskGroup) || null
     },
 
-    /** طلاب المجموعة المختارة بعد فلتر طلاب/طالبات (لعرض التفاصيل) */
     detailMembers() {
       return this.selectedGroup ? this.shownMembers(this.selectedGroup) : []
     },
@@ -572,7 +542,6 @@ export default {
         .sort((a, b) => b.activity - a.activity)
     },
 
-    /** فلتر طلاب/طالبات يخفي غير المطابقين داخل المجموعة، والمجموعة الفارغة تختفي */
     grpRows() {
       return this.groups
         .map((g) => ({ ...g, shown: g.members.filter((m) => !this.genderFilter || m.gender === this.genderFilter) }))
@@ -597,7 +566,6 @@ export default {
         .sort((a, b) => b.issued.localeCompare(a.issued))
     },
 
-    /** الرسم البياني يتبع المجموعة المختارة في فلتر المهام */
     chart() {
       const list = this.detailTasks.filter((t) => !this.taskGroup || t.groupId === this.taskGroup)
       return ['done', 'open', 'late'].map((key) => ({ key, label: STATE[key].label, count: list.filter((t) => t.state === key).length }))
@@ -611,7 +579,6 @@ export default {
       return this.chart.reduce((n, c) => n + c.count, 0)
     },
 
-    /** تقدّم كل مجموعة لها مهام (الأكثر مهامًا أولًا) — القائمة تمرَّر داخليًا */
     groupProgress() {
       return this.taskGroups
         .map((g) => {
@@ -628,7 +595,6 @@ export default {
     }
   },
 
-  /** فلاتر سكشن حالة المشاريع مربوطة: تغيير الأعلى يصفّر ما تحته */
   watch: {
     fDept() {
       this.fSpec = ''
@@ -652,25 +618,23 @@ export default {
   async created() {
     if (this.isSup) return this.loadSupervisorHome()
     const ts = useTeamsStore()
-    if (!ts.departments.length || !ts.specializations.length) ts.fetchOrgCatalog()
-    const [groups, raw] = await Promise.allSettled([loadGroups(), loadDashboardStats()])
+    if (!ts.departments.length || !ts.specializations.length) ts.fetchOrgCatalog().catch(reportFailure('تعذّر تحميل الأقسام والتخصصات'))
+    const [groups, raw] = reportRejected('تعذّر تحميل بيانات اللوحة', await Promise.allSettled([loadGroups(), loadDashboardStats()]))
     this.groups = groups.value || []
     this.raw = raw.value || {}
     this.supList = await loadSupervisors(this.groups)
     api.get('/users', { params: { role: 'student', per_page: 1000 } }).then(({ data }) => {
       const rows = Array.isArray(data) ? data : data.data || []
       this.studentGenders = { male: rows.filter((u) => u.gender === 'male').length, female: rows.filter((u) => u.gender === 'female').length }
-    }).catch(() => {})
+    }).catch(reportFailure('تعذّر تحميل أعداد الطلاب'))
     this.loading = false
-    // الإدارة العامة: صفوف الجداول تتوالى بعد وصول البيانات
     this.animateRows()
-    // متوسط تفاعل كل مشرف — طلب لكل مشرف بالتوازي
     this.supList.forEach(async (s) => {
       try {
         const { data } = await api.get(`/supervisors/${s.id}/profile`)
         this.supActivity = { ...this.supActivity, [s.id]: data.interaction?.average_activity ?? 0 }
-      } catch {
-        // يبقى متوسط تقدّم المجموعات
+      } catch (err) {
+        reportFailure('تعذّر تحميل نشاط بعض المشرفين')(err)
       }
     })
   },
@@ -679,7 +643,6 @@ export default {
     formatDateTime,
     levelClass: level,
 
-    /** مهام الشعبة المختارة من الخادم (GET /teams/{id}/tasks) — لجدول المهام والرسم البياني */
     async loadDetailTasks(id) {
       this.detailTasksLoading = true
       this.detailTasks = []
@@ -687,43 +650,40 @@ export default {
         const { data } = await api.get(`/teams/${id}/tasks`)
         const rows = (data?.data || data || []).map((t) => ({ ...t, team_id: t.team_id ?? id }))
         if (this.taskGroup === id) this.detailTasks = normalizeTasks(rows)
-      } catch {
-        this.$toast?.error('تعذّر تحميل مهام الشعبة')
+      } catch (err) {
+        reportFailure('تعذّر تحميل مهام الشعبة')(err)
       } finally {
         this.detailTasksLoading = false
       }
     },
 
-    /** المشرف: مجموعاته فقط (loadGroups يقصرها عليه) ومهامها من /teams/{id}/tasks — لا يملك صلاحية إحصاءات اللجنة */
     async loadSupervisorHome() {
-      // آخر نسخة من الجلسة تُعرض فورًا ثم تُحدَّث بالخلفية؛ أول مرة: المجموعات فور وصولها ثم المهام
       const KEY = `sup-home:${localStorage.getItem(STORAGE_KEYS.SEMESTER) || ''}`
       try {
         const cached = JSON.parse(sessionStorage.getItem(KEY) || 'null')
         if (cached) Object.assign(this, { groups: cached.groups, raw: cached.raw, loading: false, tasksLoading: false })
       } catch {
-        // بلا كاش
+        sessionStorage.removeItem(KEY)
       }
       try {
         this.groups = await loadGroups()
-      } catch {
-        if (this.loading) this.$toast?.error('تعذّر تحميل بيانات الرئيسية')
+      } catch (err) {
+        reportFailure('تعذّر تحميل بيانات الرئيسية')(err)
       }
       if (this.loading) {
         this.loading = false
         this.animateRows()
       }
-      const lists = await Promise.allSettled(this.groups.map((g) => api.get(`/teams/${g.id}/tasks`)))
+      const lists = reportRejected('تعذّر تحميل بيانات اللوحة', await Promise.allSettled(this.groups.map((g) => api.get(`/teams/${g.id}/tasks`))))
       this.raw = { latest_tasks: lists.flatMap((r, i) => (r.value?.data?.data || r.value?.data || []).map((t) => ({ ...t, team_id: t.team_id ?? this.groups[i].id }))) }
       this.tasksLoading = false
       try {
         sessionStorage.setItem(KEY, JSON.stringify({ groups: this.groups, raw: this.raw }))
-      } catch {
-        // التخزين ممتلئ أو محظور
+      } catch (err) {
+        console.warn('sup-home cache', err)
       }
     },
 
-    // الصفوف تتوالى بعد وصول البيانات
     animateRows() {
       if (this.hero && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         this.$nextTick(() => gsap.from(this.$refs.root.querySelectorAll('.hm-table tbody tr'), { x: 18, autoAlpha: 0, duration: 0.4, ease: 'power2.out', stagger: 0.03, clearProps: 'all' }))
@@ -734,17 +694,11 @@ export default {
       return pct(n, this.chartTotal)
     },
 
-    /**
-     * آخر تفاعل للمشرف: last_active_at (آخر استخدام للمنصة) + آخر مهمة أضافها لمجموعاته من latest_tasks.
-     * ponytail: الخادم لا يوفّر سجل أفعال لكل مستخدم، فالنوع محصور في "إضافة مهمة" أو "دخول المنصة"؛
-     * يتوسّع عند إضافة endpoint لسجل AuditLog حسب المستخدم.
-     */
     lastInteraction(s, groups) {
       const ids = groups.map((g) => g.id)
       const task = this.tasks.filter((t) => ids.includes(t.groupId) && t.createdAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
       const active = s.lastActive ? new Date(s.lastActive) : null
       const taskAt = task ? new Date(task.createdAt) : null
-      // المهمة هي آخر تفاعل إن لم يُسجَّل استخدام بعدها بأكثر من ساعة
       if (taskAt && (!active || active - taskAt < 3600000)) return { lastAt: task.createdAt, lastAction: `إضافة مهمة «${task.title}»` }
       if (active) return { lastAt: s.lastActive, lastAction: 'دخول واستخدام المنصة' }
       return { lastAt: null, lastAction: 'لا يوجد تفاعل بعد' }
@@ -759,12 +713,10 @@ export default {
       return this.supList.find((s) => s.id === id)?.name || '—'
     },
 
-    /** طلاب المجموعة بعد فلتر طلاب/طالبات (بلا فلتر: كلهم) */
     shownMembers(g) {
       return this.genderFilter ? g.members.filter((m) => m.gender === this.genderFilter) : g.members
     },
 
-    /** مسار منحنى ناعم يمرّ بالنقاط دون تجاوزها (monotone cubic — Fritsch–Carlson) */
     monotonePath(pts) {
       const n = pts.length
       if (n === 0) return ''
@@ -783,7 +735,6 @@ export default {
       return d
     },
 
-    /** شارة حالة المجموعة حسب نسبة التقدّم (للعمود «الحالة» في جدول المجموعات) */
     groupStatus(p) {
       if (p >= 70) return { label: 'متقدّمة', cls: 'is-high' }
       if (p >= 35) return { label: 'متوسّطة', cls: 'is-mid' }
@@ -797,7 +748,6 @@ export default {
       this.profileOpen = true
     },
 
-    /** تقرير PDF: كل مشرف (حسب البحث والتخصص) مع مجموعاته ونوع المشروع والدرجة والفئة والمكان */
     async exportSupReport() {
       this.exporting = true
       try {

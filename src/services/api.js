@@ -4,7 +4,6 @@ import { normalizeError, readBlobError } from '@/utils/errorDetails'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api',
-  // مهلة لكل طلب حتى لا يتعلّق الاتصال إلى ما لا نهاية عند تعثّر الخادم
   timeout: 20000,
   headers: {
     'Content-Type': 'application/json',
@@ -12,8 +11,6 @@ const api = axios.create({
   },
 })
 
-// إعادة المحاولة على الأعطال المؤقتة: بوّابة/خدمة غير متاحة/مهلة، أو انقطاع شبكة.
-// تقتصر على GET (آمنة التكرار) مع تراجع أُسّي وقليل من العشوائية، واحترام Retry-After.
 const RETRY_STATUSES = [408, 425, 429, 502, 503, 504]
 const MAX_RETRIES = 2
 
@@ -22,7 +19,6 @@ function shouldRetry(error) {
   if (!config || config.__noRetry) return false
   if ((config.method || 'get').toLowerCase() !== 'get') return false
   if ((config.__retryCount || 0) >= MAX_RETRIES) return false
-  // انقطاع شبكة/مهلة (بلا استجابة) أو حالة مؤقتة معروفة
   if (!error.response) return error.code !== 'ERR_CANCELED'
   return RETRY_STATUSES.includes(error.response.status)
 }
@@ -30,7 +26,7 @@ function shouldRetry(error) {
 function retryDelay(attempt, error) {
   const retryAfter = Number(error.response?.headers?.['retry-after'])
   if (retryAfter > 0) return Math.min(retryAfter * 1000, 5000)
-  return 400 * 2 ** attempt + Math.random() * 200 // ‎400‎→‎800‎ms تقريبًا + عشوائية
+  return 400 * 2 ** attempt + Math.random() * 200
 }
 
 api.interceptors.request.use((config) => {
@@ -44,9 +40,6 @@ api.interceptors.request.use((config) => {
     config.params = { ...config.params, term_id: termId }
   }
 
-  // رفع الملفات (multipart) والعمليات الجماعية الثقيلة (استيراد/تراجع، إشعار جماعي، مهام دفعة)
-  // قد تتجاوز المهلة الافتراضية (20s) فيُلغى الطلب رغم أن الخادم
-  // قد يكون أتمّ العملية — امنحها مهلة أوسع.
   const isUpload = typeof FormData !== 'undefined' && config.data instanceof FormData
   if (isUpload) config.headers.delete('Content-Type')
   const isBulk = /\/(import\/(confirm|revert)|sync\/|notify\/bulk\/send|tasks\/batch)/.test(config.url || '')
@@ -60,7 +53,6 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    // عطل مؤقت على طلب GET: انتظر ثم أعد المحاولة قبل اعتباره فشلًا
     if (shouldRetry(error)) {
       const config = error.config
       config.__retryCount = (config.__retryCount || 0) + 1
@@ -94,7 +86,6 @@ api.interceptors.response.use(
 
 export const sendEmail = ({ to, subject, message }) => api.post('/email/send', { to, subject, message })
 
-// تطبيع رقم الواتساب لصيغة الـ API (970/972 + رقم المحمول). يُرجِع '' إن تعذّر.
 export const normalizeWhats = (raw) => {
   const digits = String(raw || '').replace(/\D/g, '')
   if (!digits) return ''
@@ -102,8 +93,6 @@ export const normalizeWhats = (raw) => {
   return /^(970|972)5\d{8}$/.test(full) ? full : ''
 }
 
-// إرسال رسالة واتساب عبر الويب هوك (القناة التلقائية) — مستلم واحد أو قائمة.
-// يتجاهل الأرقام غير الصالحة ويرسل الباقي؛ يُرجِع عدد الرسائل المُدرَجة بالطابور.
 export const sendWhatsapp = async (recipients, message, context = 'reminder') => {
   const list = (Array.isArray(recipients) ? recipients : [recipients])
     .map((r) => ({ phone: normalizeWhats(r.phone ?? r.whats ?? r.whatsapp), name: r.name || undefined, user_id: r.user_id ?? r.id ?? undefined }))

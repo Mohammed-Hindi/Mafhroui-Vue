@@ -1,3 +1,4 @@
+import { reportFailure } from '@/utils/reportFailure'
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import api from '@/services/api'
@@ -18,7 +19,6 @@ export const useUiStore = defineStore('ui', () => {
   const activeSemesterId = ref(localStorage.getItem(STORAGE_KEYS.SEMESTER) || null)
   const semestersLoading = ref(false)
 
-  // عدّاد المقترحات بانتظار المراجعة — يُظهر نقطة إجراء بالسايد بار
   const pendingProposals = ref(0)
 
   const setLoading = (status) => {
@@ -63,7 +63,6 @@ export const useUiStore = defineStore('ui', () => {
     toasts.value = toasts.value.filter((toast) => toast.id !== id)
   }
 
-  // GET /academic-terms → [{ id, name, is_current }]
   const fetchSemesters = async () => {
     semestersLoading.value = true
     try {
@@ -83,13 +82,12 @@ export const useUiStore = defineStore('ui', () => {
     }
   }
 
-  // GET /proposals?status=pending → عدد المقترحات المنتظرة (للنقطة الحمراء بالسايد بار)
   const fetchPendingProposals = async () => {
     try {
       const { data } = await api.get('/proposals', { params: { status: 'pending' } })
       pendingProposals.value = (Array.isArray(data) ? data : data.data || []).length
-    } catch {
-      // يبقى العدّاد كما هو
+    } catch (err) {
+      reportFailure('تعذّر تحديث عدد المقترحات المعلّقة')(err)
     }
     return pendingProposals.value
   }
@@ -99,21 +97,18 @@ export const useUiStore = defineStore('ui', () => {
     localStorage.setItem(STORAGE_KEYS.SEMESTER, id)
   }
 
-  // POST /academic-terms
   const createAcademicTerm = async (payload) => {
     const { data } = await api.post('/academic-terms', payload)
     await fetchSemesters()
     return data
   }
 
-  // PUT /academic-terms/{id}
   const updateAcademicTerm = async (id, payload) => {
     const { data } = await api.put(`/academic-terms/${id}`, payload)
     await fetchSemesters()
     return data
   }
 
-  // DELETE /academic-terms/{id}
   const deleteAcademicTerm = async (id) => {
     await api.delete(`/academic-terms/${id}`)
     await fetchSemesters()

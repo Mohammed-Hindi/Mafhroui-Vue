@@ -1,5 +1,4 @@
 <template>
-  <!-- حالة فارغة بهوية مسار: بطاقة بخلفية تدرّج خفيفة، أيقونة داخل دائرة متدرّجة بهالة، عنوان أزرق وخط تدرّج تحته -->
   <div class="es">
     <span class="es-icon">
       <component :is="icon" :size="30" :stroke-width="1.8" />

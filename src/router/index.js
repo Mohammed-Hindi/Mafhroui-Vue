@@ -33,7 +33,6 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
   scrollBehavior(to, from, savedPosition) {
-    // تحديث الصفحة يعيد دائمًا لأعلاها (الهيرو) حتى لو بقي #projects في الرابط أو موضع تمرير محفوظ
     if (from === START_LOCATION && performance.getEntriesByType('navigation')[0]?.type === 'reload') return { top: 0 }
     if (savedPosition) return savedPosition
     if (to.hash) return { el: to.hash, behavior: 'smooth' }
@@ -44,7 +43,6 @@ const router = createRouter({
 router.beforeEach(authGuard)
 router.afterEach(seoGuard)
 
-// الصفحات تُحمَّل كسولًا؛ بعد أول دخول للوحة تُجلب صفحات نفس القسم وقت فراغ المتصفح فيبقى التنقّل بينها فوريًا
 const prefetched = new Set()
 router.afterEach((to) => {
   const section = to.matched[0]

@@ -1,6 +1,4 @@
 <template>
-  <!-- مساحة الإعلانات أو الملفات (نفس نظام المهام): ملخص الجهات + فلاتر الخادم + قائمة المرسَلة (المرسل، الجهة، التاريخ، القنوات)
-       + تفاصيل الإرسال + نافذة إرسال جديد لمجموعات أو لجنة الإشراف أو المشرفين عبر المنصة وواتساب والبريد -->
   <div class="tk">
     <section class="hm-stats tk-stats bc-stats" aria-label="ملخص المرسَلة">
       <button v-for="s in stats" :key="s.value" type="button" :class="['hm-stat', fAudience === s.value && 'is-active']" @click="fAudience = fAudience === s.value ? '' : s.value">
@@ -32,7 +30,6 @@
           <option value="">كل المجموعات</option>
           <option v-for="g in groupOptions" :key="g.id" :value="g.id">{{ g.label }}</option>
         </select>
-        <!-- المشرف: المجموعة + التخصص والفئة -->
         <template v-if="isSupervisor">
           <select v-model="fSpec" class="gr-select" aria-label="التخصص">
             <option value="">كل التخصصات</option>
@@ -83,7 +80,6 @@
       </SlideTable>
     </section>
 
-    <!-- تفاصيل الإرسال -->
     <BaseModal :model-value="!!detail" :title="detail ? (detail.title || 'بلا عنوان') : ''" size="lg" @update:model-value="!$event && (detail = null)">
       <div v-if="detail" class="bc-detail">
         <dl class="tk-meta bc-meta">
@@ -107,11 +103,8 @@
       </template>
     </BaseModal>
 
-    <!-- إرسال جديد -->
     <BaseModal v-model="composer" :title="isFile ? 'إرسال ملف' : 'إعلان جديد'" size="xl">
-      <!-- فورم مكدّس كقسم واحد متصل بلا عناوين فرعية: قالب (اختياري) ← تفاصيل ← مستلمون ← قنوات -->
       <div class="as-form as-flow">
-      <!-- قالب جاهز: أكورديون يفتح/يتسكّر، اختياره يعبّئ العنوان والنص -->
       <details v-if="!isSupervisor" class="as-acc">
         <summary class="as-acc-head">
           <Paperclip :size="15" />
@@ -174,7 +167,6 @@
               <li v-else-if="!staffVisible.length" class="gr-empty">لا توجد نتائج مطابقة</li>
             </ul>
           </div>
-          <!-- المحدَّدون كرقائق قابلة للإزالة (لا تظهر مع "كل المجموعات") -->
           <div v-if="audience !== 'all' && targets.length" class="tk-picked">
             <span v-for="t in targets" :key="t.id" class="tk-picked-chip">
               {{ t.name }}
@@ -184,7 +176,6 @@
         </div>
       </section>
 
-      <!-- قنوات الإرسال (للإدارة العامة ولجنة الإشراف فقط) -->
       <section v-if="!isSupervisor" class="tk-sec">
         <div class="tk-sec-body">
           <ChannelPicker v-model="form.channels" :restricted="!isStaffAudience" />
@@ -206,6 +197,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { ChevronDown, Paperclip, Plus, Search, Send, Trash2, X } from 'lucide-vue-next'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import SlideTable from '@/components/ui/SlideTable.vue'
@@ -231,7 +223,6 @@ export default {
   components: { AttachmentList, BaseModal, SlideTable, ChannelPicker, FileDropzone, GroupPicker, TemplatePicker, ChevronDown, Paperclip, Plus, Search, Send, Trash2, X },
 
   props: {
-    /** announcement | file */
     type: { type: String, required: true },
     groups: { type: Array, default: () => [] }
   },
@@ -272,8 +263,6 @@ export default {
   computed: {
     ...mapState(useAuthStore, ['userRole', 'user']),
     ...mapState(useTeamsStore, ['specializationFilterOptions']),
-    /** الإرسال للجنة الإشراف للإدارة العامة وحدها؛ اللجنة ترسل للمشرفين والمجموعات */
-    /** المشرف: نفس الصفحة بصلاحياته — إعلانات مجموعاته وملفات مشاريعها */
     isSupervisor() {
       return this.userRole === 'supervisor'
     },
@@ -283,7 +272,6 @@ export default {
     isFile() {
       return this.type === 'file'
     },
-    /** التخصصات من دليل الهيكل الأكاديمي — تشمل ما أُضيف حديثًا */
     specNames() {
       return this.specializationFilterOptions.map((o) => o.value)
     },
@@ -293,18 +281,15 @@ export default {
     groupOptions() {
       return this.groupPool('group').map((g) => ({ id: g.id, label: g.section ? `شعبة ${g.section} — ${g.name}` : g.name }))
     },
-    /** المشرفون أصحاب مجموعات مطابِقة للتخصص/الفئة المختارة (وإلا كل المشرفين) */
     supOptions() {
       if (!(this.fSpec || this.fGender)) return this.supervisors
       const ids = new Set(this.groupPool('sup').map((g) => g.sup?.id).filter(Boolean))
       return this.supervisors.filter((s) => ids.has(s.id))
     },
-    /** أعداد الخادم لكل جهة (تتبع كل الفلاتر ما عدا الجهة نفسها) — الضغط على رقم يفلتر بالجهة */
     stats() {
       return [
         { value: '', dot: 'all', label: this.isFile ? 'كل الملفات' : 'كل الإعلانات', count: this.counts.all ?? 0 },
         { value: 'groups', dot: 'in_progress', label: 'للمجموعات', count: this.counts.groups ?? 0 },
-        // الإرسال للجنة الإشراف للإدارة العامة وحدها
         ...(this.isAdmin ? [{ value: 'committee', dot: 'review', label: 'للجنة الإشراف', count: this.counts.committee ?? 0 }] : []),
         ...(this.isSupervisor ? [] : [{ value: 'supervisors', dot: 'done', label: 'للمشرفين', count: this.counts.supervisors ?? 0 }])
       ]
@@ -312,7 +297,6 @@ export default {
     hasFilters() {
       return !!(this.q || this.fAudience || this.fMember || this.fGroup || this.fSup || this.fSpec || this.fGender)
     },
-    /** GET /announcements/sent — كل فلتر يُرسل مستقلًا ويُطبّق في الخادم */
     params() {
       const p = { type: this.isFile ? 'file' : '', audience: this.fAudience, user_id: this.fMember, team_id: this.fGroup, supervisor_id: this.fSup, q: this.q }
       return Object.fromEntries(Object.entries(p).filter(([, v]) => v !== ''))
@@ -326,14 +310,12 @@ export default {
     staffList() {
       return this.audience === 'supervisors' ? this.supervisors : this.committee
     },
-    /** خطوة القوالب أولًا للإدارة العامة ولجنة الإشراف (المشرف بلا قوالب) */
     off() {
       return this.isSupervisor ? 0 : 1
     },
     steps() {
       return [...(this.off ? ['القوالب'] : []), this.isFile ? 'تفاصيل الملف' : 'تفاصيل الإعلان', 'المستلمون', 'المراجعة والإرسال']
     },
-    /** قائمة اللجنة/المشرفين بعد البحث بالاسم أو البريد */
     staffVisible() {
       const q = this.staffQ.toLowerCase()
       return q ? this.staffList.filter((m) => `${m.name} ${m.email}`.toLowerCase().includes(q)) : this.staffList
@@ -371,12 +353,11 @@ export default {
   },
 
   async created() {
-    useTeamsStore().fetchOrgCatalog()
+    useTeamsStore().fetchOrgCatalog().catch(reportFailure('تعذّر تحميل الأقسام والتخصصات'))
     this.load()
     const people = (role) => api.get('/users', { params: { role } })
       .then(({ data }) => (data.data || data).map((u) => ({ id: u.id, name: u.name, email: u.email || '', whatsapp: u.whatsapp || '' })))
-      .catch(() => [])
-    // المشرف يرسل لمجموعاته فقط فلا يحتاج قوائم اللجنة والمشرفين
+      .catch(reportFailure('تعذّر تحميل قائمة المستلمين', []))
     if (!this.isSupervisor) [this.committee, this.supervisors] = await Promise.all([people('committee'), people('supervisor')])
   },
 
@@ -385,7 +366,6 @@ export default {
   },
 
   methods: {
-    /** المجموعات المطابِقة للفلاتر النشطة (المشرف/التخصص/الفئة) عدا الفلتر المستبعد — أساس الخيارات المتتالية */
     groupPool(exclude) {
       return this.groups.filter((g) =>
         (exclude === 'sup' || !this.fSup || g.sup?.id === this.fSup) &&
@@ -393,20 +373,17 @@ export default {
         (exclude === 'gender' || !this.fGender || groupGender(g) === this.fGender))
     },
 
-    /** إسقاط الفلاتر التي لم تعد ضمن الخيارات المتاحة بعد تغيّر فلتر أعلى */
     pruneFilters() {
       if (!this.groups.length) return
       if (this.fGroup && !this.groupOptions.some((o) => o.id === this.fGroup)) this.fGroup = ''
       if (this.fSpec && !this.specNames.includes(this.fSpec)) this.fSpec = ''
     },
 
-    /** فلتر متتالٍ: ينظّف الاختيارات غير المتوافقة ثم يعيد الجلب */
     cascade() {
       this.pruneFilters()
       this.load()
     },
 
-    /** القالب: تعبئة العنوان والنص، الانتقال لخطوة التفاصيل، ولمعة قصيرة على الحقول المعبّأة */
     useTemplate(fields) {
       Object.assign(this.form, fields)
       this.step = this.off
@@ -441,7 +418,6 @@ export default {
       return names.length > 3 ? `${names.slice(0, 3).join('، ')} و${names.length - 3} آخرين` : names.join('، ')
     },
 
-    /** DELETE /announcements/batch/{batch} — يختفي من صناديق كل المستلمين */
     async remove() {
       if (!window.confirm('سحب هذا الإرسال من كل المستلمين؟')) return
       this.removing = true
@@ -480,13 +456,11 @@ export default {
         : [...new Set([...this.memberSel, ...ids])]
     },
 
-    /** إزالة مستلم من رقائق المحدَّدين (مجموعة أو شخص حسب الجهة) */
     unpick(id) {
       if (this.isStaffAudience) this.memberSel = this.memberSel.filter((x) => x !== id)
       else this.selected = this.selected.filter((x) => x !== id)
     },
 
-    /** POST /announcements/send (المنصة) ثم واتساب/البريد إن اختيرتا (للمشرفين ولجنة الإشراف فقط) */
     async send() {
       const f = this.form
       const fd = new FormData()
@@ -514,7 +488,6 @@ export default {
         this.warnings = await notifyExternal(this.targets, f.channels, f.title || `${kind} من الإدارة العامة — مسار`, text)
       }
 
-      // وصل على المنصة؛ ملاحظات القنوات الإضافية تظهر كتنبيه ولا تُبقي النافذة (منعًا لإرسال مكرر)
       this.sending = false
       this.composer = false
       this.$toast?.success(this.isFile ? 'تم إرسال الملف' : 'تم نشر الإعلان')

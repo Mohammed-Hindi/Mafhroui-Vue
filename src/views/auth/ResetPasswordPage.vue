@@ -1,5 +1,4 @@
 <template>
-  <!-- يصل برابط الدعوة لمرة واحدة ومرتبط بالبريد: GET /invite/{token} للتحقق ثم POST /invite/{token}/accept -->
   <NewPasswordCards
     title="تعيين كلمة مرور جديدة" subtitle="اختر كلمة مرور قوية لحسابك في المنصة"
     :done="submitted" :blocked="blocked" :loading="isLoading || checking"
@@ -41,7 +40,6 @@ export default {
   },
 
   async mounted() {
-    // فحص حالة الرابط قبل عرض الفورم — يمنع ظهور الفورم لرابط مستخدم/منتهٍ (حتى في التصفح الخفي)
     if (!this.token) {
       this.blocked = true
       this.pageError = INVITE_ERRORS.invalid

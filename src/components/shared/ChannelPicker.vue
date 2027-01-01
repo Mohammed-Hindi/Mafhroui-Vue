@@ -1,5 +1,4 @@
 <template>
-  <!-- قنوات الإرسال: المنصة دائمًا، وواتساب/البريد للأشخاص فقط (أعضاء اللجنة والمشرفون) — مقيّدتان عند الإرسال للمجموعات -->
   <div class="pfield">
     <span>قنوات الإرسال</span>
     <div class="bc-channel-pick">
@@ -24,7 +23,6 @@ export default {
 
   props: {
     modelValue: { type: Array, default: () => ['platform'] },
-    /** الإرسال للمجموعات: واتساب والبريد مقيّدان */
     restricted: { type: Boolean, default: false }
   },
 
@@ -41,7 +39,6 @@ export default {
   },
 
   watch: {
-    // التحويل للمجموعات يلغي القناتين المقيّدتين
     restricted: {
       immediate: true,
       handler(r) {

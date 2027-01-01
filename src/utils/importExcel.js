@@ -1,6 +1,5 @@
 import { downloadBlob } from './exportReport'
 
-/** أعمدة نموذج استيراد الطلاب — نفس الترتيب يُستخدم بالقراءة والتنزيل */
 export const IMPORT_COLUMNS = [
   { key: 'num', label: 'رقم المجموعة', width: 14, required: true },
   { key: 'shu', label: 'الشعبة', width: 12 },
@@ -17,7 +16,6 @@ const EXAMPLE_ROW = {
   name: 'محمد أحمد العلي', uid: '3175099', whats: '0551234567', mail: 'student99@academy.edu.sa'
 }
 
-/** يبني ملف Excel فارغ بتنسيق احترافي (رأس مُلوّن + صف مثال) ليعرف المستخدم شكل البيانات المطلوبة */
 export async function downloadImportTemplate() {
   const { default: ExcelJS } = await import('exceljs')
 
@@ -54,7 +52,6 @@ export async function downloadImportTemplate() {
   )
 }
 
-/** يقرأ ملف Excel مرفوع (الورقة الأولى) ويحوّل صفوفه لكائنات حسب تطابق نص رأس العمود مع IMPORT_COLUMNS */
 export async function parseStudentsExcel(file) {
   const { default: ExcelJS } = await import('exceljs')
 
@@ -86,7 +83,6 @@ export async function parseStudentsExcel(file) {
   return rows
 }
 
-/** صف صالح = تحتوي كل الحقول required (num/name/uid) */
 export function isValidImportRow(row) {
   return IMPORT_COLUMNS.filter((c) => c.required).every((c) => Boolean(row[c.key]))
 }

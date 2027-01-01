@@ -1,10 +1,6 @@
 import { useUiStore } from '@/stores/ui.store'
 import { recallError, remember } from '@/utils/errorDetails'
 
-/**
- * يوفّر this.$toast داخل أي مكوّن Options API.
- * يكتب على ui.store، و ToastContainer.vue يعرض القائمة.
- */
 export default {
   install(app) {
     const toast = {

@@ -1,4 +1,3 @@
-// نماذج الكلية الرسمية بصيغة PDF — مطابقة لملفات "نمط التصميم": مجموعات الدبلوم/البكالوريوس (كشف شعبة) وجدول المناقشات
 import { escapeHtml as e, exportPagesPdf } from '@/utils/exportReport'
 import HEADER from '@/assets/images/ucas-header.png'
 import { REGIONS } from '@/utils/progressData'
@@ -6,33 +5,24 @@ import { COURSES, activeSemesterName } from '@/services/adminData'
 
 const DEGREE_LABEL = { diploma: 'دبلوم', bachelor: 'بكالوريوس' }
 
-
-// هوية مسار المطبوعة: ألوان منطفئة مشتقّة من تدرّج الكلية (أخضر←أزرق) بحواف حادة — بديلة عن الأسود/الأحمر الرسمي
 const BRAND = { ink: '#15314A', deep: '#0E5A86', line: '#A3B6C7', head: '#E9EFF4', headInk: '#123E5E', meta: '#EEF3F7', zebra: '#F4F7FA', brk: '#E4EDF3', online: '#B23A48' }
-// فاصل الهوية: شريط حادّ بتدرّج الكلية بدل الخط الأسود؛ m = الهامش (مع نزف للحواف)
 const RULE = (m) => `<div style="height:3px; margin:${m}; background:linear-gradient(90deg,#4C8F3F,#0E699C 55%,#064F86);"></div>`
 
 const FONT = `font-family:Arial,'Cairo',sans-serif; color:${BRAND.ink}; direction:rtl; background:#fff; box-sizing:border-box;`
-// خلايا الجدول: محاذاة رأسية للوسط مع هامش سفلي أوسع حتى لا يلتصق النص بالحد السفلي
 const CELL = `border:1px solid ${BRAND.line}; padding:9px 8px 15px; font-size:13px; vertical-align:middle;`
 const today = () => new Date().toLocaleDateString('en-GB')
 const phone = (w) => String(w || '').replace(/^970/, '')
 
-// ترويسة الكلية الرسمية (الشعار + الاسم بالعربي والإنجليزي + رائدة الإبداع) مستخرجة كما هي من نماذج الكلية
 const collegeHeader = (h = 76) => `<img src="${HEADER}" style="height:${h}px; display:block;">`
 
-// حقوق منصة مسار أسفل كل مطبوعة (شريط مطلق في أسفل الصفحة) — PDF بالبكسل
-// بلا letter-spacing (يفصل حروف العربي المتّصلة فتبدو مكسورة) وبلا span وسط الجملة وبلا تشكيل — نص واحد بلون واحد ليُرسَم سليمًا في html2canvas
 const creditBar = (bottom) => `<div style="position:absolute; bottom:${bottom}px; right:0; left:0; text-align:center; font-family:'Cairo',Arial,sans-serif; font-size:11px; font-weight:700; color:${BRAND.deep};">طباعة عبر منصة مسار · نظام إدارة مشاريع التخرج</div>`
 
-// خط الكشف: Cairo (محمّل في التطبيق) مع بديل، وألوان صريحة بـ !important حتى لا تتسرّب أنماط البوابة (رأس الجدول الأبيض) إلى الطباعة
 const RFONT = `font-family:'Cairo',Arial,sans-serif; color:${BRAND.ink}; direction:rtl; background:#fff; box-sizing:border-box; line-height:1.35;`
 const RTH = `border:1px solid ${BRAND.line} !important; padding:6px 6px 10px; font-size:13.5px; font-weight:700; background:${BRAND.head} !important; color:${BRAND.headInk} !important; text-align:center;`
 const RTD = `border:1px solid ${BRAND.line}; padding:5px 8px 9px; font-size:14px; color:${BRAND.ink}; line-height:1.35;`
 const META_L = `border:1px solid ${BRAND.line}; padding:5px 10px 9px; font-size:13.5px; font-weight:700; background:${BRAND.meta} !important; color:${BRAND.ink} !important; width:118px; white-space:nowrap;`
 const META_V = `border:1px solid ${BRAND.line}; padding:5px 10px 9px; font-size:14.5px; font-weight:700; color:${BRAND.ink};`
 
-/** كشف بأسماء الطلبة في شعبة — صفحة لكل مجموعة (نموذج "مجموعات الدبلوم/البكالوريوس"); filterLabel = الفلترة المطبّقة */
 function rosterPage(g, n, total, filterLabel = '') {
   const course = COURSES[g.degree] || COURSES.diploma
   const blanks = (tag, style) => `<${tag} style="${style} width:22px; padding:0;"></${tag}>`.repeat(8)
@@ -81,10 +71,6 @@ function rosterPage(g, n, total, filterLabel = '') {
   </div>`
 }
 
-/**
- * جدول مناقشات بنمط الكلية — صفحة أفقية لكل 6 صفوف (نموذج "جدول مناقشات البكالوريوس/الدبلوم")
- * rows: { n, section, sup, members: [{ name, online }], time, examiners: [], note } أو { isBreak: true }
- */
 function tablePages(titleHtml, rows) {
   const head = `<thead><tr>
     <th style="${RTH} width:90px;">الرقم</th><th style="${RTH} width:60px;">الشعبة</th><th style="${RTH} width:130px;">اسم المشرف</th>
@@ -104,7 +90,6 @@ function tablePages(titleHtml, rows) {
   const pages = []
   const total = Math.ceil(rows.length / 6)
   for (let i = 0; i < rows.length; i += 6) {
-    // ترويسة الكلية بالشعار في كل صفحة + العنوان في أول صفحة + رأس الجدول يتكرر
     pages.push(`
       <div style="${FONT} width:1123px; height:794px; padding:26px 60px 44px; position:relative;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -130,7 +115,6 @@ const dayLabel = (iso) => {
 
 const byDegree = (groups) => ['diploma', 'bachelor'].map((d) => [d, groups.filter((g) => g.degree === d)]).filter(([, list]) => list.length)
 
-/** كشف الشعب حسب الفلترة الحالية: المجموعات المفلترة فقط (بكالوريوس وحده، دبلوم وحده، أو كلاهما مرتّبين) */
 export function exportRosterPdf(groups, filterLabel = '') {
   const pages = []
   byDegree(groups).forEach(([, list]) => list.forEach((g) => pages.push(g)))
@@ -141,10 +125,6 @@ export function exportRosterPdf(groups, filterLabel = '') {
   })
 }
 
-/**
- * جدول المناقشات العام من مخطِّط المناقشات — صفحات لكل (يوم × درجة) كنموذج "جدول مناقشات البكالوريوس/الدبلوم"
- * plan: [{ section, sup, members, date, time, room, city, examiners, note, degree, spec }]
- */
 export function exportPlanPdf(plan) {
   const blocks = new Map()
   ;[...plan].sort((a, b) => `${a.date}${a.degree}${a.start || a.time}${a.room}`.localeCompare(`${b.date}${b.degree}${b.start || b.time}${b.room}`)).forEach((p) => {
@@ -165,10 +145,6 @@ export function exportPlanPdf(plan) {
   })
 }
 
-/**
- * جدول المناقشات حسب القاعات — من مخطِّط المناقشات (صفحة لكل قاعة في كل يوم)
- * plan: [{ section, sup, members, date, time, room, city, examiners, note }]
- */
 export function exportRoomsPdf(plan) {
   const blocks = new Map()
   ;[...plan].sort((a, b) => `${a.date}${a.room}${a.start || a.time}`.localeCompare(`${b.date}${b.room}${b.start || b.time}`)).forEach((p) => {
@@ -187,10 +163,6 @@ export function exportRoomsPdf(plan) {
   })
 }
 
-/**
- * تقرير جدولي عام بنمط نماذج الكلية: ترويسة الشعار في كل صفحة، العنوان والفصل والفلترة، جدول برأس رمادي يتكرر، ورقم الصفحة.
- * head: [{ label, width? }] · rows: [[خلية HTML جاهزة (مُهرّبة)]] — perPage صف لكل صفحة
- */
 export function exportTablePdf({ fileName, title, filterLabel = '', head, rows, perPage = 18, landscape = false }) {
   const W = landscape ? 1123 : 794
   const H = landscape ? 794 : 1123
@@ -225,9 +197,7 @@ export function exportTablePdf({ fileName, title, filterLabel = '', head, rows, 
   return exportPagesPdf({ fileName: fileName.replace(/[/:*?"<>|]/g, '-'), landscape, pages })
 }
 
-/** تقرير المشرفين: كل مشرف مع أسماء مجموعاته ونوع المشروع والدرجة وطلاب/طالبات ومكان التواجد — صفحة لكل مشرف؛ filterLabel = الفلترة المطبّقة */
 export function exportSupervisorsPdf(groups, supervisors = [], filterLabel = '') {
-  // المشرفون من المجموعات نفسها؛ التخصص من قائمة المشرفين إن مُرّرت وإلا تخصص أول مجموعة
   const ids = [...new Set(groups.map((g) => g.supId))]
   const sups = ids.map((id) => {
     const list = groups.filter((g) => g.supId === id)
@@ -279,18 +249,11 @@ export function exportSupervisorsPdf(groups, supervisors = [], filterLabel = '')
   return exportPagesPdf({ fileName: `تقرير المشرفين ومجموعاتهم${filterLabel ? ' - ' + filterLabel : ''}.pdf`.replace(/[/:*?"<>|]/g, '-'), pages })
 }
 
-/** الترويسة كـ data URI حتى تُضمَّن داخل ملف Word نفسه */
 async function headerDataUri() {
   const blob = await (await fetch(HEADER)).blob()
   return new Promise((resolve) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.readAsDataURL(blob) })
 }
 
-/**
- * جدول المناقشات بصيغة Word (.doc بصيغة HTML يفتحها Word مباشرة، أفقي) — نسخة طبق الأصل من PDF (tablePages):
- * ترويسة الشعار + "لجنة مشاريع التخرج" والتاريخ ورقم الصفحة في كل صفحة، خط فاصل، العنوان أول كل كتلة، 6 صفوف لكل صفحة
- * بنفس الأعمدة والحدود والتظليل. صفحة لكل (يوم × درجة)، أو لكل (يوم × قاعة) مع byRoom؛ والقاعة في عمود الملاحظات كالنموذج.
- * ponytail: HTML-as-doc بلا مكتبة docx؛ يكفي للطباعة والتعديل في Word، ويُستبدل بمكتبة docx إن احتجنا أنماط Word أصلية
- */
 export async function exportDiscussionsDoc(plan, { byRoom = false } = {}) {
   const blocks = new Map()
   const key = (p) => (byRoom ? `${p.date}|${p.room}` : `${p.date}|${p.degree}`)
@@ -299,7 +262,6 @@ export async function exportDiscussionsDoc(plan, { byRoom = false } = {}) {
     blocks.get(key(p)).push(p)
   })
   const logo = await headerDataUri()
-  // نفس أنماط PDF (RTH/CELL) بوحدات Word
   const th = `border:1px solid ${BRAND.line}; background:${BRAND.head}; padding:4pt 4pt 7pt; font-size:10.5pt; font-weight:bold; text-align:center; color:${BRAND.headInk};`
   const td = `border:1px solid ${BRAND.line}; padding:5pt 6pt 9pt; font-size:10pt; vertical-align:middle; color:${BRAND.ink};`
   const credit = `<p style="text-align:center; font-size:8.5pt; font-weight:bold; color:${BRAND.line}; margin:9pt 0 0;">طباعة عبر منصة مسار · نظام إدارة مشاريع التخرج</p>`
@@ -352,7 +314,6 @@ body { font-family: Arial, 'Cairo', sans-serif; direction: rtl; color: #000; } t
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
-/** المقترح من النموذج كملف PDF (حين لا يرفع الطالب ملفًا): رأس الكلية + بيانات المشروع + أقسام الفكرة — يعيد File جاهزًا للإرسال */
 export async function proposalPdfFile(p, teamLabel = '') {
   const rows = [['اسم المشروع', p.name], ['نوع المشروع', p.types.join('، ')], ['الفريق', teamLabel]].filter(([, v]) => v)
   const sections = [['وصف المشروع', p.description], ['المشكلة', p.problems], ['الحل المقترح', p.solutions], ['المميزات والقيمة', p.features_value]].filter(([, v]) => v)

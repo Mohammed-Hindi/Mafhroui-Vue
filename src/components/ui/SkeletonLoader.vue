@@ -1,12 +1,10 @@
 <template>
-  <!-- صفوف جدول وهمية: تُوضع داخل <tbody> مكان صف "جارٍ التحميل" -->
   <template v-if="variant === 'table'">
     <tr v-for="n in rows" :key="n" class="sk-tr" aria-hidden="true">
       <td v-for="c in cols" :key="c"><span class="sk" :style="{ width: cellWidth(n, c) }" /></td>
     </tr>
   </template>
 
-  <!-- بطاقات وهمية: أيقونة + سطران -->
   <div v-else-if="variant === 'cards'" class="sk-cards" role="status" aria-label="جارٍ التحميل">
     <div v-for="n in rows" :key="n" class="sk-card">
       <span class="sk sk-circle" />
@@ -18,7 +16,6 @@
     </div>
   </div>
 
-  <!-- قائمة وهمية: صفوف المراسلات (دائرة + عنوان + مقتطف) — نفس شكل الصف الحقيقي -->
   <div v-else-if="variant === 'list'" class="sk-list" role="status" aria-label="جارٍ التحميل">
     <div v-for="n in rows" :key="n" class="sk-list-row">
       <span class="sk sk-dot" />
@@ -30,7 +27,6 @@
     </div>
   </div>
 
-  <!-- لوحة مهام وهمية: أعمدة كانبان برأس وعدّاد وبطاقات — نفس شكل اللوحة الحقيقية -->
   <div v-else-if="variant === 'board'" class="sk-board" role="status" aria-label="جارٍ التحميل">
     <div v-for="c in cols" :key="c" class="sk-col">
       <div class="sk-col-head">
@@ -66,12 +62,10 @@ export default {
   props: {
     rows: { type: Number, default: 3 },
     height: { type: String, default: '16px' },
-    // lines | cards | table | board | list
     variant: { type: String, default: 'lines' },
     cols: { type: Number, default: 4 }
   },
   methods: {
-    // أطوال متفاوتة ثابتة حتى لا تبدو الصفوف متطابقة
     cellWidth(n, c) {
       return `${45 + ((n * 7 + c * 13) % 45)}%`
     }

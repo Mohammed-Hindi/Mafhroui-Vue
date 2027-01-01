@@ -65,6 +65,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { mapState, mapActions } from 'pinia'
 import SlideTable from '@/components/ui/SlideTable.vue'
 import TeamDetailsModal from '@/components/shared/TeamDetailsModal.vue'
@@ -116,7 +117,7 @@ export default {
 
   created() {
     this.fetchDiscussions().catch((err) => this.$toast?.error(`تعذّر تحميل مواعيد المناقشات: ${err.normalized?.message}`))
-    loadGroups().then((gs) => { this.groups = gs }).catch(() => {})
+    loadGroups().then((gs) => { this.groups = gs }).catch(reportFailure('تعذّر تحميل مجموعاتك'))
   },
 
   methods: {

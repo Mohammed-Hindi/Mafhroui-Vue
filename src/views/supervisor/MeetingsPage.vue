@@ -1,8 +1,6 @@
 <template>
-  <!-- اجتماعات المشرف: بطاقة واحدة تجمع الفلاتر والجدول، والجدول يملأ ارتفاع الشاشة -->
   <div class="dash svm-page">
     <section class="gr gr-card svm-card">
-      <!-- فلاتر: بحث + مجموعة + حالة + ترتيب + زر الإضافة -->
       <div class="svm-toolbar">
         <div class="gr-filters svm-filters">
           <label class="gr-search">
@@ -37,7 +35,6 @@
         <span><b>الاجتماع القادم:</b> {{ nextMeeting.title }} — {{ nextMeeting.date }} الساعة {{ nextMeeting.time }} ({{ nextMeeting.when }})</span>
       </p>
 
-      <!-- جدول الاجتماعات: اسم الاجتماع (والملاحظات تحته) ثم المجموعة ثم الموعد ثم الحالة ثم الإجراءات -->
       <div class="gr-table-wrap svm-table-wrap">
         <table class="gr-table">
           <thead>
@@ -93,7 +90,6 @@
       </div>
     </section>
 
-    <!-- اجتماع جديد: POST /teams/{id}/meetings — المجموعة، الاسم، الموعد، الرابط، الملاحظات -->
     <BaseModal v-model="createOpen" title="اجتماع جديد" size="md">
       <form id="sup-meeting-form" class="sp-form svm-form" @submit.prevent="create">
         <div class="pfield">
@@ -124,10 +120,8 @@
       </template>
     </BaseModal>
 
-    <!-- تفاصيل المجموعة (مشتركة مع صفحة المواعيد) -->
     <TeamDetailsModal v-model="teamOpen" :team-id="teamId" :spec="specOf(teamId)" />
 
-    <!-- تأكيد إلغاء الاجتماع: DELETE /meetings/{id} -->
     <BaseModal :model-value="!!cancelTarget" title="إلغاء الاجتماع" size="sm" @update:model-value="!$event && (cancelTarget = null)">
       <p>سيُلغى اجتماع «{{ cancelTarget?.title }}» ({{ cancelTarget?.date }} الساعة {{ cancelTarget?.time }}).</p>
       <template #footer>
@@ -139,6 +133,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { mapState, mapActions } from 'pinia'
 import { CalendarClock, MessageCircle, Plus, Search, Trash2, Users, Video as VideoIcon } from 'lucide-vue-next'
 import BaseModal from '@/components/ui/BaseModal.vue'
@@ -162,18 +157,14 @@ export default {
       status: '',
       q: '',
       sort: 'soon',
-      /** فلتر المجموعة — فارغ = كل المجموعات (والجدول يعرض كل الاجتماعات) */
       group: '',
-      /** اجتماعات كل مجموعة — لجمع كل اجتماعات المشرف في جدول واحد */
       teamMeetings: {},
       createOpen: false,
       saving: false,
       cancelTarget: null,
       cancelling: false,
       form: {},
-      /** بوب-أب تفاصيل المجموعة (أعضاء + مشروع) — مشترك مع صفحة المواعيد */
       teamOpen: false,
-      /** معرّف المجموعة المعروضة في البوب-أب */
       teamId: null
     }
   },
@@ -190,12 +181,10 @@ export default {
       return this.myTeams.map((t) => ({ value: t.id, label: t.section ? `شعبة ${t.section}` : t.name, name: t.name }))
     },
 
-    /** خيارات فلتر المجموعة في شريط الفلاتر */
     groupOptions() {
       return this.myTeams.map((t) => ({ value: t.id, label: t.section ? `شعبة ${t.section}` : t.name }))
     },
 
-    /** ما هو متاح فعليًا داخل النطاق المختار (مجموعة) */
     scopeCounts() {
       const list = this.scoped
       return {
@@ -205,7 +194,6 @@ export default {
       }
     },
 
-    /** خيارات الحالة حيّة: ما في اجتماعات قادمة في النطاق؟ ما بيظهر خيار "القادمة" */
     statusOptions() {
       const opts = []
       if (this.scopeCounts.upcoming) opts.push({ value: 'upcoming', label: 'القادمة' })
@@ -217,7 +205,6 @@ export default {
       return this.scopeCounts.total ? 'كل الاجتماعات' : 'لا اجتماعات'
     },
 
-    /** خيارات الترتيب حيّة: "القادمة الأقرب" تظهر فقط إذا في اجتماعات قادمة */
     sortOptions() {
       const opts = []
       if (this.scopeCounts.upcoming) opts.push({ value: 'soon', label: 'القادمة الأقرب أولًا' })
@@ -227,7 +214,6 @@ export default {
       return opts
     },
 
-    /** كل اجتماعات مجموعات المشرف، مرتّبة بالأقرب زمنًا */
     allMeetings() {
       const now = Date.now()
       return this.myTeams
@@ -249,7 +235,6 @@ export default {
         .sort((a, b) => a.at - b.at)
     },
 
-    /** نطاق العرض: كل المجموعات أو مجموعة بعينها (فلتر المجموعة) */
     scoped() {
       return this.group ? this.allMeetings.filter((m) => m.teamId === this.group) : this.allMeetings
     },
@@ -262,7 +247,6 @@ export default {
       return this.scoped.filter((m) => m.past)
     },
 
-    /** الصفوف المعروضة: النطاق + حالة + بحث + ترتيب */
     rows() {
       let list = this.scoped
       if (this.status === 'upcoming') list = list.filter((m) => !m.past)
@@ -272,14 +256,12 @@ export default {
       if (this.sort === 'new') return [...list].sort((a, b) => b.at - a.at)
       if (this.sort === 'old') return [...list].sort((a, b) => a.at - b.at)
       if (this.sort === 'title') return [...list].sort((a, b) => (a.title || '').localeCompare(b.title || '', 'ar'))
-      // الافتراضي: القادمة الأقرب أولًا ثم المنتهية الأحدث أولًا
       return [...list].sort((a, b) => (a.past === b.past ? (a.past ? b.at - a.at : a.at - b.at) : a.past ? 1 : -1))
     },
 
     nextMeeting() {      return this.scopedUpcoming[0] || null
     },
 
-    /** هل في فلتر مفعّل؟ (لإظهار زر مسح الفلاتر) */
     hasFilters() {
       return !!(this.q || this.group || this.status)
     },
@@ -295,7 +277,6 @@ export default {
   },
 
   watch: {
-    /** تغيير المجموعة يغيّر المتاح فعليًا — نرجّع الاختيار الذي لم يعد متاحًا */
     group() {
       this.syncFilters()
     }
@@ -304,8 +285,8 @@ export default {
   async created() {
     try {
       await this.fetchTeams()
-    } catch {
-      this.$toast?.error('تعذّر تحميل المجموعات')
+    } catch (err) {
+      reportFailure('تعذّر تحميل المجموعات')(err)
     }
     await this.loadAllMeetings()
     this.loading = false
@@ -316,13 +297,11 @@ export default {
   methods: {
     ...mapActions(useTeamsStore, ['fetchTeams', 'createMeeting', 'deleteMeeting']),
 
-    /** مزامنة الفلاتر مع الخيارات المتاحة: الحالة ترجع "الكل" والترتيب يرجع لأول خيار متاح */
     syncFilters() {
       if (this.status && !this.statusOptions.some((o) => o.value === this.status)) this.status = ''
       if (!this.sortOptions.some((o) => o.value === this.sort)) this.sort = this.sortOptions[0]?.value || ''
     },
 
-    /** إعادة الفلاتر لحالتها الافتراضية (كل المجموعات + كل الاجتماعات + القادمة الأقرب) */
     resetFilters() {
       this.q = ''
       this.group = ''
@@ -335,30 +314,27 @@ export default {
       return this.teams.find((t) => t.id === teamId)?.leader || null
     },
 
-    /** عدد أعضاء المجموعة (من بيانات المجموعات المحمّلة) */
     membersCount(teamId) {
       return this.myTeams.find((t) => t.id === teamId)?.members?.length || 0
     },
 
-    /** تخصص مجموعة معيّنة (لسطر العنوان الفرعي في نافذة التفاصيل) */
     specOf(teamId) {
       return this.myTeams.find((x) => x.id === teamId)?.spec || ''
     },
 
-    /** فتح بوب-أب تفاصيل المجموعة (التحميل جوه المكوّن المشترك) */
     openTeam(teamId) {
       this.teamId = teamId
       this.teamOpen = true
     },
 
-    /** اجتماعات كل المجموعات — بالتوازي حتى لا تتأخر البطاقة الأولى */
     async loadAllMeetings() {
       const results = await Promise.all(
         this.myTeams.map(async (t) => {
           try {
             const { data } = await api.get(`/teams/${t.id}/meetings`)
             return [t.id, data.data || data]
-          } catch {
+          } catch (err) {
+            reportFailure('تعذّر تحميل اجتماعات بعض المجموعات')(err)
             return [t.id, []]
           }
         })
@@ -366,13 +342,12 @@ export default {
       this.teamMeetings = Object.fromEntries(results)
     },
 
-    /** إعادة تحميل اجتماعات مجموعة واحدة (بعد إنشاء أو إلغاء) */
     async refreshTeam(teamId) {
       try {
         const { data } = await api.get(`/teams/${teamId}/meetings`)
         this.teamMeetings = { ...this.teamMeetings, [teamId]: data.data || data }
-      } catch {
-        /* البقية تُعرض من آخر تحميل */
+      } catch (err) {
+        reportFailure('تعذّر تحديث اجتماعات المجموعة')(err)
       }
     },
 
@@ -389,7 +364,6 @@ export default {
         await this.createMeeting(f.teamId, { title: f.title, scheduled_at: `${f.at.replace('T', ' ')}:00`, google_meet_link: f.link || null, notes: f.notes || null })
         this.$toast?.success('تم إنشاء الاجتماع')
         this.createOpen = false
-        // لو الفلتر على مجموعة ثانية، ننتقل لمجموعة الاجتماع الجديد حتى يظهر فورًا
         if (this.group && this.group !== f.teamId) this.group = f.teamId
         this.status = 'upcoming'
         this.syncFilters()

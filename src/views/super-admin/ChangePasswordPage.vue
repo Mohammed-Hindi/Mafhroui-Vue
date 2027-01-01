@@ -1,6 +1,4 @@
 <template>
-  <!-- تغيير كلمة المرور (كل اللوحات) بالهوية الجديدة: بطاقة النموذج برأس متدرّج وحقول بأيقونات وزر إظهار ومقياس القوة،
-       وبطاقة "نصائح الأمان" بخطوات مرقّمة -->
   <div class="cp-grid">
     <section class="cp-card">
       <header class="cp-head">
@@ -61,10 +59,6 @@ import { required, matches, strongPassword } from '@/utils/validators'
 
 const emptyForm = () => ({ password: '', password_confirmation: '' })
 
-/**
- * تغيير كلمة مرور السوبر أدمن — POST /me/change-password (نفس endpoint صفحة تغيير كلمة المرور الإجبارية).
- * لا يوجد حقل "كلمة المرور القديمة" لأن الـ API لا يتحقق منها؛ إضافته بدون تحقق ستكون مضللة.
- */
 export default {
   name: 'SuperAdminChangePasswordPage',
 

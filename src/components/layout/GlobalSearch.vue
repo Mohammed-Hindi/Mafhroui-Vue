@@ -1,9 +1,4 @@
 <template>
-  <!-- بحث شامل عميق في التوب بار (الإدارة العامة + لجنة الإشراف):
-       أوامر مباشرة · مشاريع (بالاسم) · مجموعات · طلاب (بالاسم/الرقم الجامعي/الواتساب) ·
-       مشرفون (بالاسم/التخصص/الواتساب) · مهام (بالاسم) · إعلانات وتكليفات (بالعنوان/النص).
-       الأمر يُنفَّذ مباشرة، والشخص يفتح بروفايله، والمجموعة تفتح في صفحتها،
-       والمشروع/المهمة/الإعلان يفتح في نافذة تفاصيل فيها زر «فتح الصفحة» حين توجد صفحة له. -->
   <div ref="root" class="gsearch">
     <label class="gsearch-field" :class="open && 'is-focus'">
       <Search :size="16" />
@@ -34,10 +29,8 @@
       </div>
     </transition>
 
-    <!-- بروفايل الطالب/المشرف -->
     <ProfileModal v-model="profileOpen" :kind="profileKind" :person-id="profileId" :name="profileName" />
 
-    <!-- تفاصيل المشروع / المهمة / الإعلان (قراءة فقط، مع زر فتح الصفحة حين تتوفّر) -->
     <BaseModal v-model="detailOpen" :title="detail ? detail.label : ''" :size="detail && detail.kind === 'announcement' ? 'lg' : 'md'">
       <template v-if="detail && detail.kind === 'project'">
         <dl class="sv-info gsearch-detail">
@@ -82,6 +75,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { Search, Users, GraduationCap, UserCheck, UserPlus, KeyRound, Building2, Megaphone, CalendarClock, ClipboardCheck, ClipboardList, LifeBuoy, TrendingUp, FolderKanban, Paperclip } from 'lucide-vue-next'
 import { mapState } from 'pinia'
 import api from '@/services/api'
@@ -93,7 +87,6 @@ import { formatDate } from '@/utils/formatters'
 import ProfileModal from '@/components/shared/ProfileModal.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 
-// تسميات عربية لحالة المهمة ونوع الإعلان وجهته
 const TASK_STATUS = { pending: 'بانتظار البدء', in_progress: 'قيد التنفيذ', review: 'قيد المراجعة', done: 'منجزة' }
 const ANN_TYPE = { announcement: 'إعلان', file: 'ملف', rating: 'تقييم' }
 const ANN_AUDIENCE = { groups: 'المجموعات', committee: 'لجنة الإشراف', supervisors: 'المشرفون' }
@@ -132,7 +125,6 @@ export default {
       return this.userRole === ROLES.COMMITTEE
     },
 
-    /** المشاريع المسجّلة مُشتقّة من المجموعات (مجموعة واحدة لكل مشروع) */
     projects() {
       const seen = new Set()
       const out = []
@@ -147,7 +139,6 @@ export default {
       return out
     },
 
-    /** الأوامر المتاحة حسب الدور — كل أمر يُنفَّذ مباشرة (صفحة أو نموذج إضافة). المسارات بالأسماء لاختلافها بين الدورين */
     commandDefs() {
       if (this.isCommittee) {
         return [
@@ -161,7 +152,6 @@ export default {
           { id: 'c-tickets', label: 'الشكاوى والملاحظات', keywords: ['شكوى', 'شكاوى', 'ملاحظة', 'دعم'], icon: LifeBuoy, to: { name: 'committee-tickets' } }
         ]
       }
-      // الإدارة العامة
       return [
         { id: 'a-student', label: 'إضافة طالب', keywords: ['اضافة طالب', 'إضافة طالب', 'طالب جديد', 'add student'], icon: GraduationCap, to: { name: 'super-admin-members', query: { kind: 'student', add: 1 } } },
         { id: 'a-sup', label: 'إضافة مشرف', keywords: ['اضافة مشرف', 'إضافة مشرف', 'مشرف جديد', 'add supervisor'], icon: UserCheck, to: { name: 'super-admin-members', query: { kind: 'supervisor', add: 1 } } },
@@ -182,34 +172,28 @@ export default {
       const cmds = this.commandDefs
         .filter((c) => c.label.includes(q) || c.keywords.some((k) => k.includes(q)))
         .map((c) => ({ id: c.id, label: c.label, sub: 'أمر مباشر', icon: c.icon, kind: 'command', to: c.to }))
-      // المشاريع بالاسم (مع التخصص واسم المشرف)
       const projects = this.projects
         .filter((p) => hit(p.name, p.spec, p.supName))
         .slice(0, 6)
         .map((p) => ({ ...p, label: p.name, sub: [p.section, p.supName].filter(Boolean).join(' · '), icon: FolderKanban, kind: 'project' }))
-      // المجموعات تظهر للجنة فقط (الإدارة العامة لا تملك صفحة مجموعات)
       const groups = this.isCommittee
         ? this.data.groups
           .filter((g) => hit(g.name, g.project, g.section, g.spec))
           .slice(0, 6)
           .map((g) => ({ id: g.id, label: g.name, sub: [g.project, g.spec, DEGREES[g.degree]].filter(Boolean).join(' · '), icon: Users, kind: 'group' }))
         : []
-      // الطلاب بالاسم أو الرقم الجامعي أو رقم الواتساب
       const students = this.data.students
         .filter((s) => hit(s.name, s.uni, s.whatsapp, s.groupName))
         .slice(0, 6)
         .map((s) => ({ id: s.id, label: s.name, sub: [s.uni, s.whatsapp, s.groupName].filter(Boolean).join(' · '), icon: GraduationCap, kind: 'student', name: s.name }))
-      // المشرفون بالاسم أو التخصص أو رقم الواتساب
       const sups = this.data.supervisors
         .filter((s) => hit(s.name, s.spec, s.whatsapp))
         .slice(0, 5)
         .map((s) => ({ id: s.id, label: s.name, sub: [s.spec || 'مشرف', s.whatsapp].filter(Boolean).join(' · '), icon: UserCheck, kind: 'supervisor', name: s.name }))
-      // المهام بالاسم (أو اسم المكلّف)
       const tasks = this.data.tasks
         .filter((t) => hit(t.title, t.assigneeNames, t.group))
         .slice(0, 6)
         .map((t) => ({ ...t, label: t.title, sub: [t.group, TASK_STATUS[t.status]].filter(Boolean).join(' · '), icon: ClipboardList, kind: 'task' }))
-      // الإعلانات والتكليفات بالعنوان أو النص
       const anns = this.data.announcements
         .filter((a) => hit(a.title, a.body))
         .slice(0, 5)
@@ -256,11 +240,10 @@ export default {
       if (this.loaded || this.loading) return
       this.loading = true
       try {
-        // المجموعات أولًا (منها نشتقّ الطلاب والمشاريع)، والمهام والإعلانات بالتوازي
         const [groups, tasksRes, annRes] = await Promise.all([
           loadGroups(),
-          api.get('/tasks').catch(() => null),
-          api.get('/announcements/sent').catch(() => null)
+          api.get('/tasks').catch(reportFailure('البحث بلا المهام', null)),
+          api.get('/announcements/sent').catch(reportFailure('البحث بلا الإعلانات', null))
         ])
         const supervisors = await loadSupervisors(groups)
         const seen = new Set()
@@ -268,14 +251,13 @@ export default {
         for (const g of groups) for (const m of g.members || []) if (!seen.has(m.id)) { seen.add(m.id); students.push({ ...m, groupName: g.name }) }
         this.data = { groups, supervisors, students, tasks: this.normalizeTasks(tasksRes), announcements: this.normalizeAnns(annRes) }
         this.loaded = true
-      } catch {
-        // تجاهل — تبقى الأوامر متاحة حتى لو فشل تحميل الكيانات
+      } catch (err) {
+        reportFailure('تعذّر تحميل بيانات البحث')(err)
       } finally {
         this.loading = false
       }
     },
 
-    /** GET /tasks → بشكل مختصر للبحث والتفاصيل (العنوان، الجهة، المكلّفون، الحالة، التسليم) */
     normalizeTasks(res) {
       const rows = res?.data?.data || res?.data || []
       return rows.map((t) => {
@@ -288,7 +270,6 @@ export default {
       })
     },
 
-    /** GET /announcements/sent → بشكل مختصر (المفتاح batch لعدم وجود id مفرد) */
     normalizeAnns(res) {
       const rows = res?.data?.data || res?.data || []
       return rows.map((a) => ({
@@ -328,19 +309,16 @@ export default {
         this.q = ''
         this.$router.push({ name: 'committee-teams', query: { focus: it.id } }).catch(() => {})
       } else if (it.kind === 'student' || it.kind === 'supervisor') {
-        // طالب/مشرف: يفتح البروفايل فورًا
         this.profileKind = it.kind
         this.profileId = it.id
         this.profileName = it.name || it.label
         this.profileOpen = true
       } else {
-        // مشروع/مهمة/إعلان: نافذة تفاصيل، مع وجهة «فتح الصفحة» حين تتوفّر صفحة
         this.detail = { ...it, to: this.pageFor(it) }
         this.detailOpen = true
       }
     },
 
-    /** وجهة صفحة العنصر إن وُجدت: المشروع → مجموعته، المهمة → التكليفات؛ الإعلان بلا صفحة مخصّصة */
     pageFor(it) {
       if (it.kind === 'project') {
         return this.isCommittee

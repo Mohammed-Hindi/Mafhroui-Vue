@@ -33,6 +33,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { CheckCircle2, XCircle, ExternalLink } from 'lucide-vue-next'
 
 export default {
@@ -52,8 +53,8 @@ export default {
     async handleClick(item) {
       try {
         await item.onClick()
-      } catch {
-        // الرسالة انعرضت أصلاً كـ toast من مصدر الطلب — هون بس منمنع unhandled rejection
+      } catch (err) {
+        reportFailure('تعذّر فتح الملف')(err)
       }
     }
   }

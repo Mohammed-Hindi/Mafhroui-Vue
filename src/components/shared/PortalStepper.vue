@@ -1,5 +1,4 @@
 <template>
-  <!-- شريط العروض بأعدادها بنمط "أرشيف المشاريع" (عدد + أيقونة + اسم، والنشط بخط سماوي سفلي) — موحّد لصفحات الإدارة العامة واللجنة -->
   <div class="ev-steps-bar ad-steps-bar">
     <ol class="tk-stepper ev-steps" :aria-label="label">
       <li v-for="it in items" :key="it.key" :class="[modelValue === it.key && 'is-active']">
@@ -17,7 +16,6 @@ export default {
   name: 'PortalStepper',
 
   props: {
-    /** [{ key, label, icon?, count }] */
     items: { type: Array, required: true },
     modelValue: { type: [String, Number], default: '' },
     label: { type: String, default: 'العروض' }
