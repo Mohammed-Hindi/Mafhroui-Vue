@@ -42,7 +42,7 @@
       </label>
     </div>
 
-    <div :class="isSupervisor && 'sup-tall-slide'">
+    <div :class="['slide-table-host', isSupervisor && 'sup-tall-slide']">
       <SlideTable :rows="rows" :size="pageSize" label="المقترحات">
         <template #default="{ rows: slideRows }">
           <div class="gr-table-wrap">

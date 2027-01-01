@@ -1,5 +1,5 @@
 <template>
-  <div :class="['min-h-screen bg-bg flex relative', isSuperAdmin && 'ucas-portal sa-skin']">
+  <div :class="['min-h-screen bg-bg flex relative', isSuperAdmin && 'ucas-portal sa-skin', fits && 'is-fit']">
     <template v-if="!isSuperAdmin">
       <WaterBackground />
       <div aria-hidden="true" class="pointer-events-none fixed inset-0 overflow-hidden">
@@ -23,7 +23,7 @@
       <span /><span /><span />
     </button>
 
-    <div class="flex-1 flex flex-col min-w-0">
+    <div class="portal-column flex-1 flex flex-col min-w-0">
       <PortalTopbar v-if="isSuperAdmin" />
       <AppTopbar v-else />
 
@@ -71,6 +71,7 @@ export default {
   data() {
     return {
       year: new Date().getFullYear(),
+      viewport: { width: window.innerWidth, height: window.innerHeight },
       appName: APP_NAME,
       devs: ['انس محمد الشنطي', 'محمد زياد الغول', 'محمد رفعت سامي النونو', 'محمد هشام الهندي']
     }
@@ -82,6 +83,11 @@ export default {
 
     isSuperAdmin() {
       return this.usesPortal
+    },
+
+    fits() {
+      const { fit } = this.$route.meta
+      return Boolean(fit) && this.viewport.width >= 1024 && this.viewport.height >= fit
     },
 
     navItems() {
@@ -115,11 +121,20 @@ export default {
     if (this.reviewsProposals) this.fetchPendingProposals()
   },
 
+  mounted() {
+    window.addEventListener('resize', this.measure)
+  },
+
   beforeUnmount() {
+    window.removeEventListener('resize', this.measure)
     document.documentElement.removeAttribute('data-brand')
   },
 
   methods: {
+    measure() {
+      this.viewport = { width: window.innerWidth, height: window.innerHeight }
+    },
+
     ...mapActions(useUiStore, ['toggleSidebar', 'fetchPendingProposals'])
   }
 }

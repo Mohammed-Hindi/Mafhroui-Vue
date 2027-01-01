@@ -52,7 +52,7 @@
       <SkeletonLoader v-if="loading && !rows.length" variant="list" :rows="8" />
       <div v-else-if="error" class="al-error"><ErrorDetails :info="error" /></div>
       <EmptyState v-else-if="!rows.length" :icon="ScrollText" title="لا توجد حركات مطابقة" :description="hasFilters ? 'غيّر الفلاتر أو امسحها لعرض باقي الحركات.' : 'تظهر هنا كل حركة فور حدوثها.'" />
-      <ol v-else :class="['al-list', loading && 'is-busy']">
+      <ol v-else :key="page" :class="['al-list', loading && 'is-busy']">
         <li class="al-row al-cols" aria-hidden="true">
           <span>الوقت</span><span>المستخدم</span><span>نوع التعديل</span><span>العنصر</span><span>ما الذي تغيّر</span><span />
         </li>

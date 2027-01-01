@@ -35,7 +35,7 @@
       <button v-if="hasFilters" type="button" class="gr-clear" @click="clearFilters"><X :size="14" /> مسح الفلاتر</button>
     </div>
 
-    <div :class="isSupervisor && 'sup-tall-slide'">
+    <div :class="['slide-table-host', isSupervisor && 'sup-tall-slide']">
       <SlideTable :rows="rows" :size="pageSize" label="المجموعات">
         <template #default="{ rows: pageRows }">
           <div class="gr-table-wrap">

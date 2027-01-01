@@ -31,7 +31,7 @@ export default [
         path: 'teams',
         name: 'committee-teams',
         component: TeamsPageCommittee,
-        meta: { title: 'المجموعات' }
+        meta: { fit: 760, title: 'المجموعات' }
       },
       {
         path: 'sync',
@@ -49,7 +49,7 @@ export default [
         path: 'proposals',
         name: 'committee-proposals',
         component: ProposalsPageCommittee,
-        meta: { title: 'المقترحات' }
+        meta: { fit: 760, title: 'المقترحات' }
       },
       {
         path: 'appointments',
@@ -101,7 +101,7 @@ export default [
         path: 'assignments',
         name: 'committee-assignments',
         component: () => import('@/views/shared/WorkHub.vue'),
-        meta: { title: 'المهام والتواصل' }
+        meta: { fit: 820, title: 'المهام والتواصل' }
       },
       {
         path: 'tickets',
@@ -125,7 +125,7 @@ export default [
         path: 'assistant',
         name: 'committee-assistant',
         component: AssistantPageCommittee,
-        meta: { title: 'المساعد الآلي' }
+        meta: { fit: 560, title: 'المساعد الآلي' }
       }
     ]
   }

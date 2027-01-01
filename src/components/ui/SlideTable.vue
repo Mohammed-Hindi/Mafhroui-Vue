@@ -1,7 +1,7 @@
 <template>
-  <div>
+  <div class="slide-table">
     <Transition :name="dir" mode="out-in">
-      <div :key="page">
+      <div :key="page" class="slide-table-body">
         <slot :rows="pageRows" />
       </div>
     </Transition>
