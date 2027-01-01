@@ -1,5 +1,4 @@
 <template>
-  <!-- الإدارة العامة: صندوق مراجعة (قائمة + تفاصيل) — اللجنة تبقى على التصميم الأصلي -->
   <ProposalsReview v-if="isSuperAdmin" />
 
   <section v-else class="gr gr-card pv">
@@ -100,7 +99,6 @@ import { useTeamsStore } from '@/stores/teams.store'
 import { activeSemesterName } from '@/services/adminData'
 
 const STATUS_LABELS = { pending: 'قيد المراجعة', approved: 'معتمد', rejected: 'مرفوض' }
-/** الحالة كشارة ملوّنة: معلّق (أزرق) · معتمد (أخضر) · مرفوض (أحمر) */
 const STATUS_CLASS = { pending: 'is-active', approved: 'is-done', rejected: 'is-rejected' }
 const EMPTY_FILTERS = { spec: '', status: '' }
 
@@ -132,7 +130,6 @@ export default {
     ...mapState(useTeamsStore, ['teams', 'teamsLoaded', 'specializationName', 'specializations']),
     ...mapState(useAuthStore, ['userRole']),
 
-    /** قوالب البوابة (هوية UCAS) للإدارة العامة ولجنة الإشراف */
     isSuperAdmin() {
       return PORTAL_ROLES.includes(this.userRole)
     },
@@ -161,7 +158,6 @@ export default {
         })
     },
 
-    /** المصدر الخام لكل قوائم الفلاتر المتداخلة */
     baseProposals() {
       return this.proposals
     },
@@ -193,11 +189,7 @@ export default {
     ...mapActions(useTeamsStore, ['fetchTeams', 'fetchSpecializations', 'approveProposal', 'rejectProposal', 'openProtectedFile']),
 
     async openFile(row) {
-      try {
-        await this.openProtectedFile(`/proposals/${row.id}/download`, `مقترح-${row.title}.${row.ext}`)
-      } catch {
-        // الرسالة انعرضت أصلاً كـ toast
-      }
+      await this.openProtectedFile(`/proposals/${row.id}/download`, `مقترح-${row.title}.${row.ext}`).catch(() => {})
     },
 
     async approve(row) {

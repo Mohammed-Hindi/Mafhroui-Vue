@@ -1,8 +1,6 @@
 <template>
-  <!-- مساحة المهام: ملخص الحالات + قائمة/لوحة لكل مهام المجموعات + إنشاء مهمة لمجموعات محددة + تفاصيل المهمة -->
   <div class="tk">
     <section class="dash-card">
-      <!-- الإدارة/اللجنة: رأس البطاقة بالعنوان والأزرار — المشرف: بلا رأس -->
       <div v-if="!isSupervisor" class="dash-card-head">
         <h3>المهام</h3>
         <div class="tk-head-tools">
@@ -10,30 +8,24 @@
         </div>
       </div>
 
-      <!-- المشرف: الأزرار بجانب شريط الفلاتر لا داخله ولا فوقه -->
       <div :class="isSupervisor && 'tk-toolbar'">
       <div class="gr-filters tk-filters">
         <label class="gr-search">
           <Search :size="16" />
           <input v-model.trim="q" type="search" placeholder="بحث بعنوان المهمة أو المكلّف…">
         </label>
-        <!-- مبدّل العرض: أيقونة جنب البحث (لوحة / قائمة) -->
         <div class="ab-viewtog" role="group" aria-label="طريقة العرض">
           <button type="button" :class="['ab-viewtog-btn', view === 'board' && 'is-active']" :aria-pressed="view === 'board'" title="لوحة" @click="view = 'board'"><Columns3 :size="17" /></button>
           <button type="button" :class="['ab-viewtog-btn', view === 'list' && 'is-active']" :aria-pressed="view === 'list'" title="قائمة" @click="view = 'list'"><List :size="17" /></button>
         </div>
-        <!-- فلاتر BaseSelect المعتمدة -->
         <BaseSelect v-model="fStatus" class="tk-filter" placeholder="الحالة" :options="statusOptions" />
-        <!-- لجنة الإشراف: الافتراضي مهام المجموعات، واختيار اللجنة أو أحد أعضائها يعرض مهام اللجنة وحدها (منفصلة عن المشرفين) -->
         <BaseSelect v-if="isAdmin" v-model="fCommittee" class="tk-filter" placeholder="لجنة الإشراف" include-placeholder-option :options="committeeOptions" />
         <BaseSelect v-if="!isStaff && !isSupervisor" v-model="fSup" class="tk-filter" placeholder="كل المشرفين" include-placeholder-option :options="supervisorOptions" />
         <BaseSelect v-if="!isStaff" v-model="fGroup" class="tk-filter" placeholder="كل المجموعات" include-placeholder-option value-key="id" label-key="label" :options="groupOptions" />
         <BaseSelect v-if="!isStaff && !isSupervisor" v-model="fDegree" class="tk-filter" placeholder="كل الدرجات" include-placeholder-option :options="degreeOptions" />
         <BaseSelect v-if="!isStaff" v-model="fDept" class="tk-filter" placeholder="كل الأقسام" include-placeholder-option :options="deptOptions" />
         <BaseSelect v-if="!isStaff" v-model="fSpec" class="tk-filter" placeholder="كل التخصصات" include-placeholder-option value-key="id" label-key="name" :options="specOptions" />
-        <!-- المشرف: فلترا التخصص والفئة فقط -->
         <BaseSelect v-if="isSupervisor" v-model="fGender" class="tk-filter" placeholder="طلاب وطالبات" include-placeholder-option :options="[{ value: 'male', label: 'طلاب' }, { value: 'female', label: 'طالبات' }]" />
-        <!-- عدد الصفوف المعروضة في الجدول (عرض القائمة فقط) -->
         <BaseSelect v-if="view === 'list'" v-model="pageSize" class="tk-filter tk-filter-size" aria-label="عدد الصفوف" :options="pageSizeOptions" />
       </div>
       <div v-if="isSupervisor" class="tk-filters-actions">
@@ -43,7 +35,6 @@
 
       <SkeletonLoader v-if="!loaded" variant="cards" :rows="6" />
 
-      <!-- القائمة: سلايدر بنمط سجل المجموعات (6 مهام لكل شريحة) + شريط الملخص الأخضر -->
       <SlideTable v-else-if="view === 'list'" :rows="rows" :size="pageSize" label="المهام" :class="loadingTasks && 'tk-busy'">
         <template #default="{ rows: pageRows }">
           <div class="gr-table-wrap">
@@ -88,7 +79,6 @@
         </template>
       </SlideTable>
 
-      <!-- اللوحة: متابعة فقط — الحالة يحرّكها المشرف والطلاب، والإدارة ترسل المهام وتتابعها. كل عمود يمرَّر داخله -->
       <template v-else>
         <div :class="['tk-board', loadingTasks && 'tk-busy']">
           <section v-for="col in columns" :key="col.value" class="tk-col">
@@ -110,7 +100,6 @@
                   <SkeletonLoader v-if="info[t.id] === 'loading'" :rows="3" height="14px" />
                   <template v-else>
                     <p v-if="t.status === 'done'" class="tk-done-by"><Check :size="14" /> أنجزها <b>{{ completedBy(info[t.id].log) || '—' }}</b></p>
-                    <!-- السجل حسب الدور: الإدارة الكل، اللجنة المشرفين والمجموعات، المشرف مجموعاته -->
                     <h5 class="tk-info-title"><History :size="14" /> السجل <span>{{ info[t.id].log.length }}</span></h5>
                     <ol v-if="info[t.id].log.length" class="tk-card-log">
                       <li v-for="(e, i) in info[t.id].log" :key="i">
@@ -133,11 +122,8 @@
       </template>
     </section>
 
-    <!-- إنشاء مهمة -->
     <BaseModal v-model="composer" title="مهمة جديدة" size="lg">
-      <!-- فورم مكدّس كقسم واحد متصل بلا عناوين فرعية: قالب (اختياري) ← تفاصيل ← مستلمون ← قنوات -->
       <div class="as-form as-flow">
-      <!-- قالب جاهز: أكورديون يفتح/يتسكّر، اختياره يعبّئ العنوان والوصف -->
       <details v-if="!isSupervisor" class="as-acc">
         <summary class="as-acc-head">
           <Paperclip :size="15" />
@@ -184,7 +170,6 @@
           </nav>
           <GroupPicker v-if="audience === 'groups'" v-model="selected" :groups="groups" />
           <div v-else-if="audience === 'all'" class="palert is-info">ستُنشأ المهمة لكل مجموعات الفصل ({{ groups.length }} مجموعة).</div>
-          <!-- لجنة الإشراف أو المشرفون: مهمة مستقلة لكل شخص محدد يتابع حالتها بنفسه -->
           <div v-else class="tk-people-pick">
             <label class="gr-search">
               <Search :size="16" />
@@ -208,14 +193,12 @@
               <li v-else-if="!staffVisible.length" class="gr-empty">لا توجد نتائج مطابقة</li>
             </ul>
           </div>
-          <!-- المحدَّدون كرقائق قابلة للإزالة (لا تظهر مع "كل المجموعات") -->
           <div v-if="audience !== 'all' && targets.length" class="tk-picked">
             <span v-for="t in targets" :key="t.id" class="tk-picked-chip">
               {{ t.name }}
               <button type="button" :aria-label="`إزالة ${t.name}`" @click="unpick(t.id)"><X :size="14" /></button>
             </span>
           </div>
-          <!-- المنتسبون للمهمة: طلاب كل مجموعة محددة؛ مجموعة بلا تحديد = المهمة لكل أعضائها -->
           <div v-if="audience === 'groups' && targets.length" class="pfield">
             <span>المنتسبون للمهمة</span>
             <div class="as-groups">
@@ -234,7 +217,6 @@
         </div>
       </section>
 
-      <!-- قنوات الإرسال (للإدارة العامة ولجنة الإشراف فقط) -->
       <section v-if="!isSupervisor" class="tk-sec">
         <div class="tk-sec-body">
           <ChannelPicker v-model="form.channels" :restricted="!isStaffAudience" />
@@ -263,6 +245,7 @@
 </template>
 
 <script>
+import { reportFailure, reportRejected } from '@/utils/reportFailure'
 import { Check, Paperclip, CalendarDays, ChevronDown, Columns3, History, List, Plus, Search, Send, Users, X } from 'lucide-vue-next'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
@@ -291,7 +274,6 @@ const STATUSES = [
 ]
 const localDay = (d = new Date()) => d.toLocaleDateString('en-CA')
 const emptyForm = () => ({ title: '', description: '', due: '', files: [], assignees: [], channels: ['platform'] })
-
 
 export default {
   name: 'TasksWorkspace',
@@ -349,36 +331,29 @@ export default {
   computed: {
     ...mapState(useAuthStore, ['userRole', 'user']),
     ...mapState(useTeamsStore, ['specializationFilterOptions', 'departments', 'specializations']),
-    /** خيارات الأقسام (بالـid) */
     deptOptions() {
       return [...this.departments]
         .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'))
         .map((d) => ({ value: d.id, label: d.name }))
     },
-    /** الإرسال للجنة الإشراف للإدارة العامة وحدها؛ اللجنة ترسل للمشرفين والمجموعات */
-    /** المشرف: نفس الصفحة بصلاحياته — مجموعاته فقط عبر /teams/{id}/tasks */
     isSupervisor() {
       return this.userRole === 'supervisor'
     },
     isAdmin() {
       return this.userRole === 'super_admin'
     },
-    /** خطوة القوالب أولًا للإدارة العامة ولجنة الإشراف (المشرف بلا قوالب) */
     off() {
       return this.isSupervisor ? 0 : 1
     },
     steps() {
       return [...(this.off ? ['القوالب'] : []), 'تفاصيل المهمة', 'المستلمون', 'المراجعة والإرسال']
     },
-    /** عرض مهام لجنة الإشراف (منفصلة)، وإلا مهام المجموعات ومعها مهام المشرفين أنفسهم */
     isStaff() {
       return this.fCommittee !== ''
     },
-    /** قائمة المستلمين في نافذة الإنشاء حسب التبويب */
     staffList() {
       return this.audience === 'supervisors' ? this.supervisors : this.committee
     },
-    /** قائمة اللجنة/المشرفين بعد البحث بالاسم أو البريد */
     staffVisible() {
       const q = this.staffQ.toLowerCase()
       return q ? this.staffList.filter((m) => `${m.name} ${m.email}`.toLowerCase().includes(q)) : this.staffList
@@ -392,7 +367,6 @@ export default {
     groupOptions() {
       return this.groupPool('group').map((g) => ({ id: g.id, label: g.section ? `شعبة ${g.section} — ${g.name}` : g.name }))
     },
-    /** أعداد الحالات من الخادم (meta.counts) — تتبع كل الفلاتر ما عدا الحالة نفسها */
     stats() {
       return [
         { value: '', label: 'كل المهام', count: this.counts.all ?? 0 },
@@ -403,13 +377,11 @@ export default {
     hasFilters() {
       return !!(this.q || this.fCommittee || this.fGroup || this.fSup || this.fStatus || this.fDegree || this.fDept || this.fSpec || this.fGender)
     },
-    /** معاملات GET /tasks — كل فلتر يُرسل مستقلًا ويُطبّق في الخادم */
     params() {
       const person = this.fCommittee
       const p = { audience: this.isStaff ? 'committee' : 'groups', assignee_id: person, team_id: this.fGroup, supervisor_id: this.fSup, degree: this.fDegree, department_id: this.fDept, specialization_id: this.fSpec, status: this.fStatus, q: this.q }
       return Object.fromEntries(Object.entries(p).filter(([, v]) => v !== ''))
     },
-    /** شريط الملخص الأخضر — من نتائج الخادم بالفلاتر الحالية */
     summary() {
       const all = this.counts.all ?? 0
       return [
@@ -419,51 +391,43 @@ export default {
         `نسبة الإنجاز: ${all ? Math.round(((this.counts.done ?? 0) / all) * 100) : 0}%`
       ]
     },
-    // الترتيب من الخادم: المتأخرة أولًا ثم الأقرب موعدًا
     rows() {
       return this.tasks
     },
     columns() {
       return STATUSES.map((s) => ({ ...s, items: this.rows.filter((t) => t.status === s.value) }))
     },
-    // مكلّفو مهمة المجموعة من طلابها، ومهمة بلا مجموعة من نفس جهة المكلّف الحالي (اللجنة أو المشرفون)
     detailMembers() {
       if (!this.detail) return []
       if (this.detail.groupId) return this.groupById[this.detail.groupId]?.members || []
       const ids = this.detail.assignees.map((a) => a.id)
       return this.supervisors.some((s) => ids.includes(s.id)) ? this.supervisors : this.committee
     },
-    /** مشرف مجموعة المهمة (للضغط عليه وفتح بروفايله) — من بيانات المجموعات، فالـ API لا يُرجعه في تفاصيل المهمة */
     detailSupervisor() {
       return this.detail?.groupId ? (this.groupById[this.detail.groupId]?.sup || null) : null
     },
     isStaffAudience() {
       return this.audience === 'committee' || this.audience === 'supervisors'
     },
-    /** المستلمون: المجموعات المحددة (تُرسل دفعة واحدة) أو أعضاء اللجنة/المشرفون (مهمة لكل شخص) */
     targets() {
       if (this.isStaffAudience) return this.staffList.filter((m) => this.memberSel.includes(m.id))
       return this.audience === 'all' ? this.groups : this.groups.filter((g) => this.selected.includes(g.id))
     },
-    /** المكلّفون المحددون من طلاب المجموعات المحددة حاليًا فقط (إلغاء تحديد مجموعة يُسقط طلابها) */
     pickedAssignees() {
       const ids = new Set(this.targets.flatMap((g) => g.members.map((m) => m.id)))
       return this.form.assignees.filter((id) => ids.has(id))
     },
-    /** تخصصات القسم المحدَّد فقط (تتابع قسم→تخصص) — تشمل التخصصات المضافة حديثًا بلا مجموعات */
     specOptions() {
       return [...this.specializations]
         .filter((s) => !this.fDept || s.department_id === this.fDept)
         .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'))
         .map((s) => ({ id: s.id, value: s.id, name: s.name, label: s.name }))
     },
-    /** معرّف قسم التخصص — لفلترة مجموعات المشرف بالقسم */
     deptIdOfSpec() {
       const m = {}
       this.specializations.forEach((s) => { m[s.id] = s.department_id })
       return m
     },
-    /** خيارات فلاتر الشريط بصيغة BaseSelect */
     statusOptions() {
       return this.stats.map((s) => ({ value: s.value, label: `${s.label} (${s.count})` }))
     },
@@ -471,13 +435,11 @@ export default {
       return this.committee.map((m) => ({ value: m.id, label: m.name }))
     },
     supervisorOptions() {
-      // عند تفعيل درجة/تخصص/فئة: اعرض المشرفين الذين لديهم مجموعات مطابِقة فقط
       if (!(this.fDegree || this.fSpec || this.fGender)) return this.supervisors.map((s) => ({ value: s.id, label: s.name }))
       const ids = new Set(this.groupPool('sup').map((g) => g.sup?.id).filter(Boolean))
       return this.supervisors.filter((s) => ids.has(s.id)).map((s) => ({ value: s.id, label: s.name }))
     },
     degreeOptions() {
-      // الدرجات الموجودة فعلًا ضمن المجموعات المطابِقة لباقي الفلاتر (وإلا كل الدرجات)
       const present = new Set(this.groupPool('degree').map((g) => g.degree).filter(Boolean))
       const entries = Object.entries(this.DEGREES)
       return (present.size ? entries.filter(([v]) => present.has(v)) : entries).map(([value, label]) => ({ value, label }))
@@ -496,16 +458,13 @@ export default {
   },
 
   watch: {
-    // المشرف يجلب مهام مجموعاته بعد وصول قائمة المجموعات
     groups() {
       if (this.isSupervisor) this.load()
     },
-    // البحث بتأخير قصير حتى لا يُرسل طلب مع كل حرف، وباقي الفلاتر فورًا
     q() {
       clearTimeout(this.qTimer)
       this.qTimer = setTimeout(this.load, 350)
     },
-    // لجنة الإشراف منفصلة: اختيار عضو يمسح فلتري المجموعة والمشرف
     fCommittee(v) {
       if (v) Object.assign(this, { fGroup: '', fSup: '', fDegree: '', fDept: '', fSpec: '' })
       this.load()
@@ -521,12 +480,10 @@ export default {
 
   async created() {
     this.load()
-    useTeamsStore().fetchOrgCatalog()
-    // أعضاء اللجنة والمشرفون (GET /users?role=…) لفلاتر المهام وقوائم المستلمين
+    useTeamsStore().fetchOrgCatalog().catch(reportFailure('تعذّر تحميل الأقسام والتخصصات'))
     const people = (role) => api.get('/users', { params: { role } })
       .then(({ data }) => (data.data || data).map((u) => ({ id: u.id, name: u.name, email: u.email || '', whatsapp: u.whatsapp || '' })))
-      .catch(() => [])
-    // المشرف يرسل لمجموعاته فقط فلا يحتاج قوائم اللجنة والمشرفين
+      .catch(reportFailure('تعذّر تحميل قائمة المستلمين', []))
     if (!this.isSupervisor) [this.committee, this.supervisors] = await Promise.all([people('committee'), people('supervisor')])
   },
 
@@ -535,7 +492,6 @@ export default {
   },
 
   methods: {
-    /** القالب: تعبئة العنوان والنص، الانتقال لخطوة التفاصيل، ولمعة قصيرة على الحقول المعبّأة */
     useTemplate(fields) {
       Object.assign(this.form, fields)
       this.step = this.off
@@ -545,11 +501,6 @@ export default {
       this.filledTimer = setTimeout(() => { this.filled = false }, 1600)
     },
 
-    /**
-     * سجل حركة المهام في صفحة التكليفات حسب الدور:
-     * الإدارة العامة: كل المهام (لجنة الإشراف والمشرفون والمجموعات) · لجنة الإشراف: مهام المشرفين والمجموعات (لا مهام اللجنة نفسها)
-     * المشرف: مهام مجموعاته فقط
-     */
     canSeeLog(t) {
       if (this.isAdmin) return true
       if (this.isSupervisor) return !!t.groupId
@@ -557,7 +508,6 @@ export default {
       return !!t.groupId || !(t.assignees || []).some((a) => committeeIds.has(a.id))
     },
 
-    /** تاريخ قصير بأرقام لاتينية للسجل: "16 أكتوبر · 14:05" */
     shortDate(v) {
       const d = new Date(v)
       if (Number.isNaN(d.getTime())) return '—'
@@ -569,14 +519,13 @@ export default {
     completedBy,
     describeTaskEvent,
 
-    /** فتح/طي تفاصيل البطاقة: المرفقات وسجل الحركة يُجلبان مرة واحدة لكل فتح */
     async toggleInfo(t) {
       if (this.info[t.id]) {
         this.info = { ...this.info, [t.id]: undefined }
         return
       }
       this.info = { ...this.info, [t.id]: 'loading' }
-      const log = await api.get(`/tasks/${t.id}/activity`).catch(() => null)
+      const log = await api.get(`/tasks/${t.id}/activity`).catch(reportFailure('تعذّر تحميل سجل المهمة', null))
       if (this.info[t.id]) this.info = { ...this.info, [t.id]: { log: log?.data || [] } }
     },
 
@@ -590,7 +539,6 @@ export default {
       return localDay(d)
     },
 
-    /** المجموعة والمشرف من team المرفق بالمهمة (GET /tasks)، وإلا من قائمة المجموعات */
     normalize(t) {
       const team = t.team || {}
       const g = this.groupById[t.team_id]
@@ -606,13 +554,11 @@ export default {
         createdBy: t.created_by?.id ?? null,
         created_by: t.created_by || null,
         groupId: t.team_id,
-        // مهمة بلا فريق = مهمة لجنة الإشراف
         group: !t.team_id ? (this.isStaff ? 'لجنة الإشراف' : 'مهمة للمشرف') : section ? `شعبة ${section}` : team.name || g?.name || '—',
         sup: !t.team_id ? (t.assignees || []).map((a) => a.name).join('، ') || '—' : team.supervisor?.name || g?.sup.name || '—'
       }
     },
 
-    /** المجموعات المطابِقة للفلاتر النشطة (المشرف/الدرجة/التخصص/الفئة) عدا الفلتر المستبعد — أساس الخيارات المتتالية */
     groupPool(exclude) {
       return this.groups.filter((g) =>
         (exclude === 'sup' || !this.fSup || g.sup?.id === this.fSup) &&
@@ -621,7 +567,6 @@ export default {
         (exclude === 'gender' || !this.fGender || groupGender(g) === this.fGender))
     },
 
-    /** إسقاط الفلاتر التي لم تعد ضمن الخيارات المتاحة بعد تغيّر فلتر أعلى (مثلًا مجموعة لا تخص المشرف المختار) */
     pruneFilters() {
       if (!this.groups.length) return
       if (this.fGroup && !this.groupOptions.some((o) => o.id === this.fGroup)) this.fGroup = ''
@@ -629,13 +574,11 @@ export default {
       if (this.fDegree && !this.degreeOptions.some((o) => o.value === this.fDegree)) this.fDegree = ''
     },
 
-    /** فلتر متتالٍ: ينظّف الاختيارات غير المتوافقة ثم يعيد الجلب */
     cascade() {
       this.pruneFilters()
       this.load()
     },
 
-    /** GET /tasks بالفلاتر الحالية؛ تُهمل الاستجابات القديمة إذا تغيّر فلتر قبل وصولها */
     async load() {
       if (this.isSupervisor) return this.loadOwnGroups()
       const id = ++this.reqId
@@ -655,11 +598,10 @@ export default {
       }
     },
 
-    /** المشرف: مهام مجموعاته (GET /teams/{id}/tasks لكل مجموعة) والفلاتر والأعداد محليًا */
     async loadOwnGroups() {
       const id = ++this.reqId
       this.loadingTasks = true
-      const lists = await Promise.allSettled(this.groups.map((g) => api.get(`/teams/${g.id}/tasks`)))
+      const lists = reportRejected('تعذّر تحميل مهام بعض المجموعات', await Promise.allSettled(this.groups.map((g) => api.get(`/teams/${g.id}/tasks`))))
       if (id !== this.reqId) return
       const all = lists.flatMap((r, i) => (r.value?.data?.data || r.value?.data || []).map((t) => ({ ...t, team_id: t.team_id ?? this.groups[i].id })))
       const g = (t) => this.groupById[t.team_id] || {}
@@ -708,7 +650,6 @@ export default {
       return this.state(t) === 'late' ? 'متأخرة' : STATUSES.find((s) => s.value === t.status)?.label || t.status
     },
 
-    // بعد التعديل يُعاد الجلب: الموعد أو المكلّفون قد يُخرجون المهمة من الفلاتر ويغيّرون الأعداد
     replace(raw) {
       if (this.detail?.id === raw.id) this.detail = this.normalize(raw)
       this.load()
@@ -728,7 +669,6 @@ export default {
       this.failed = []
       this.step = 0
       this.selected = this.fGroup ? [this.fGroup] : []
-      // تُفتح النافذة على الجهة المعروضة، والشخص المختار في الفلتر محدد مسبقًا
       const person = this.fCommittee
       this.audience = this.isStaff ? 'committee' : 'groups'
       this.memberSel = person ? [person] : []
@@ -742,19 +682,16 @@ export default {
         : [...new Set([...this.memberSel, ...ids])]
     },
 
-    /** إزالة مستلم من رقائق المحدَّدين (مجموعة أو شخص حسب الجهة) */
     unpick(id) {
       if (this.isStaffAudience) this.memberSel = this.memberSel.filter((x) => x !== id)
       else this.selected = this.selected.filter((x) => x !== id)
     },
 
-    /** تبديل تبويب المستلمين بين اللجنة والمشرفين يمسح الاختيار السابق (قائمتان مختلفتان) */
     setAudience(a) {
       if (this.audience !== a) Object.assign(this, { memberSel: [], staffQ: '' })
       this.audience = a
     },
 
-    /** مهمة لكل مستلم (مجموعة أو عضو لجنة أو مشرف)، ثم POST /tasks/{id}/files لكل مرفق */
     async create() {
       const f = this.form
       const targets = this.targets

@@ -1,10 +1,5 @@
 <template>
-  <!-- الشكاوى والملاحظات للطالب: نفس مكتب الدعم تبع الإدارة العامة (tk2) — ريل طوابير بعدّادات،
-       قائمة رسائلي، ومحادثة بفقاعات مع محرّر أسفلها وبيانات الرسالة جانبًا.
-       الخادم يعيد للطالب مراسلاته فقط: GET/POST /tickets · GET /tickets/{id} ·
-       POST /tickets/{id}/replies · POST /tickets/{id}/close -->
   <div class="dash hd-page tk2 sttickets-page">
-    <!-- شريط الفلاتر: بحث + الحالة (بديل الريل) + ترتيب، وزر الرسالة الجديدة بأقصى اليسار بجانبهن -->
     <div class="tk-toolbar">
       <div class="gr-filters tk2-filters">
         <label class="rv-search">
@@ -47,7 +42,6 @@
         </button>
       </section>
 
-      <!-- رسالة جديدة: نفس هيكل التفاصيل — محرّر أسفل مساحة القراءة -->
       <section v-if="composing" class="rv-detail hd-detail is-open">
         <header class="hd-detail-head">
           <button type="button" class="rv-back" @click="composing = false"><ArrowRight :size="18" /> رجوع للقائمة</button>
@@ -69,7 +63,6 @@
         </div>
       </section>
 
-      <!-- قراءة المراسلة: محادثة بفقاعات + محرّر رد + لوحة بيانات الرسالة -->
       <section v-else-if="current" :class="['rv-detail hd-detail', mobileOpen && 'is-open']">
         <header class="hd-detail-head">
           <button type="button" class="rv-back" @click="mobileOpen = false"><ArrowRight :size="18" /> رجوع للقائمة</button>
@@ -91,7 +84,6 @@
               <SkeletonLoader v-if="threadLoading" :rows="3" height="36px" />
               <ol v-else class="hd-thread">
                 <li v-for="r in thread" :key="r.id" :class="['hd-msg', mine(r) ? 'is-sender' : 'is-staff']">
-                  <!-- فريق الدعم بشعار الكلية في دائرة بيضاء كما في باقي صفحات البوابة -->
                   <span v-if="!mine(r)" class="hd-avatar is-staff" aria-hidden="true"><UcasLogo :size="22" /></span>
                   <span v-else class="hd-avatar" aria-hidden="true">{{ initials(user?.name) }}</span>
                   <div class="hd-bubble">
@@ -142,6 +134,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { mapState } from 'pinia'
 import { ArrowRight, CheckCircle2, Inbox, MessageSquare, PenSquare, Search, Send } from 'lucide-vue-next'
 import UcasLogo from '@/components/icons/UcasLogo.vue'
@@ -210,9 +203,9 @@ export default {
       try {
         const { data } = await api.get('/tickets')
         this.tickets = data.data || data
-        // بلا رسائل بعد: مراسلة تجريبية (placeholder) توضّح الشكل
         if (!this.tickets.length) this.tickets = placeholderTickets()
-      } catch {
+      } catch (err) {
+        reportFailure('تعذّر تحميل التذاكر')(err)
         this.tickets = []
       } finally {
         this.loading = false
@@ -225,7 +218,6 @@ export default {
       return true
     },
 
-    /** بانتظار الرد = مفتوحة وآخر رسالة من صاحبها (الطالب) */
     awaiting(t) {
       return t.status === 'open' && t.last_reply_user_id === t.user_id
     },
@@ -261,7 +253,6 @@ export default {
       }
     },
 
-    /** يعيد تحميل القائمة والرسالة المفتوحة بعد أي إجراء */
     async refresh() {
       await this.load()
       const t = this.tickets.find((x) => x.id === this.current?.id)
@@ -319,7 +310,6 @@ export default {
       this.current = null
     },
 
-    /** رسالة الطالب نفسه (المرسِل الأصلي للمراسلة) */
     mine(r) {
       return r.user?.id === this.current.user_id
     },

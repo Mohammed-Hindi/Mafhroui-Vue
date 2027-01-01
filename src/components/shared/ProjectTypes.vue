@@ -1,5 +1,4 @@
 <template>
-  <!-- نوع المشروع: رقائق للعرض + تعديل في المكان (اختيار متعدد) عبر PATCH /projects/{id} — لكل الأدوار -->
   <div class="ptypes">
     <template v-if="!editing">
       <span v-for="t in types" :key="t" class="ptypes-chip">{{ t }}</span>
@@ -59,7 +58,6 @@ export default {
       return PROJECT_TYPES
     },
 
-    // "أخرى" (وأي نوع قديم خارج القائمة) تُحرَّر نصًا
     otherOn() {
       return this.otherOpen || this.draft.some(isOtherType)
     },

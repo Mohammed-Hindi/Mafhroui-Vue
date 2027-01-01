@@ -25,6 +25,7 @@
 </template>
 
 <script>
+import { reportRejected } from '@/utils/reportFailure'
 import { markRaw } from 'vue'
 import { mapState } from 'pinia'
 import { ListTodo, Megaphone } from 'lucide-vue-next'
@@ -106,10 +107,10 @@ export default {
 
     async loadCounts() {
       const audience = this.userRole === 'supervisor' ? 'supervisors' : 'committee'
-      const [tasks, inbox] = await Promise.allSettled([
+      const [tasks, inbox] = reportRejected('تعذّر تحميل المهام أو الإعلانات', await Promise.allSettled([
         api.get('/tasks', { params: { audience, assignee_id: this.user?.id } }),
         api.get('/announcements')
-      ])
+      ]))
       this.openTasks = (tasks.value?.data?.data || []).filter((t) => t.status !== 'done').length
       this.received = (inbox.value?.data || []).length
     },

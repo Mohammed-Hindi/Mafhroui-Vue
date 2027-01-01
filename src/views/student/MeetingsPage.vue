@@ -1,5 +1,4 @@
 <template>
-  <!-- اجتماعات الطالب: بلا رأس صفحة — شريط واحد (فلتر الحالة + اجتماع جديد) وجدول يملأ الشاشة برأس ثابت وشريط ملخص أخضر -->
   <div class="dash hd-page stmeet-page">
     <section class="dash-card sup-tall-card">
       <div class="tk-toolbar">
@@ -16,7 +15,6 @@
         <span><b>الاجتماع القادم:</b> {{ next.title }} — {{ next.date }} الساعة {{ next.time }} ({{ next.when }})</span>
       </p>
 
-      <!-- جدول الاجتماعات بنمط سجلات البوابة (gr-table): رأس سماوي + صفوف — يتمرّر داخل البطاقة ورأسه ثابت -->
       <div class="gr-table-wrap">
         <table class="gr-table mt-table">
           <thead><tr><th>#</th><th>اسم الاجتماع</th><th>التاريخ</th><th>الساعة</th><th>الملاحظات</th><th>الحالة</th><th>الرابط</th></tr></thead>
@@ -46,7 +44,6 @@
       </div>
     </section>
 
-    <!-- اجتماع جديد: أي طالب في الفريق (POST /teams/{id}/meetings) — الاسم، الموعد، الرابط، الملاحظات -->
     <BaseModal v-model="createOpen" title="اجتماع جديد" size="md">
       <form id="meeting-form" class="sp-form" @submit.prevent="create">
         <label class="pfield">
@@ -76,6 +73,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { mapState, mapActions } from 'pinia'
 import { CalendarClock, Plus, Video as VideoIcon } from 'lucide-vue-next'
 import BaseModal from '@/components/ui/BaseModal.vue'
@@ -110,7 +108,6 @@ export default {
       return this.teams.find((t) => t.members?.some((m) => m.student?.id === this.user?.id))
     },
 
-    /** بلا فريق أو بلا اجتماعات: اجتماعات تجريبية (placeholder) */
     all() {
       const list = this.myTeam && this.meetings.length ? this.meetings : placeholderMeetings()
       const now = Date.now()
@@ -135,7 +132,6 @@ export default {
     upcoming() {
       return this.all.filter((m) => !m.past)
     },
-    // المنتهية: الأحدث أولًا
     completed() {
       return this.all.filter((m) => m.past).reverse()
     },
@@ -148,7 +144,6 @@ export default {
     canCreate() {
       return !!this.form.title && !!this.form.at
     },
-    // datetime-local بالتوقيت المحلي: لا مواعيد في الماضي
     minAt() {
       const d = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4)
       return d.toISOString().slice(0, 16)
@@ -156,8 +151,8 @@ export default {
   },
 
   async created() {
-    await this.fetchTeams().catch(() => {})
-    if (this.myTeam) await this.fetchMeetings(this.myTeam.id).catch(() => {})
+    await this.fetchTeams().catch(reportFailure('تعذّر تحميل فريقك'))
+    if (this.myTeam) await this.fetchMeetings(this.myTeam.id).catch(reportFailure('تعذّر تحميل الاجتماعات'))
     this.loading = false
   },
 
@@ -169,7 +164,6 @@ export default {
       this.createOpen = true
     },
 
-    /** POST /teams/{id}/meetings — الموعد بالتوقيت المحلي كما يرسله المشرف (YYYY-MM-DD HH:MM:00) */
     async create() {
       if (!this.canCreate) return
       this.saving = true

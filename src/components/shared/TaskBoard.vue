@@ -1,6 +1,5 @@
 <template>
   <div>
-    <!-- شريط الأدوات فوق اللوحة: أزرار إضافية من الصفحة المستهلِكة (slot: actions) + إنشاء/أرشفة -->
     <div v-if="canCreate || canDelete || $slots.actions" class="flex items-center justify-between gap-4 mb-5 flex-wrap">
       <p v-if="hint || canCreate" class="text-body-sm text-text-600" :title="hint || undefined">{{ hint || (canDrag ? 'اسحب البطاقات أو استخدم القائمة على البطاقة لتحديث الحالة' : 'الطلاب يحرّكون حالة المهام من لوحتهم') }}</p>
       <div class="flex items-center gap-2 ms-auto">
@@ -14,12 +13,10 @@
       <BaseSelect v-model="mobileStatus" label="عرض قائمة" :options="columnOptions" />
     </div>
 
-    <!-- نمط صفحة التكليفات: نفس tk-board/tk-col/tk-dot/tk-card ونفس البطاقة القابلة للتوسّع + شريط الملخص -->
     <template v-if="variant === 'tk'">
       <div :class="['tk-board', loading && 'tk-busy']">
         <section v-for="column in columns" :key="column.id" class="tk-col">
           <header class="tk-col-head"><i :class="['tk-dot', `is-${column.id}`]" />{{ column.label }} <span>{{ tasksByColumn(column.id).length }}</span></header>
-          <!-- جسم العمود: وجهة السحب (نفس منطق الكانبان — تمييز أثناء السحب ثم الإفلات) -->
           <div
             class="tk-col-body"
             :class="dragOverColumn === column.id && 'is-over'"
@@ -43,7 +40,6 @@
               <span v-if="showSource && staffSource(task)" class="pt-muted">من {{ staffSource(task) }}</span>
               <span class="tk-card-who"><Users :size="13" /> {{ whoNames(task) }}</span>
               <footer>
-                <!-- الحالة: مبدّل لمن يملك تغييرها (نفس بوابة السحب في الكانبان) وإلا الشارة -->
                 <BaseSelect
                   v-if="canDrag && acts(task)"
                   class="tk-statussel"
@@ -113,9 +109,7 @@
       </div>
     </template>
 
-    <!-- خلفية شبكية هادئة خلف الأعمدة، بلمسة "لوحة عمل" -->
     <div v-else class="task-board relative rounded-xl p-4 sm:p-5 board-grid-bg">
-      <!-- هيكل تحميل بنفس شكل الأعمدة والبطاقات -->
       <SkeletonLoader v-if="loading" variant="board" :cols="columns.length" :rows="2" />
       <div v-else class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 relative">
         <div
@@ -136,7 +130,6 @@
             </span>
           </div>
 
-          <!-- عمود فائض بالمهام: عجلة الفأرة تبقى داخله ولا تحرّك الصفحة كاملة؛ العمود القصير لا يحجز التمرير -->
           <div
             class="flex-1 flex flex-col gap-2.5 p-3 overflow-y-auto scrollbar-thin transition-colors duration-fast"
             :class="dragOverColumn === column.id && 'bg-primary-50/40'"
@@ -180,10 +173,8 @@
                 </div>
               </div>
 
-              <!-- مصدر المهمة إن جاءت من المشرف أو لجنة الإشراف أو الإدارة العامة -->
               <span v-if="showSource && staffSource(task)" class="tb-source">من {{ staffSource(task) }}</span>
               <p v-if="task.description" class="tb-desc">{{ task.description }}</p>
-              <!-- لمن أُسندت المهمة: دائرة بالحرف الأول + الاسم الأول؛ بلا مكلّفين = كل الفريق -->
               <div class="tb-assignees">
                 <template v-if="(task.assignees || []).length">
                   <span v-for="a in task.assignees" :key="a.id" class="tb-assignee" :title="a.name"><i>{{ shortName(a.name).charAt(0) }}</i>{{ shortName(a.name) }}</span>
@@ -207,7 +198,6 @@
                 </label>
               </div>
 
-              <!-- سجل الحركة (GET /tasks/{id}/activity): من نقل المهمة ومن أي حالة لأي حالة، وكل تعديل — يُجلب عند الفتح -->
               <div v-if="ownsLog(task)" class="mt-2.5 pt-2.5 border-t border-border-soft" @click.stop>
                 <button
                   type="button"
@@ -274,7 +264,6 @@
       </div>
     </div>
 
-    <!-- مهمة جديدة بهوية البوابة: الاسم والوصف والمنتسبون إلزامية، والملاحظات والملفات اختيارية -->
     <BaseModal v-model="modalOpen" title="مهمة جديدة" size="lg">
       <form id="tb-create-form" class="sp-form" @submit.prevent="saveTask">
         <label class="pfield">
@@ -308,12 +297,8 @@
       </template>
     </BaseModal>
 
-    <!-- تفاصيل / تعديل المهمة -->
-    <!-- تفاصيل المهمة كاملة: الحالة والمكلّفون والمصدر والتواريخ، الوصف، الملفات المرفوعة، الملاحظات، وسجل الحركة.
-         من يملك صلاحية التعديل يعدّل العنوان والوصف من نفس النافذة -->
     <BaseModal v-model="detailModalOpen" :title="canEditTask ? 'تعديل المهمة' : 'تفاصيل المهمة'" size="lg">
       <div v-if="detailTask" class="td">
-        <!-- رأس البوب اب: عنوان المهمة (للقراءة) وحالة المهمة -->
         <header class="td-head">
           <h3 v-if="!canEditTask" class="td-title">{{ detailTask.title }}</h3>
           <span :class="['td-status', `is-${detailTask.status}`]">{{ columnLabel(detailTask.status) }}</span>
@@ -374,7 +359,6 @@
       </template>
     </BaseModal>
 
-    <!-- أرشيف المهام -->
     <BaseModal v-model="archiveModalOpen" title="أرشيف المهام" description="استرجعي أي مهمة تمت أرشفتها بالخطأ، أو احذفيها نهائيًا" size="lg">
       <SkeletonLoader v-if="trashedLoading" :rows="3" height="60px" />
       <EmptyState v-else-if="!trashedTasks.length" title="لا توجد مهام مؤرشفة" description="كل مهمة يتم أرشفتها ستظهر هنا وبإمكانك استرجاعها أو حذفها نهائيًا." />
@@ -398,6 +382,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { Plus, Archive as ArchiveIcon, Check, RotateCcw, MessageSquare, ChevronDown, Pencil, Trash2, Paperclip, History, Users } from 'lucide-vue-next'
 import api from '@/services/api'
 import { describeTaskEvent } from '@/utils/progressData'
@@ -428,7 +413,6 @@ export default {
 
   props: {
     tasks: { type: Array, default: () => [] },
-    /** جارٍ التحميل: تُعرض هيكل لوحة بنفس شكل الأعمدة بدل الكروت */
     loading: { type: Boolean, default: false },
     canCreate: { type: Boolean, default: false },
     canDrag: { type: Boolean, default: false },
@@ -439,21 +423,13 @@ export default {
     forceDeletingId: { type: [Number, String], default: null },
     notesByTask: { type: Object, default: () => ({}) },
     notesLoadingByTask: { type: Object, default: () => ({}) },
-    /** خانة رفع ملفات على كل بطاقة (مهامي) */
     uploads: { type: Boolean, default: false },
-    /** إظهار "سجل الحركة" على البطاقات (يُخفى في لوحة الطالب) */
     showLog: { type: Boolean, default: true },
-    /** هل يحرّك المستخدم هذه المهمة ويرفع ملفاتها (الطالب: المهام المنتسب لها فقط) — بلا دالة = كل المهام */
     canAct: { type: Function, default: null },
-    /** وسم مصدر المهمة (المشرف / لجنة الإشراف / الإدارة العامة) — لوحة الطالب */
     showSource: { type: Boolean, default: false },
-    /** إضافة ملاحظات على المهمة (الطالب يقرأ الملاحظات فقط ويحرّك الحالة) */
     canNote: { type: Boolean, default: true },
-    /** طلاب المجموعة لاختيار المنتسبين للمهمة الجديدة */
     members: { type: Array, default: () => [] },
-    /** سطر إرشادي فوق اللوحة (المشرف: اسم مشروع الشعبة المختارة) */
     hint: { type: String, default: '' },
-    /** شكل اللوحة: kanban (الافتراضي) أو tk = لوحة صفحة التكليفات نفسها (tk-board/tk-col/tk-card) */
     variant: { type: String, default: 'kanban' }
   },
 
@@ -497,7 +473,6 @@ export default {
       return useAuthStore().user?.id
     },
 
-    // الاسم والوصف إلزاميان، والمنتسبون إلزاميون حين تتوفر قائمة الطلاب
     canSave() {
       const f = this.form
       return !!f.title.trim() && !!f.description.trim() && (!this.members.length || f.assignees.length > 0)
@@ -505,11 +480,9 @@ export default {
     columnOptions() {
       return this.columns.map((c) => ({ value: c.id, label: c.label }))
     },
-    // التعديل مسموح فقط لمن يقدر ينشئ مهام (المشرف ومسؤول الفريق في الخادم) — نفس صلاحية الباك-إند
     canEditTask() {
       return this.canCreate
     },
-    /** نسبة الإنجاز في شريط الملخص (نمط التكليفات) */
     progressPct() {
       const total = this.tasks.length
       return total ? Math.round((this.tasksByColumn('done').length / total) * 100) : 0
@@ -517,7 +490,6 @@ export default {
   },
 
   methods: {
-    /** سجل الحركة يظهر فقط لمن أنشأ المهمة */
     ownsLog(task) {
       return this.showLog && !!task && task.created_by?.id === this.myId
     },
@@ -533,7 +505,6 @@ export default {
 
     describeTaskEvent,
 
-    /** فتح/طي سجل حركة المهمة */
     async toggleLog(id) {
       if (this.logs[id]) {
         this.logs = { ...this.logs, [id]: undefined }
@@ -543,7 +514,8 @@ export default {
       try {
         const { data } = await api.get(`/tasks/${id}/activity`)
         this.logs = { ...this.logs, [id]: data }
-      } catch {
+      } catch (err) {
+        reportFailure('تعذّر تحميل سجل المهمة')(err)
         this.logs = { ...this.logs, [id]: [] }
       }
     },
@@ -572,12 +544,10 @@ export default {
       this.uploading = null
     },
 
-    /** أسماء المنتسبين في بطاقة نمط التكليفات: بلا مكلّفين = كل الفريق */
     whoNames(task) {
       return (task.assignees || []).map((a) => a.name).join('، ') || 'كل الفريق'
     },
 
-    /** فتح/طي منطقة المرفقات والملاحظات والسجل على البطاقة — يُجلب كل شيء عند الفتح */
     async toggleCardInfo(task) {
       const id = task.id
       if (this.openInfo[id]) {
@@ -611,7 +581,6 @@ export default {
       this.modalOpen = false
     },
 
-    /** فتح التفاصيل: يُجلب للمهمة ملفاتها وملاحظاتها وسجل حركتها إن لم تكن محمّلة */
     openDetail(task) {
       this.detailTask = task
       this.detailForm = { id: task.id, title: task.title, description: task.description || '' }

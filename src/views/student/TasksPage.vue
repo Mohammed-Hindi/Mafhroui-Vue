@@ -1,5 +1,4 @@
 <template>
-  <!-- مهام الطالب: لوحة tk نفسها (بلا dash-head — اللوحة تبدأ من الأعلى) — سحب تغيير الحالة + ملاحظات ومرفقات بالبطاقة -->
   <div class="dash hd-page stasks-page">
     <TaskBoard
       variant="tk"
@@ -16,6 +15,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { mapState, mapActions } from 'pinia'
 import TaskBoard from '@/components/shared/TaskBoard.vue'
 import { isPlaceholder, placeholderTasks } from '@/utils/studentPlaceholders'
@@ -45,7 +45,7 @@ export default {
   },
 
   async created() {
-    await this.fetchTeams().catch(() => {})
+    await this.fetchTeams().catch(reportFailure('تعذّر تحميل فريقك'))
     if (this.myTeam) {
       try {
         await this.fetchTasks(this.myTeam.id)
@@ -72,7 +72,6 @@ export default {
       }
     },
 
-    /** المنتسب للمهمة: من مكلّفيها، أو كل الفريق إن لم يُحدَّد مكلّفون (والمهام التجريبية مفتوحة) */
     isMine(task) {
       if (isPlaceholder(task)) return true
       const ids = (task.assignees || []).map((a) => a.id)

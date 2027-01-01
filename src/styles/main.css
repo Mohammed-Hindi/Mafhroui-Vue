@@ -13,7 +13,6 @@
     scrollbar-gutter: stable;
   }
 
-  /* سكرول رئيسي رفيع ومسطّح — يطابق هوية الموقع بدل شريط المتصفح الافتراضي السميك */
   html::-webkit-scrollbar {
     width: 8px;
     height: 8px;
@@ -41,7 +40,6 @@
     margin: 0;
   }
 
-  /* حلقة التركيز الموحّدة — إلزامية للوصولية بلوحة المفاتيح */
   :focus-visible {
     @apply outline-none ring-2 ring-primary-500 ring-offset-2;
     --tw-ring-offset-color: var(--color-bg);
@@ -53,23 +51,18 @@
 }
 
 @layer components {
-  /* هفر/ضغط احترافي موحّد لصفوف الجداول — يُطبَّق تلقائيًا على كل صفحات لوحات التحكم عبر DataTable والجداول المخصصة
-     ملاحظة: بلا transform هنا عمدًا — transform على <tr> يصنع containing block جديد فيكسر موضع أي قائمة منسدلة
-     (BaseSelect) داخل الصف عند فتحها والتحويم بنفس اللحظة */
   .row-interactive {
     transition: background-color 150ms var(--ease-standard);
   }
   .row-interactive:hover {
     background-color: var(--color-border-soft);
   }
-  /* الاسم (font-bold + text-text-900) والرقم (mono) هما التوقيع الموحَّد لهذه الحقول بكل الجداول */
   .row-interactive:hover .font-bold.text-text-900,
   .row-interactive:hover .mono {
     color: var(--color-primary-700);
     transition: color 150ms var(--ease-standard);
   }
 
-  /* شريط تمرير رفيع جداً ومسطّح للقوائم الجانبية واللوحات المنسدلة وجداول التمرير الأفقي */
   .scrollbar-thin {
     scrollbar-width: thin;
     scrollbar-color: var(--color-border) transparent;
@@ -90,7 +83,6 @@
   }
 }
 
-/* احترام تفضيل تقليل الحركة */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -103,7 +95,6 @@
 }
 
 @layer components {
-  /* ظهور تدريجي عند التمرير — يفعّله animateOnScroll.mixin.js */
   .reveal {
     opacity: 0;
     transform: translateY(24px);
@@ -136,7 +127,6 @@
   }
 }
 
-/* في الوضع الداكن الألوان الشفافة الخفيفة تصبح شبه غير مرئية — نرفع السطوع والتشبع للحفاظ على نفس الحضور البصري */
 :root[data-theme="dark"] .animate-blob {
   filter: blur(2px) brightness(1.7) saturate(1.3);
 }
@@ -156,12 +146,10 @@
   50% { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0); }
 }
 
-/* انتقال ناعم عند تبديل الوضع الداكن */
 html {
   transition: background-color var(--transition-base);
 }
 
-/* هياكل التحميل الوهمية (SkeletonLoader): وميض متحرك يتبع ألوان الثيم */
 .sk {
   display: block;
   height: 14px;
@@ -176,13 +164,11 @@ html {
 .sk-card-body { flex: 1; display: flex; flex-direction: column; gap: 10px; }
 .sk-circle { width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0; }
 .sk-tr td { padding: 14px 12px; }
-/* هيكل تحميل قائمة المراسلات: صفوف (دائرة + عنوان + مقتطف) — مطابق لشكل الصف الحقيقي */
 .sk-list { display: flex; flex-direction: column; }
 .sk-list-row { display: flex; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--color-border-soft); }
 .sk-list-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .sk-dot { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; }
 .sk-thin { height: 10px; }
-/* هيكل تحميل لوحة المهام (كانبان): أعمدة برأس وعدّاد وبطاقات — مطابق لشكل اللوحة */
 .sk-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .sk-col { display: flex; flex-direction: column; min-height: 440px; overflow: hidden; border: 1px solid var(--color-border-soft); border-radius: 8px; background: var(--color-bg); }
 .sk-col-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px; border-bottom: 1px solid var(--color-border-soft); }

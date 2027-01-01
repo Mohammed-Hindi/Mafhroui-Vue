@@ -1,5 +1,4 @@
 <template>
-  <!-- الشكاوى والملاحظات — مكتب دعم حديث: ريل طوابير جانبي بعدّادات + قائمة + محادثة وخصائص -->
   <div class="dash hd-page tk2">
     <div class="gr-filters tk2-filters">
       <label class="rv-search">
@@ -20,7 +19,6 @@
     </div>
 
     <div class="tk2-shell">
-      <!-- ريل الطوابير: بديل نظام الأزرار، بنمط العنصر النشط في السايد بار -->
       <nav class="tk2-rail" aria-label="طوابير التذاكر">
         <button
           v-for="v in views" :key="v.value" type="button"
@@ -70,7 +68,6 @@
               <span class="hd-card-sub">تذكرة <bdi>#{{ current.id }}</bdi> · {{ current.user?.name }}</span>
             </span>
           </div>
-          <!-- ألوان أزرار البوابة حصرًا (الدليل 6.8): محدد سماوي · سماوي · أحمر -->
           <div class="hd-tools">
             <button v-if="!current.archived_at && current.status === 'open'" type="button" class="pbtn is-outline is-sm" :disabled="busy" @click="act('close')"><CheckCircle2 :size="15" /> إغلاق</button>
             <button v-if="current.status === 'closed'" type="button" class="pbtn is-outline is-sm" :disabled="busy" @click="act('reopen')"><RotateCcw :size="15" /> إعادة فتح</button>
@@ -91,7 +88,6 @@
               <SkeletonLoader v-if="threadLoading" :rows="3" height="36px" />
               <ol v-else class="hd-thread">
                 <li v-for="r in thread" :key="r.id" :class="['hd-msg', r.user?.id === current.user_id ? 'is-sender' : 'is-staff']">
-                  <!-- فريق الدعم بشعار الكلية في دائرة بيضاء كما في الشريط العلوي للبوابة -->
                   <span v-if="r.user?.id !== current.user_id" class="hd-avatar is-staff" aria-hidden="true"><UcasLogo :size="22" /></span>
                   <span v-else class="hd-avatar" aria-hidden="true">{{ initials(r.user?.name) }}</span>
                   <div class="hd-bubble">
@@ -124,7 +120,6 @@
               <div><b>{{ current.user?.name || '—' }}</b><span class="pt-muted">{{ ROLE_NAMES[current.user?.role] || '' }}</span></div>
             </div>
             <h4 class="portal-title hd-props-title">بيانات التذكرة</h4>
-            <!-- "التسمية : القيمة" سماوية كبطاقة "بيانات المرشد" (201350) -->
             <dl class="hd-data">
               <div><dt>رقم التذكرة</dt><dd><bdi>#{{ current.id }}</bdi></dd></div>
               <div><dt>الحالة</dt><dd>{{ stateOf(current).label }}</dd></div>
@@ -155,6 +150,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { markRaw } from 'vue'
 import { Search, Send, ArrowRight, MessageSquare, CheckCircle2, RotateCcw, Archive, ArchiveRestore, Trash2, Inbox, MessageSquareReply, Layers } from 'lucide-vue-next'
 import UcasLogo from '@/components/icons/UcasLogo.vue'
@@ -211,7 +207,6 @@ export default {
         .filter((t) => this.inView(t, this.view) && (!this.roleFilter || t.user?.role === this.roleFilter) && (!q || `${t.id} ${t.subject} ${t.user?.name || ''}`.includes(q)))
         .sort((a, b) => (this.sort === 'oldest' ? 1 : -1) * (new Date(key(a)) - new Date(key(b))))
     },
-    /** الأرشفة بعد الرد فقط: وجود رسالة من غير صاحب التذكرة */
     staffReplied() {
       return this.thread.some((r) => r.user?.id !== this.current?.user_id)
     }
@@ -227,14 +222,14 @@ export default {
       try {
         const { data } = await api.get('/tickets')
         this.tickets = data.data || data
-      } catch {
+      } catch (err) {
+        reportFailure('تعذّر تحميل التذاكر')(err)
         this.tickets = []
       } finally {
         this.loading = false
       }
     },
 
-    /** بانتظار الرد = مفتوحة وآخر رسالة من صاحبها */
     awaiting(t) {
       return t.status === 'open' && !t.archived_at && t.last_reply_user_id === t.user_id
     },
@@ -271,7 +266,6 @@ export default {
       }
     },
 
-    /** يعيد تحميل القائمة والتذكرة المفتوحة بعد أي إجراء */
     async refresh() {
       await this.load()
       const t = this.tickets.find((x) => x.id === this.current?.id)

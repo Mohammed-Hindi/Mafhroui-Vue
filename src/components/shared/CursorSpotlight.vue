@@ -9,7 +9,6 @@
 </template>
 
 <script>
-/** إضاءة خفيفة تتبع الفأرة — سطح المكتب فقط، تُعطَّل تلقائيًا عند تفضيل تقليل الحركة أو اللمس */
 export default {
   name: 'CursorSpotlight',
 

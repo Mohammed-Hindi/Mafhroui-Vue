@@ -1,10 +1,8 @@
 <template>
-  <!-- بروفايل طالب أو مشرف (نافذة منبثقة) — GET /students/{id}/profile و /supervisors/{id}/profile -->
   <BaseModal :model-value="modelValue" :title="title" size="lg" :layer="layer" @update:model-value="$emit('update:modelValue', $event)">
     <SkeletonLoader v-if="loading" :rows="4" />
     <p v-else-if="!data" class="pf-muted">تعذّر تحميل البيانات</p>
 
-    <!-- الطالب -->
     <div v-else-if="kind === 'student'" class="pf">
       <dl class="pf-grid">
         <div><dt>الرقم الجامعي</dt><dd class="mono">{{ data.university_number || '—' }}</dd></div>
@@ -16,7 +14,6 @@
       </dl>
       <section v-if="data.project" class="pf-block">
         <h4>المشروع</h4>
-        <!-- تعديل تفاصيل المشروع (المشرف): الاسم والوصف PATCH /projects/{id}، والنوع عبر ProjectTypes -->
         <form v-if="editProject && project" class="pf-project-form" @submit.prevent="saveProject">
           <label class="pfield"><span>اسم المشروع</span><input v-model.trim="project.name" type="text" maxlength="200" required></label>
           <label class="pfield"><span>وصف المشروع</span><textarea v-model.trim="project.description" rows="3" required /></label>
@@ -50,7 +47,6 @@
       </section>
     </div>
 
-    <!-- عضو اللجنة -->
     <div v-else-if="kind === 'committee'" class="pf">
       <dl class="pf-grid">
         <div><dt>الرقم الوظيفي</dt><dd class="mono">{{ data?.employee_number || '—' }}</dd></div>
@@ -60,7 +56,6 @@
       </dl>
     </div>
 
-    <!-- المشرف -->
     <div v-else class="pf">
       <dl class="pf-grid">
         <div><dt>الرقم الوظيفي</dt><dd class="mono">{{ data.employee_number || '—' }}</dd></div>
@@ -113,6 +108,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { ChevronLeft } from 'lucide-vue-next'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import Pagination from '@/components/ui/Pagination.vue'
@@ -133,16 +129,11 @@ export default {
 
   props: {
     modelValue: { type: Boolean, default: false },
-    /** 'student' | 'supervisor' | 'committee' */
     kind: { type: String, default: 'student' },
     personId: { type: [Number, String], default: null },
-    /** الاسم المعروض في العنوان قبل وصول البيانات */
     name: { type: String, default: '' },
-    /** إتاحة تعديل تفاصيل مشروع الطالب (للمشرف) */
     editProject: { type: Boolean, default: false },
-    /** بيانات جاهزة تُعرض مباشرة بلا طلب (عضو اللجنة — لا يوجد مسار بروفايل له) */
     preset: { type: Object, default: null },
-    /** طبقة النافذة — 1 فوق نافذة أخرى مفتوحة (بوب-أب فوق بوب-أب) */
     layer: { type: Number, default: 0 }
   },
 
@@ -192,19 +183,19 @@ export default {
         const path = this.kind === 'student' ? 'students' : 'supervisors'
         const { data } = await api.get(`/${path}/${this.personId}/profile`)
         this.data = data
-        // تفاصيل المشروع الكاملة للتعديل (الوصف والنوع غير موجودة في بروفايل الطالب)
         this.project = null
         if (this.editProject && data.project) {
           try {
             const { data: p } = await api.get(`/projects/${data.project.id}`)
             const proj = p.data || p
             this.project = { id: proj.id, name: proj.name || '', description: proj.description || '', types: proj.types || [] }
-          } catch {
-            // بلا صلاحية تعديل: يبقى العرض فقط
+          } catch (err) {
+            reportFailure('تعذّر تحميل بيانات المشروع للتعديل')(err)
           }
         }
-      } catch {
+      } catch (err) {
         this.data = null
+        reportFailure('تعذّر تحميل الملف الشخصي')(err)
       } finally {
         this.loading = false
       }

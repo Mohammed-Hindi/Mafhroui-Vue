@@ -1,4 +1,3 @@
-/** حركة خفيفة مرتبطة بالتمرير — أي عنصر فيه data-parallax="السرعة" يتحرك رأسيًا حسب موقعه من مركز الشاشة */
 let elements = []
 let ticking = false
 
@@ -30,6 +29,5 @@ export function initParallax() {
   window.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('resize', collect, { passive: true })
 
-  // تنقّل بين الصفحات (SPA) يضيف عناصر جديدة — إعادة جمعها تلقائيًا
   new MutationObserver(collect).observe(document.body, { childList: true, subtree: true })
 }

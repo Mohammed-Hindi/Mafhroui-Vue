@@ -33,7 +33,6 @@
         <SlideTable :rows="activeFiltered" :size="pageSize" :label="{ student: 'الطلاب', supervisor: 'المشرفون', committee: 'الأعضاء' }[memberKind]">
           <template #default="{ rows: shown }">
             <DataTable fixed class="mb-table" :class="isSuperAdmin && 'mb-rows-link'" :columns="activeColumns" :rows="shown" row-key="id" :primary-keys="['name', 'actions']" :loading="activeLoading" empty-title="لا توجد نتائج مطابقة" @row-click="isSuperAdmin && openProfile($event)">
-              <!-- المجموعة: رقم الشعبة + المشرف تحته -->
               <template #cell-grp="{ row }">
                 <component v-if="row.grp" :is="isSuperAdmin ? 'span' : 'router-link'" :to="isSuperAdmin ? undefined : { name: 'committee-teams' }" class="inline-flex items-center gap-1.5 font-bold text-text-900">
                   {{ row.section ? 'شعبة ' + row.section : row.teamName }} <ExternalLink v-if="!isSuperAdmin" :size="11" class="opacity-65" />
@@ -46,7 +45,6 @@
                 </div>
                 <span v-else class="text-caption text-text-400">كل التخصصات</span>
               </template>
-              <!-- التواصل: الواتس والبريد معًا -->
               <template #cell-contact="{ row }">
                 <div @click.stop>
                   <button v-if="row.whats" type="button" class="gr-link mono" title="فتح واتساب" @click="sendWhats(row.whats)">{{ row.whats }}</button>
@@ -74,7 +72,6 @@
                 <span v-if="value && value !== 'لم يسجّل دخولًا بعد'" class="inline-flex items-center gap-1.5 text-caption text-text-600"><span class="w-1.5 h-1.5 rounded-sm bg-primary-600" aria-hidden="true" />{{ value }}</span>
                 <span v-else class="text-caption text-text-400">لم يسجّل دخولًا بعد</span>
               </template>
-              <!-- كلمة السر: نص واحد يُنسخ بالنقر -->
               <template #cell-pw="{ row }">
                 <div class="flex justify-center" @click.stop>
                   <button v-if="!passwords[row.id]" type="button" class="inline-flex items-center gap-2 h-9 px-4 rounded-sm border border-border text-body-sm font-bold text-text-600 hover:border-primary-600 hover:text-primary-600 hover:bg-primary-50 transition-colors duration-fast whitespace-nowrap" :disabled="generatingPwFor === row.id" @click="generatePw(row)">
@@ -129,12 +126,9 @@
       </div>
     </template>
 
-    <!-- ===================== إرسال بيانات الدخول الجماعي (صفحة مستقلة للإدارة العامة) =====================
-         المسار: الفئة ← طريقة الإرسال ← تحديد المستلمين (المؤهَّلون فقط) ← مراجعة في نافذة تأكيد ← إرسال، ثم سجل الإرسال -->
     <template v-if="isSuperAdmin && mode === 'credentials'">
      <div class="cr-layout">
       <section class="dash-card cr-card cr-send">
-        <!-- طريقة الإرسال + الإرسال في صف واحد (الفئة صارت فلتراً مع مستلمين) -->
         <div class="cr-setup">
           <div class="cr-field">
             <span class="cr-label">طريقة الإرسال</span>
@@ -148,18 +142,15 @@
         </div>
         <hr class="cr-sep">
 
-        <!-- المستلمون: بحث + فئة + تخصص -->
         <div class="cr-tools" aria-label="تصفية المستلمين">
           <label class="gr-search cr-search">
             <Search :size="16" />
             <input v-model.trim="notifySearch" type="search" placeholder="بحث بالاسم أو البريد أو الواتساب…">
           </label>
-          <!-- فئة المستلمين: الكل أو إحدى الفئات الثلاث — بجانب التخصص -->
           <BaseSelect class="min-w-[170px]" aria-label="الفئة" placeholder="الكل" include-placeholder-option :model-value="notifyRoleFilter" :options="crRoles" @update:model-value="setNotifyRole" />
           <BaseSelect v-model="notifySpecFilter" class="min-w-[160px]" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="specializationOptions" />
         </div>
 
-        <!-- شريط التحديد: ثابت التخطيط مهما تغيّر العدد -->
         <div class="cr-selrow">
           <label class="cr-selall">
             <input type="checkbox" :checked="allNotifyFilteredSelected" :indeterminate.prop="someNotifyFilteredSelected" :disabled="!eligibleFiltered.length" @change="toggleNotifySelectAll">
@@ -191,7 +182,6 @@
         </ul>
       </section>
 
-      <!-- سجل الإرسال -->
       <section class="dash-card cr-card cr-logcard">
         <div class="dash-card-head">
           <h3>سجلّ الإرسال</h3>
@@ -228,7 +218,6 @@
       </section>
      </div>
 
-      <!-- نافذة المراجعة والتأكيد -->
       <BaseModal v-model="crConfirmOpen" title="مراجعة الإرسال" :description="`رابط دعوة عبر ${notifyChannelLabel} — ${notifyRoleLabel}`" size="sm">
         <template v-if="notifyPreviewResult">
           <div class="cr-review">
@@ -254,11 +243,9 @@
       </BaseModal>
     </template>
 
-    <!-- إضافة عضو -->
     <BaseModal v-model="addModalOpen" title="إضافة عضو جديد" description="يُنشأ الحساب وتُرسل بيانات الدخول للعضو عبر واتساب والبريد">
       <p v-if="addError" class="mf-error" role="alert"><AlertCircle :size="16" /> {{ addError }}</p>
       <div class="mf-form">
-        <!-- 1. نوع العضو -->
         <div class="mf-sec">
           <h4>نوع العضو</h4>
           <div class="mf-roles" role="radiogroup" aria-label="نوع العضو">
@@ -270,7 +257,6 @@
           </div>
         </div>
 
-        <!-- 2. البيانات الأساسية -->
         <div class="mf-sec">
           <h4>البيانات الأساسية</h4>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -286,7 +272,6 @@
           </div>
         </div>
 
-        <!-- 3. نطاق عضو لجنة الإشراف: أقسام كاملة و/أو تخصصات محددة (حتى 3) -->
         <div v-if="addForm.role === 'committee'" class="mf-sec flex flex-col gap-4">
           <div>
             <label class="block mb-1.5 text-label font-semibold text-text-700">الأقسام الكاملة <span class="font-normal text-text-400">(اختياري)</span></label>
@@ -309,7 +294,6 @@
       </template>
     </BaseModal>
 
-    <!-- بيانات الحساب بعد الإنشاء -->
     <BaseModal v-model="inviteModalOpen" title="تم إنشاء الحساب" description="تم توليد كلمة سر مؤقتة وفتح واتساب/البريد لإرسالها للعضو تلقائيًا." size="sm">
       <label class="block mb-1.5 text-label font-semibold text-text-700">كلمة السر المؤقتة</label>
       <div class="flex items-center gap-2 mb-3">
@@ -368,7 +352,6 @@
       </template>
     </BaseModal>
 
-    <!-- التحكم بصلاحية المشرف على قبول/رفض المقترحات (سوبر أدمن — للمشرفين فقط) -->
     <BaseModal v-model="moduleRestrictModalOpen" title="التحكم بالمقترحات" :description="moduleRestrictTarget ? `صلاحية ${moduleRestrictTarget.name} على قبول ورفض مقترحات طلابه` : ''">
       <div class="flex flex-col gap-4">
         <div v-for="mod in modules" :key="mod.value" class="flex items-center justify-between gap-4">
@@ -387,7 +370,6 @@
       </template>
     </BaseModal>
 
-    <!-- حذف مع سبب -->
     <BaseModal v-model="deleteModal" title="حذف العضو" :description="deleteTarget ? `سيُحذف حساب ${deleteTarget.name} ويمكن استرجاعه لاحقًا من 'الأعضاء المحذوفون'.` : ''" size="sm">
       <BaseInput v-model="deleteReason" label="سبب الحذف" placeholder="اكتبي سبب حذف هذا العضو" required />
       <template #footer>
@@ -396,7 +378,6 @@
       </template>
     </BaseModal>
 
-    <!-- الأعضاء المحذوفون -->
     <BaseModal v-model="trashedModal" title="الأعضاء المحذوفون" size="lg">
       <div v-if="trashedTabs.length > 1" class="hm-tabs mb-4">
         <button
@@ -435,6 +416,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { GraduationCap, Users, UserCog, ShieldCheck, Search, MessageCircle, Mail, ExternalLink, Pencil, Lock, Check, Trash2, Archive, RotateCcw, RefreshCw, Eye, UserPlus, Send, Copy, SlidersHorizontal, Link2, AlertCircle } from 'lucide-vue-next'
 import { mapState, mapActions } from 'pinia'
 import BaseInput from '@/components/ui/BaseInput.vue'
@@ -464,7 +446,6 @@ function digitsOnly(value) {
 
 const emptyAddForm = () => ({ role: 'student', name: '', employee_number: '', university_number: '', email: '', whatsapp: '', gender: '', region: '', specialization_id: '', specialization_ids: [], department_ids: [] })
 
-// القيود تقتصر على قبول/رفض المقترحات؛ لا قيود على المهام/الاجتماعات/المشاريع.
 const MODULES = [
   { value: 'proposals', label: 'قبول/رفض المقترحات' }
 ]
@@ -474,7 +455,6 @@ const LEVEL_OPTIONS = [
   { value: 'blocked', label: 'محظور' }
 ]
 
-/** إرسال بيانات الدخول: الفئات وطرق الإرسال (ثابتة — خارج data حتى لا تُغلَّف الأيقونات تفاعليًا) */
 const CR_ROLES = [
   { value: 'student', label: 'الطلاب', icon: GraduationCap },
   { value: 'supervisor', label: 'المشرفون', icon: UserCog },
@@ -494,14 +474,12 @@ export default {
   components: { SpecializationPicker, Check, RotateCcw, Send, Copy, GraduationCap, Users, Search, MessageCircle, Mail, ExternalLink, Pencil, Lock, Archive, RefreshCw, Eye, Trash2, SlidersHorizontal, Link2, AlertCircle, BaseInput, BaseSelect, BaseButton, BaseBadge, BaseModal, DataTable, SlideTable, SkeletonLoader, EmptyState, EmailComposeModal, ProfileModal },
 
   props: {
-    /** 'members' = إدارة الأعضاء (افتراضي) · 'credentials' = صفحة إرسال بيانات الدخول (الإدارة العامة) */
     mode: { type: String, default: 'members' }
   },
 
   data() {
     return {
       GENDERS, REGIONS,
-      // الإدارة العامة تبدأ بعرض الطلاب (الذكور) أولًا
       genderFilter: useAuthStore().userRole === ROLES.SUPER_ADMIN ? 'male' : '',
       regionFilter: '',
       assignedFilter: '',
@@ -518,7 +496,6 @@ export default {
       visiblePw: [],
       generatingPwFor: null,
       reinvitingId: null,
-      // /super-admin/committee القديمة تحوّل هنا على تبويب اللجنة
       memberKind: ['student', 'supervisor', 'committee'].includes(this.$route?.query.kind) ? this.$route.query.kind : 'student',
       memberKindOptions: [
         { value: 'student', label: 'الطلاب' },
@@ -573,8 +550,6 @@ export default {
       trashedTab: 'student',
       restoringId: null,
 
-
-      /** إرسال بيانات الدخول الجماعي — سوبر أدمن فقط */
       notifyRoleFilter: 'student',
       notifyChannel: 'email',
       notifySpecFilter: '',
@@ -611,7 +586,6 @@ export default {
       return this.userRole === ROLES.SUPER_ADMIN
     },
 
-    /** السوبر أدمن ولجنة الإشراف يعدّلان صلاحيات المشرفين (قبول/رفض المقترحات) */
     canManagePerms() {
       return this.userRole === ROLES.SUPER_ADMIN || this.userRole === ROLES.COMMITTEE
     },
@@ -628,7 +602,6 @@ export default {
       ]
     },
 
-    /** خريطة طالب → فريقه (لعمود رقم المجموعة والمشرف) — الفرق تُجلب لهذا الغرض فقط الآن */
     studentTeamMap() {
       const map = {}
       this.teams.forEach((team) => {
@@ -669,7 +642,6 @@ export default {
         mail: u.email,
         whats: u.whatsapp,
         spec: u.specialization_id,
-        // من الخادم: عدد مهام فرقه وآخر استخدام لجلسة الدخول
         tasks: u.tasks_count ?? 0,
         lastActive: u.last_active_at ? formatDateTime(u.last_active_at) : 'لم يسجّل دخولًا بعد',
         restricted: u.status === 'restricted',
@@ -692,18 +664,15 @@ export default {
       }))
     },
 
-    /** خيارات الأقسام (بالـid) */
     departmentOptions() {
       return [...this.departments]
         .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'))
         .map((d) => ({ value: d.id, label: d.name }))
     },
-    /** مجموعة معرّفات تخصصات القسم المحدَّد (null = كل الأقسام) */
     deptSpecIdSet() {
       if (!this.deptFilter) return null
       return new Set(this.specializations.filter((s) => s.department_id === this.deptFilter).map((s) => s.id))
     },
-    /** تخصصات القسم المحدَّد فقط (تتابع قسم→تخصص) */
     specializationOptions() {
       return this.specializations
         .filter((s) => !this.deptFilter || s.department_id === this.deptFilter)
@@ -715,11 +684,9 @@ export default {
     addRegionOptions() {
       return Object.entries(REGIONS).map(([value, label]) => ({ value, label }))
     },
-    /** فلاتر التخصص من دليل الهيكل الأكاديمي — يظهر ما يُضاف حديثًا ولو بلا طلاب بعد */
     studentSpecOptions() {
       return this.specializationOptions
     },
-    /** المشرفون المتاحون: المشتقّون من الطلاب المطابقين للتخصص المختار (فقط من لهم طلاب) */
     supervisorOptions() {
       const pool = this.specFilter ? this.students.filter((s) => String(s.spec) === String(this.specFilter)) : this.students
       return [...new Set(pool.map((s) => s.sup).filter(Boolean))].map((name) => ({ value: name, label: name }))
@@ -739,7 +706,6 @@ export default {
       return this.supervisors.map((s) => s.mail)
     },
 
-    /** الجنس والمكان والبحث تُفلتر في الخادم؛ هنا فقط فلاتر اللجنة (التخصص/المشرف) المبنية على بيانات الفرق */
     filteredStudents() {
       return this.students.filter((s) =>
         (!this.deptSpecIdSet || this.deptSpecIdSet.has(s.spec)) &&
@@ -749,10 +715,7 @@ export default {
       )
     },
 
-    /** القسم الموحّد (طلاب/مشرفون) — يبدّل حسب memberKind */
-    /** ترتيب الأعمدة: الهوية ← الانتماء ← النشاط ← التواصل ← الحساب ← الإجراءات */
     activeColumns() {
-      // الجداول الثلاثة بعرض موحّد: نفس عمود التواصل/كلمة السر/الإجراءات، وعمودان قياديّان بنفس العرض الإجمالي
       const actions = { key: 'actions', label: 'إجراءات', className: (this.isSuperAdmin ? 'w-[240px]' : 'w-[190px]') + ' !text-center' }
       const tail = [{ key: 'contact', label: 'التواصل', className: 'w-[240px]' }, { key: 'pw', label: 'كلمة السر', className: 'w-[180px] !text-center' }, actions]
       if (this.memberKind === 'student') {
@@ -774,7 +737,6 @@ export default {
     activeFiltered() {
       if (this.memberKind === 'student') return this.filteredStudents
       const list = this.listOf(this.memberKind)
-      // المشرفون: فلترة بالقسم عبر تخصص المشرف
       if (!this.deptSpecIdSet) return list
       return list.filter((row) => {
         const ids = (row.specs && row.specs.length) ? row.specs : (row.spec ? [row.spec] : [])
@@ -791,7 +753,6 @@ export default {
         : [{ value: 'student', label: 'الطلاب' }, { value: 'supervisor', label: 'المشرفون' }]
     },
 
-    /** إرسال بيانات الدخول الجماعي */
     deliveryRows() {
       return this.deliveries.map((d) => ({
         id: d.id,
@@ -809,7 +770,6 @@ export default {
         return matchQ && matchSpec
       })
     },
-    /** المؤهَّلون فقط (لديهم بريد/واتساب حسب طريقة الإرسال) قابلون للتحديد */
     eligibleFiltered() {
       return this.filteredNotifyDirectory.filter((u) => this.contactOf(u))
     },
@@ -822,30 +782,25 @@ export default {
     someNotifyFilteredSelected() {
       return !this.allNotifyFilteredSelected && this.eligibleFiltered.some((u) => this.notifySelectedIds.includes(u.id))
     },
-    /** غير المؤهَّلين لأن رابط دعوتهم غير نشط — يمكن إصلاحهم من هنا */
     crNoInvite() {
       return (this.notifyPreviewResult?.invalid || []).filter((i) => String(i.reason || '').includes('دعوة'))
     },
     notifyRoleLabel() {
       return { student: 'طالب', supervisor: 'مشرف', committee: 'عضو لجنة', '': 'كل الأعضاء' }[this.notifyRoleFilter]
     },
-    /** اسم القناة/القنوات للعرض */
     notifyChannelLabel() {
       return { email: 'البريد الإلكتروني', whatsapp: 'واتساب', both: 'واتساب والبريد' }[this.notifyChannel]
     },
-    /** وصف الوسيلة الناقصة عند تعذّر التحديد */
     notifyMissingLabel() {
       return this.notifyChannel === 'email' ? 'بريد إلكتروني' : this.notifyChannel === 'whatsapp' ? 'رقم واتساب' : 'بريد ولا رقم واتساب'
     }
   },
 
   watch: {
-    // تغيير القسم يصفّر التخصص إن خرج عن تخصصات القسم الجديد (تتابع قسم→تخصص)
     deptFilter() {
       if (this.specFilter && !this.studentSpecOptions.some((o) => o.value === this.specFilter)) this.specFilter = ''
       if (this.supSpecFilter && !this.specializationOptions.some((o) => o.value === this.supSpecFilter)) this.supSpecFilter = ''
     },
-    // كل فلتر مستقل: اختيار أحدهما يلغي الآخر، وأي تغيير يعيد الطلب من الخادم
     genderFilter(v) {
       if (v && this.regionFilter) this.regionFilter = ''
       else this.loadStudents()
@@ -865,7 +820,6 @@ export default {
       if (this.specFilter && !this.studentSpecOptions.some((o) => o.value === this.specFilter)) this.specFilter = ''
       if (this.regionFilter && !this.regionOptions.some((o) => o.value === this.regionFilter)) this.regionFilter = ''
     },
-    // البحث يُرسل للخادم بعد توقف الكتابة
     memberSearch() {
       clearTimeout(this.searchTimer)
       this.searchTimer = setTimeout(() => this.reloadKind(this.memberKind), 350)
@@ -874,7 +828,6 @@ export default {
       this.memberSearch = ''
       if (this.$route?.query.kind !== v) this.$router.replace({ query: { ...this.$route.query, kind: v } }).catch(() => {})
     },
-    // قدوم من البحث الشامل بتبويب/أمر إضافة بينما الصفحة مفتوحة أصلًا (created لا يُعاد تشغيله)
     '$route.query.kind'(v) {
       if (['student', 'supervisor', 'committee'].includes(v) && this.memberKind !== v) this.memberKind = v
     },
@@ -884,13 +837,11 @@ export default {
   },
 
   async created() {
-    // تثبيت التبويب من رابط الصفحة (kind) حتى لا يعود للطلاب عند تحديث الصفحة
     const qk = this.$route?.query?.kind
     if (['student', 'supervisor', 'committee'].includes(qk) && this.memberKind !== qk) this.memberKind = qk
-    // قائمة أعضاء اللجنة للإدارة العامة فقط (الخادم يرفضها لعضو اللجنة)
     await Promise.all([this.loadStudents(), this.loadSupervisors(), this.isSuperAdmin && this.loadCommittee(), this.fetchTeams()])
     this.fetchSpecializations()
-    this.fetchDepartments()
+    this.fetchDepartments().catch(reportFailure('تعذّر تحميل الأقسام'))
     if (this.isSuperAdmin) {
       this.loadNotifyDirectory()
       this.loadDeliveries()
@@ -907,8 +858,6 @@ export default {
     ]),
     ...mapActions(useNotifyStore, ['previewBulkNotify', 'sendBulkNotify', 'fetchDeliveries', 'retryDelivery']),
 
-
-    /** مجموعات المشرف (من الفرق المحمّلة أصلًا) */
     supGroups(supId) {
       return this.teams.filter((t) => t.supervisor?.id === supId)
     },
@@ -931,7 +880,6 @@ export default {
       this.profile = { open: true, kind: kind === 'student' ? 'student' : 'supervisor', id: row.id, name: row.name, preset: null }
     },
 
-    /** الفلاتر تُرسل للخادم (GET /users?role=…&gender=&region=&specialization_id=&search=) — القائمة المعروضة هي نتيجته */
     filterParams(kind) {
       const p = { search: this.memberSearch.trim() }
       if (kind === 'student') Object.assign(p, { gender: this.genderFilter, region: this.regionFilter })
@@ -961,8 +909,9 @@ export default {
       this.committeeLoading = true
       try {
         this.committeeUsers = await this.fetchUsers('committee', this.filterParams('committee'))
-      } catch {
-        this.committeeUsers = [] // فشل تحميل اللجنة لا يوقف تحميل الطلاب والمشرفين
+      } catch (err) {
+        reportFailure('تعذّر تحميل أعضاء اللجنة')(err)
+        this.committeeUsers = []
       } finally {
         this.committeeLoading = false
       }
@@ -972,14 +921,12 @@ export default {
     },
 
     openAddModal() {
-      // الدور الافتراضي = التبويب الحالي (الطلاب / المشرفون / لجنة الإشراف)
       const role = this.addRoleOptions.some((o) => o.value === this.memberKind) ? this.memberKind : 'student'
       this.addForm = { ...emptyAddForm(), role }
       this.addError = ''
       this.addModalOpen = true
     },
 
-    /** فتح نموذج الإضافة مباشرة عند القدوم من البحث الشامل (?add=1)، ثم تنظيف الرابط */
     autoAddFromQuery() {
       if (!this.$route?.query?.add) return
       this.openAddModal()
@@ -1046,7 +993,6 @@ export default {
       }
     },
 
-    /** تبديل اختيار قسم كامل في نطاق عضو اللجنة (للإضافة أو التعديل) */
     toggleDept(form, id) {
       const i = form.department_ids.indexOf(id)
       if (i === -1) form.department_ids.push(id)
@@ -1061,7 +1007,7 @@ export default {
         await navigator.clipboard.writeText(this.inviteTarget?.password || '')
         this.$toast?.success('تم نسخ كلمة السر')
       } catch {
-        this.$toast?.error('تعذّر نسخ كلمة السر')
+        this.$toast?.error('تعذّر نسخ كلمة السر: المتصفح منع الوصول إلى الحافظة. حدّد النص وانسخه يدويًا.')
       }
     },
     async sendInviteWhats() {
@@ -1096,11 +1042,10 @@ export default {
         await navigator.clipboard.writeText(this.inviteLink)
         this.$toast?.success('تم نسخ الرابط')
       } catch {
-        this.$toast?.error('تعذّر نسخ الرابط')
+        this.$toast?.error('تعذّر نسخ الرابط: المتصفح منع الوصول إلى الحافظة. حدّد النص وانسخه يدويًا.')
       }
     },
 
-    /** سوبر أدمن فقط — رابط دعوة جديد لعضو موجود، يُنسخ للحافظة مباشرة */
     async quickReinvite(row) {
       this.reinvitingId = row.id
       try {
@@ -1185,7 +1130,6 @@ export default {
       }
     },
 
-    /** القيود على وحدات النظام — سوبر أدمن، للمشرفين فقط */
     async openModuleRestrict(row) {
       this.moduleRestrictTarget = row
       this.moduleRestrictReason = ''
@@ -1196,8 +1140,8 @@ export default {
         restrictions.forEach((r) => { this.moduleRestrictLevels[r.module] = r.level })
         this.moduleRestrictionIds = Object.fromEntries(restrictions.map((r) => [r.module, r.id]))
         this.moduleRestrictReason = restrictions[0]?.reason || ''
-      } catch {
-        this.$toast?.error('تعذّر تحميل القيود الحالية')
+      } catch (err) {
+        reportFailure('تعذّر تحميل القيود الحالية')(err)
       }
     },
     async setModuleLevel(module, level) {
@@ -1280,7 +1224,7 @@ export default {
         await navigator.clipboard.writeText(this.passwords[id])
         this.$toast?.success('تم نسخ كلمة السر')
       } catch {
-        this.$toast?.error('تعذّر نسخ كلمة السر')
+        this.$toast?.error('تعذّر نسخ كلمة السر: المتصفح منع الوصول إلى الحافظة. حدّد النص وانسخه يدويًا.')
       }
     },
     togglePw(id) {
@@ -1312,19 +1256,17 @@ export default {
       this.emailComposeOpen = true
     },
 
-    /** إرسال بيانات الدخول الجماعي — سوبر أدمن فقط */
     async loadNotifyDirectory() {
       this.notifySelectedIds = []
       this.notifyPreviewResult = null
       this.notifySpecFilter = ''
       this.notifyDirectoryLoading = true
       try {
-        // «الكل»: الخادم يلزم role لكل طلب — نجلب الفئات الثلاث وندمجها
         this.notifyDirectory = this.notifyRoleFilter
           ? await this.fetchUsers(this.notifyRoleFilter)
           : (await Promise.all(['student', 'supervisor', 'committee'].map((role) => this.fetchUsers(role)))).flat()
-      } catch (_) {
-        this.$toast?.error('تعذّر تحميل الأعضاء')
+      } catch (err) {
+        reportFailure('تعذّر تحميل الأعضاء')(err)
       } finally {
         this.notifyDirectoryLoading = false
       }
@@ -1332,8 +1274,8 @@ export default {
     async loadDeliveries() {
       try {
         await this.fetchDeliveries(this.deliveryStatusFilter ? { status: this.deliveryStatusFilter } : {})
-      } catch (_) {
-        // الخطأ متاح عبر deliveriesError عند الحاجة
+      } catch (err) {
+        reportFailure('تعذّر تحميل سجل الإرسال')(err)
       }
     },
     toggleNotifySelectAll() {
@@ -1347,13 +1289,14 @@ export default {
       this.crInviting = true
       this.crInviteDone = 0
       let failed = 0
+      const causes = new Set()
       for (const item of this.crNoInvite) {
-        try { await this.reinviteUser(item.user_id) } catch (_) { failed++ }
+        try { await this.reinviteUser(item.user_id) } catch (err) { failed++; causes.add(err.normalized?.message || err.message) }
         this.crInviteDone++
       }
       try {
         this.notifyPreviewResult = await this.runPreview(this.notifySelectedIds)
-        this.$toast?.[failed ? 'warning' : 'success'](failed ? `تعذّر إنشاء ${failed} رابط` : 'تم إنشاء روابط الدعوة')
+        this.$toast?.[failed ? 'warning' : 'success'](failed ? `تعذّر إنشاء ${failed} رابط: ${[...causes].join(' ')}` : 'تم إنشاء روابط الدعوة')
       } catch (err) {
         this.$toast?.error(err.normalized?.message || 'تعذّر تحديث المراجعة')
       } finally {
@@ -1364,11 +1307,9 @@ export default {
       if (this.notifyChannel === 'both') return u.email || u.whatsapp
       return this.notifyChannel === 'email' ? u.email : u.whatsapp
     },
-    /** القنوات الفعلية للإرسال ('both' = القناتان) */
     channelsToSend() {
       return this.notifyChannel === 'both' ? ['email', 'whatsapp'] : [this.notifyChannel]
     },
-    /** معاينة مدمجة: لكل قناة نعاين من يملك وسيلتها، ونجمع العدادات وقائمة غير المؤهَّلين */
     async runPreview(ids) {
       const channels = this.channelsToSend()
       if (channels.length === 1) return this.previewBulkNotify(ids, channels[0])
@@ -1388,14 +1329,12 @@ export default {
       this.notifyRoleFilter = role
       this.loadNotifyDirectory()
     },
-    /** تغيير طريقة الإرسال يُسقط من التحديد من لا يملك وسيلتها */
     setNotifyChannel(channel) {
       this.notifyChannel = channel
       const ok = new Set(this.notifyDirectory.filter((u) => this.contactOf(u)).map((u) => u.id))
       this.notifySelectedIds = this.notifySelectedIds.filter((id) => ok.has(id))
       this.notifyPreviewResult = null
     },
-    /** المراجعة من الخادم ثم نافذة التأكيد (جاهز/غير مؤهَّل مع السبب) */
     async openNotifyConfirm() {
       this.crPreviewing = true
       try {

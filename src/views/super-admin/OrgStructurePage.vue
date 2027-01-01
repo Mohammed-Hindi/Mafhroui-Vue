@@ -1,8 +1,5 @@
 <template>
-  <!-- الأقسام والتخصصات والفصول الدراسية (الإدارة العامة) — ثيم مسطّح:
-       الفصل الحالي أولًا (الأهم) ← أرقام سريعة ← الأقسام وتخصصاتها ← كل الفصول -->
   <div class="st">
-    <!-- 1) الفصل الحالي (الأهم — كل اللوحات تعتمد عليه) -->
     <section :class="['st-term-banner', currentTerm ? 'is-set' : 'is-unset']">
       <span class="st-term-ic" aria-hidden="true"><CalendarDays :size="20" /></span>
       <div class="st-term-info">
@@ -13,7 +10,6 @@
       <BaseButton :icon="Plus" @click="openTermForm()">فصل جديد</BaseButton>
     </section>
 
-    <!-- 2) أرقام سريعة -->
     <div class="st-stats">
       <div class="st-stat"><b>{{ departments.length }}</b><span>الأقسام</span></div>
       <div class="st-stat"><b>{{ specializations.length }}</b><span>التخصصات</span></div>
@@ -21,9 +17,7 @@
       <div class="st-stat"><b>{{ countByDegree.diploma }}</b><span>دبلوم</span></div>
     </div>
 
-    <!-- 3) التخطيط الرئيسي -->
     <div class="st-grid">
-      <!-- الأقسام والتخصصات (الأساس) -->
       <section class="st-card">
         <header class="st-card-head">
           <h3>الأقسام والتخصصات</h3>
@@ -74,7 +68,6 @@
         </div>
       </section>
 
-      <!-- كل الفصول الدراسية (ثانوي) -->
       <section class="st-card">
         <header class="st-card-head">
           <h3>كل الفصول الدراسية</h3>
@@ -99,7 +92,6 @@
       </section>
     </div>
 
-    <!-- إضافة/تعديل قسم -->
     <BaseModal v-model="departmentModalOpen" :title="departmentEditId ? 'تعديل القسم' : 'إضافة قسم جديد'" :size="departmentEditId ? 'sm' : 'md'">
       <div class="flex flex-col gap-4">
         <BaseInput v-model="departmentForm.name" label="اسم القسم" placeholder="مثال: قسم البرمجيات" required @keydown.enter="submitDepartment" />
@@ -124,7 +116,6 @@
       </template>
     </BaseModal>
 
-    <!-- إضافة/تعديل تخصص -->
     <BaseModal v-model="specializationModalOpen" :title="specializationEditId ? 'تعديل التخصص' : 'إضافة تخصص جديد'" size="sm">
       <div class="flex flex-col gap-4">
         <BaseSelect v-model="specializationForm.department_id" label="القسم" placeholder="اختر القسم" :options="departmentOptions" required />
@@ -144,7 +135,6 @@
       </template>
     </BaseModal>
 
-    <!-- إضافة/تعديل فصل دراسي -->
     <BaseModal v-model="termModalOpen" :title="termEditId ? 'تعديل الفصل الدراسي' : 'إضافة فصل دراسي جديد'" size="sm">
       <div class="flex flex-col gap-4">
         <BaseInput v-model="termForm.name" label="اسم الفصل" placeholder="مثال: الفصل الأول 2026/2027" required />
@@ -160,7 +150,6 @@
       </template>
     </BaseModal>
 
-    <!-- تأكيد الحذف -->
     <BaseModal v-model="deleteModalOpen" title="تأكيد الحذف" size="sm">
       <template v-if="deleteTarget">
         <p class="st-del">سيُحذف <b>«{{ deleteTarget.name }}»</b> نهائيًا، ولا يمكن التراجع عن هذا الإجراء.</p>
@@ -185,6 +174,7 @@
   </div>
 </template>
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { mapState, mapActions } from 'pinia'
 import { Building2, Plus, Pencil, Trash2, Star, Search, CalendarDays, GraduationCap, Check } from 'lucide-vue-next'
 import BaseInput from '@/components/ui/BaseInput.vue'
@@ -239,7 +229,6 @@ export default {
     ...mapState(useTeamsStore, ['departments', 'departmentsLoading', 'specializations', 'specializationsLoading']),
     ...mapState(useUiStore, ['semesters', 'semestersLoading']),
 
-    /** الأقسام مع تخصصاتها بعد البحث وفلتر الدرجة — القسم يظهر إذا طابق اسمه أو أحد تخصصاته */
     visibleDepartments() {
       const q = this.q
       return this.departments
@@ -260,7 +249,6 @@ export default {
     currentTerm() {
       return this.semesters.find((t) => t.is_current)
     },
-    /** الحالي أولًا ثم الأحدث */
     sortedTerms() {
       return [...this.semesters].sort((a, b) => (b.is_current - a.is_current) || (b.id - a.id))
     },
@@ -284,7 +272,7 @@ export default {
   },
 
   async created() {
-    await Promise.all([this.fetchDepartments(), this.fetchSpecializations(), this.fetchSemesters()])
+    await Promise.all([this.fetchDepartments(), this.fetchSpecializations(), this.fetchSemesters()]).catch(reportFailure('تعذّر تحميل الأقسام والتخصصات والفصول'))
   },
 
   methods: {
@@ -431,7 +419,6 @@ export default {
 <style scoped>
 .st { display: flex; flex-direction: column; gap: 16px; }
 
-/* 1) بانر الفصل الحالي */
 .st-term-banner { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 4px; background: var(--color-surface); box-shadow: inset 4px 0 0 var(--ucas-blue), 0 0 0 1px var(--color-border); }
 .st-term-banner.is-unset { box-shadow: inset 4px 0 0 #E0A020, 0 0 0 1px var(--color-border); }
 .st-term-ic { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 4px; background: color-mix(in srgb, var(--ucas-blue) 10%, var(--color-surface)); color: var(--ucas-blue); }
@@ -442,19 +429,16 @@ export default {
 .st-term-none { font-size: 14.5px !important; color: #B9791A !important; }
 .st-term-banner :deep(.select-none) { margin-inline-start: auto; }
 
-/* 2) الأرقام */
 .st-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
 .st-stat { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 4px; background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-border); }
 .st-stat b { font-size: 24px; font-weight: 800; line-height: 1.15; color: var(--color-text-900); font-variant-numeric: tabular-nums; }
 .st-stat span { font-size: 13px; color: var(--color-text-600); }
 
-/* 3) التخطيط */
 .st-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; align-items: start; }
 .st-card { padding: 18px 20px; border-radius: 4px; background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-border); }
 .st-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .st-card-head h3 { font-size: 16px; font-weight: 800; color: var(--color-text-900); }
 
-/* شريط الأدوات: بحث + تبويب الدرجة */
 .st-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
 .st-search { display: flex; align-items: center; gap: 8px; flex: 1 1 220px; min-width: 180px; height: 40px; padding-inline: 12px; border-radius: 4px; background: var(--color-bg); color: var(--color-text-400); box-shadow: inset 0 0 0 1px var(--color-border); transition: box-shadow .2s ease, background-color .2s ease; }
 .st-search:focus-within { background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--ucas-blue), 0 0 0 4px rgba(0, 91, 170, .1); }
@@ -464,7 +448,6 @@ export default {
 .st-tabs button:hover:not(.is-active) { color: var(--ucas-blue); }
 .st-tabs button.is-active { background: var(--ucas-blue); color: #FFFFFF; }
 
-/* بطاقات الأقسام */
 .st-depts { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
 .st-dept { display: flex; flex-direction: column; border-radius: 4px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); overflow: hidden; }
 .st-dept-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--color-bg); border-bottom: 1px solid var(--color-border); }
@@ -480,14 +463,12 @@ export default {
 .st-add-spec { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin: 12px 14px; padding: 9px; border-radius: 4px; background: color-mix(in srgb, var(--ucas-blue) 6%, var(--color-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ucas-blue) 28%, transparent); color: var(--ucas-blue); font-size: 13px; font-weight: 700; transition: background-color .2s ease; }
 .st-add-spec:hover { background: color-mix(in srgb, var(--ucas-blue) 12%, var(--color-surface)); }
 
-/* أزرار الإجراءات الصغيرة (حادة، مسطّحة) */
 .st-acts { display: inline-flex; gap: 6px; }
 .st-act { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 4px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); color: var(--color-text-600); transition: background-color .2s ease, color .2s ease, box-shadow .2s ease; }
 .st-act:hover { background: color-mix(in srgb, var(--ucas-blue) 9%, var(--color-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ucas-blue) 32%, transparent); color: var(--ucas-blue); }
 .st-act.is-danger:hover { background: color-mix(in srgb, #FF5B5B 11%, var(--color-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, #FF5B5B 42%, transparent); color: #E04848; }
 .st-act:disabled { opacity: .4; pointer-events: none; }
 
-/* قائمة الفصول */
 .st-terms { display: flex; flex-direction: column; gap: 8px; }
 .st-term { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 4px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); }
 .st-term.is-current { box-shadow: inset 4px 0 0 var(--ucas-blue), 0 0 0 1px color-mix(in srgb, var(--ucas-blue) 30%, transparent); background: color-mix(in srgb, var(--ucas-blue) 4%, var(--color-surface)); }
@@ -499,7 +480,6 @@ export default {
 .st-term-make { width: fit-content; font-size: 12px; font-weight: 700; color: var(--ucas-green); }
 .st-term-make:hover { text-decoration: underline; }
 
-/* عناصر المودالات */
 .st-field-label { display: block; margin-bottom: 8px; font-size: 13.5px; font-weight: 800; color: var(--ucas-green); }
 .st-field-label small { font-weight: 600; color: var(--color-text-400); }
 .st-new-specs { display: flex; flex-direction: column; }
@@ -513,7 +493,6 @@ export default {
 .st-new-deg button.is-on { background: var(--ucas-blue); color: #FFFFFF; }
 .st-degrees { margin-top: 2px; }
 
-/* مفتاح اعتماد الفصل */
 .st-switch { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 4px; background: var(--color-bg); box-shadow: inset 0 0 0 1px var(--color-border); cursor: pointer; transition: box-shadow .2s ease, background-color .2s ease; }
 .st-switch.is-on { background: color-mix(in srgb, var(--ucas-blue) 6%, var(--color-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ucas-blue) 36%, transparent); }
 .st-switch input { position: absolute; opacity: 0; width: 0; height: 0; }

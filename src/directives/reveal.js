@@ -10,21 +10,17 @@ const io = new IntersectionObserver(
 )
 
 function observeAll(root) {
-  // لو الجذر نفسه فيه class reveal
   if (root.classList?.contains('reveal')) io.observe(root)
-  // ولأي عنصر داخلي فيه class reveal
   root.querySelectorAll?.('.reveal').forEach((el) => io.observe(el))
 }
 
 export function initRevealObserver() {
-  // مسح أولي لكل العناصر الموجودة حالياً بالصفحة
   observeAll(document.body)
 
-  // مراقبة أي عناصر جديدة تنضاف لاحقاً (تنقّل بين الصفحات، v-if، إلخ)
   const mo = new MutationObserver((mutations) => {
     mutations.forEach((mutation) => {
       mutation.addedNodes.forEach((node) => {
-        if (node.nodeType !== 1) return // تجاهل النصوص
+        if (node.nodeType !== 1) return
         observeAll(node)
       })
     })

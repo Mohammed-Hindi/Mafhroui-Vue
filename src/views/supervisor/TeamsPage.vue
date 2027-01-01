@@ -60,7 +60,6 @@
         </div>
 
         <div v-show="isGroupOpen(group.id)" class="border-t border-border-soft">
-          <!-- جدول (سطح المكتب) -->
           <div class="hidden md:block overflow-x-auto scrollbar-thin">
             <div class="min-w-[760px]">
               <div class="grid gap-2 px-5 py-3 bg-bg border-b-2 border-border" :style="memberGridCols">
@@ -85,7 +84,6 @@
             </div>
           </div>
 
-          <!-- بطاقات (موبايل) -->
           <div class="md:hidden divide-y divide-border-soft">
             <div v-for="(member, idx) in group.members" :key="idx" class="p-4 space-y-2">
               <div class="flex items-center justify-between gap-3">
@@ -120,7 +118,6 @@
     </div>
     <Pagination class="mt-6" :current-page="page" :last-page="totalPages" :total="filteredGroups.length" @change="page = $event" />
 
-    <!-- تعديل مجموعة -->
     <BaseModal v-model="editGroupModal" title="تعديل بيانات الفريق">
       <div class="grid grid-cols-1 gap-4">
         <BaseInput v-model="editGroupForm.name" label="اسم الفريق" />
@@ -132,7 +129,6 @@
       </template>
     </BaseModal>
 
-    <!-- حذف فريق -->
     <BaseModal v-model="deleteModal" title="حذف الفريق" :description="deleteLabel" size="sm">
       <template #footer>
         <BaseButton variant="ghost" @click="deleteModal = false">إلغاء</BaseButton>
@@ -140,7 +136,6 @@
       </template>
     </BaseModal>
 
-    <!-- تعديل بيانات عضو -->
     <BaseModal v-model="editMemberModal" title="تعديل بيانات العضو">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <BaseInput v-model="editMemberForm.name" label="اسم الطالب" class="sm:col-span-2" />
@@ -153,7 +148,6 @@
       </template>
     </BaseModal>
 
-    <!-- الفرق المحذوفة -->
     <BaseModal v-model="trashedModal" title="الفرق المحذوفة" description="استرجعي أي فريق حُذف بالخطأ" size="lg">
       <SkeletonLoader v-if="trashedTeamsLoading" :rows="3" height="60px" />
       <EmptyState v-else-if="!trashedGroups.length" title="لا يوجد فرق محذوفة" description="كل الفرق المحذوفة ستظهر هنا وبإمكانك استرجاعها." />
@@ -220,7 +214,6 @@ export default {
 
       trashedModal: false,
       restoringId: null,
-
 
       editMemberModal: false,
       editMemberTargetId: null,

@@ -91,6 +91,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { TrendingUp, Search, ExternalLink, Download } from 'lucide-vue-next'
 import { mapState, mapActions } from 'pinia'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -143,14 +144,12 @@ export default {
     ...mapState(useProgressStore, ['overview', 'overviewLoading']),
     ...mapState(useAuthStore, ['userRole']),
     ...mapState(useTeamsStore, ['departmentFilterOptions']),
-    /** تخصصات القسم المحدَّد (تتابع قسم→تخصص) */
     specCascadeOptions() {
       return useTeamsStore().specializationFilterOptionsForDept(this.deptFilter)
     },
     deptSpecNameSet() {
       return new Set(useTeamsStore().specializationFilterOptionsForDept(this.deptFilter).map((o) => o.value))
     },
-    /** قوالب البوابة (هوية UCAS) للإدارة العامة ولجنة الإشراف */
     isSuperAdmin() {
       return PORTAL_ROLES.includes(this.userRole)
     },
@@ -239,21 +238,19 @@ export default {
     filteredRows() {
       this.page = 1
     },
-    // تتابع قسم→تخصص: تغيير القسم يصفّر التخصص الخارج عن نطاقه
     deptFilter() {
       if (this.specFilter && !this.specCascadeOptions.some((o) => o.value === this.specFilter)) this.specFilter = ''
     }
   },
 
   async created() {
-    useTeamsStore().fetchOrgCatalog().catch(() => {})
+    useTeamsStore().fetchOrgCatalog().catch(reportFailure('تعذّر تحميل الأقسام والتخصصات'))
     await this.fetchProgress()
   },
 
   methods: {
     ...mapActions(useProgressStore, ['fetchProgress']),
 
-    /** فتح بروفايل المشرف (مع مجموعاته) */
     openPerson(kind, id, name) {
       if (!id) return
       this.profile = { open: true, kind, id, name }
@@ -281,8 +278,8 @@ export default {
           ],
           rowGroups
         })
-      } catch {
-        this.$toast?.error('تعذّر تصدير الملف')
+      } catch (err) {
+        reportFailure('تعذّر تصدير الملف')(err)
       } finally {
         this.exporting = false
       }

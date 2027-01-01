@@ -1,6 +1,4 @@
 <template>
-  <!-- أرشيف المشاريع المكتملة بنمط موقع الكلية: شريط عنوان متدرّج بمسار التنقل، شريط فلاتر (بحث + قوائم منسدلة)،
-       معرض بطاقات المشاريع، وترقيم الصفحات -->
   <div>
     <header class="us-pagehead">
       <div class="us-wrap">
@@ -63,6 +61,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { mapState, mapActions } from 'pinia'
 import { Search } from 'lucide-vue-next'
 import { useLandingStore, DEGREE_OPTIONS } from '@/stores/landing.store'
@@ -92,10 +91,9 @@ export default {
   },
 
   created() {
-    // قسم مُمرَّر من رابط الفوتر (?department_id=) يبدأ الأرشيف مُفلترًا عليه
     const dep = Number(this.$route.query.department_id)
     if (dep) this.filters.department_id = dep
-    if (!this.departments.length) this.fetchDepartments()
+    if (!this.departments.length) this.fetchDepartments().catch(reportFailure('تعذّر تحميل الأقسام'))
     this.loadProjects()
   },
 
@@ -104,11 +102,7 @@ export default {
     formatNumber,
 
     async loadProjects(page = 1) {
-      try {
-        await this.fetchArchive({ ...this.filters, page })
-      } catch (_) {
-        // الخطأ يُعرض عبر projectsError
-      }
+      await this.fetchArchive({ ...this.filters, page }).catch(() => {})
     },
 
     onFilterChange() {

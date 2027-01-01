@@ -1,7 +1,4 @@
 <template>
-  <!-- سلايدر موحّد للجداول والمعارض (أكثر من size عنصر): المحتوى ينزلق بين الشرائح، وشريط تنقّل بأرقام الشرائح
-       (مع اختصار … عند كثرتها) + السابق/التالي + شريط تقدّم وعدّاد. الأسهم ← → من لوحة المفاتيح تعمل عند التركيز عليه.
-       الاستخدام: <SlideTable :rows="list" label="المجموعات" v-slot="{ rows }"> …يمرّ على rows… </SlideTable> -->
   <div>
     <Transition :name="dir" mode="out-in">
       <div :key="page">
@@ -41,11 +38,8 @@ export default {
 
   props: {
     rows: { type: Array, default: () => [] },
-    /** عدد الصفوف في كل شريحة */
     size: { type: Number, default: 6 },
-    /** اسم العناصر في العدّاد: "المجموعات 1–6 من 20" */
     label: { type: String, default: 'العناصر' },
-    /** يُظهر شريط الشرائح حتى لو كانت شريحة واحدة (هوية صفحات المجموعات) */
     always: { type: Boolean, default: false }
   },
 
@@ -57,7 +51,6 @@ export default {
     last() {
       return Math.max(1, Math.ceil(this.rows.length / this.size))
     },
-    /** أرقام الشرائح: كلها حتى 7، وإلا الأولى والأخيرة وما حول الحالية مع … */
     pages() {
       const n = this.last
       const p = this.page
@@ -71,7 +64,6 @@ export default {
   },
 
   watch: {
-    // تغيّر عدد النتائج (فلتر/بحث) يعيد لأول شريحة
     'rows.length'() {
       this.page = 1
     }

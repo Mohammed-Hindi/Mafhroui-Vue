@@ -3,7 +3,6 @@ import { ROLES } from '@/utils/constants'
 const MembersPage = () => import('@/views/committee/MembersPage.vue')
 const OrgStructurePage = () => import('@/views/super-admin/OrgStructurePage.vue')
 
-/** مسارات لوحة الإدارة العامة (Super Admin) — إنشاء وإدارة حسابات المشرفين ولجنة الإشراف */
 export default [
   {
     path: '/super-admin',
@@ -33,7 +32,6 @@ export default [
         redirect: { name: 'committee-sync' }
       },
       {
-        // سجلّ حركات المنصّة — للإدارة العامة فقط (ملاحظة #29)
         path: 'activity-log',
         name: 'super-admin-activity-log',
         component: () => import('@/views/super-admin/AuditLogPage.vue'),

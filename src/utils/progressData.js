@@ -1,7 +1,6 @@
 import api from '@/services/api'
 import { STORAGE_KEYS } from '@/utils/constants'
 
-/** تسميات موحّدة لصفحات الإدارة العامة */
 export const DEGREES = { diploma: 'دبلوم', bachelor: 'بكالوريوس' }
 export const GENDERS = { male: 'طالب', female: 'طالبة' }
 export const REGIONS = { gaza: 'غزة', middle: 'وسط غزة', south: 'الجنوب' }
@@ -9,23 +8,14 @@ export const PROJECT_STATUS = { proposed: 'مقترح', in_progress: 'قيد ا�
 export const TASK_STATUS = { todo: 'لم تبدأ', pending: 'لم تبدأ', in_progress: 'قيد التنفيذ', review: 'قيد المراجعة', done: 'مكتملة' }
 const TASK_ACTIONS = { create: 'أنشأ المهمة', delete: 'حذف المهمة', restore: 'استرجع المهمة', force_delete: 'حذف المهمة نهائيًا', update: 'عدّل المهمة' }
 
-/** وصف حركة من سجل المهمة (GET /tasks/{id}/activity) */
 export const describeTaskEvent = (e) => e.action === 'status_change'
   ? `نقل المهمة من «${TASK_STATUS[e.meta?.from] || e.meta?.from}» إلى «${TASK_STATUS[e.meta?.to] || e.meta?.to}»`
   : TASK_ACTIONS[e.action] || e.action
 
-/** آخر من نقل المهمة إلى «مكتملة» */
 export const completedBy = (log = []) => [...log].reverse().find((e) => e.action === 'status_change' && e.meta?.to === 'done')?.user?.name || ''
 
-/** مستوى شريط التقدّم (لون) */
 export const level = (pct) => (pct >= 70 ? 'is-high' : pct >= 35 ? 'is-mid' : 'is-low')
 
-/**
- * GET /progress → مجموعات الفصل بشكل موحّد:
- * { id, name, section, sup: {id,name,whatsapp}, spec, degree, dept, project, members[], tasksTotal, tasksDone, percentage }
- */
-// طلب /progress بطيء (~1–2 ث) وتطلبه صفحات عدة: الطلبات المتزامنة تشترك في طلب واحد، والنتيجة تُعاد لـ 20 ث
-// ponytail: كاش زمني بسيط حسب الفصل؛ تعديلات المجموعات تظهر بعد انتهائه أو عند تغيير الفصل
 let progressCache = null
 const PROGRESS_TTL = 20000
 
@@ -71,7 +61,6 @@ async function loadProgressGroups() {
           done: p.done ?? 0,
           percentage: Math.round(p.percentage ?? 0),
           evaluation: p.evaluation ?? null,
-          // آخر نشاط = آخر استخدام لتوكن الدخول
           archived: !!s.deleted_at,
           lastActive: s.tokens_max_last_used_at || null
         }

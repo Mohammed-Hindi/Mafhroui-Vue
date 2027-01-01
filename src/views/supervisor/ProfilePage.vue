@@ -1,7 +1,6 @@
 <template>
   <div>
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-      <!-- بيانات المشرف -->
       <div class="reveal bg-surface rounded-lg border border-border shadow-card p-6 transition-all duration-base hover:shadow-card-hover">
         <div class="flex items-center gap-4 mb-6 flex-wrap">
           <span class="grid place-items-center w-16 h-16 rounded-pill shrink-0 text-white font-cairo font-black text-h2" style="background: linear-gradient(135deg, var(--color-primary-600), var(--color-accent-500))">
@@ -32,7 +31,6 @@
         </div>
       </div>
 
-      <!-- فريقي -->
       <div class="reveal reveal-delay-1 bg-surface rounded-lg border border-border shadow-card p-6 flex flex-col transition-all duration-base hover:shadow-card-hover">
         <div class="flex items-center justify-between mb-5">
           <h3 class="text-h3 font-bold text-text-900">فريقي</h3>
@@ -60,7 +58,6 @@
       </div>
     </div>
 
-    <!-- إحصائيات -->
     <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,320px)_1fr] gap-6">
       <div class="bg-surface rounded-lg border border-border shadow-card p-6 flex flex-col items-center">
         <p class="text-body-sm font-bold text-text-700 mb-5">متوسط نسبة الإنجاز</p>
@@ -96,6 +93,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { mapState, mapActions } from 'pinia'
 import { markRaw } from 'vue'
 import { ChevronLeft, Users } from 'lucide-vue-next'
@@ -168,7 +166,7 @@ export default {
   },
 
   async created() {
-    await Promise.all([this.fetchCurrentUser(), this.fetchTeams()])
+    await Promise.all([this.fetchCurrentUser(), this.fetchTeams().catch(reportFailure('تعذّر تحميل بيانات فريقك'))])
     const results = await Promise.all(this.myTeams.map((t) => this.fetchTeamProgress(t.id).then((p) => [t.id, p])))
     this.progressByTeam = Object.fromEntries(results)
   },
@@ -181,7 +179,6 @@ export default {
       return STATUS_LABELS[status] || status
     },
 
-    // يعرض أول كلمة وآخر كلمة من الاسم الرباعي الكامل — مثلاً "أحمد سالم فهد الشريف" تصبح "أحمد الشريف"
     shortName(fullName) {
       const parts = String(fullName || '').trim().split(/\s+/)
       return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1]}` : fullName

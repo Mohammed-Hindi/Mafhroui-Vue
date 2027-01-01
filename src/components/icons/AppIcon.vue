@@ -16,10 +16,6 @@
 </template>
 
 <script>
-/**
- * الاستخدام: <AppIcon name="graduation" :size="18" />
- * المسارات منسوخة حرفيًا من ملفات التصميم الأصلية لضمان تطابق بصري كامل.
- */
 const SOLID_ICONS = ['play', 'youtube', 'star']
 
 const ICON_PATHS = {
@@ -70,7 +66,6 @@ export default {
     },
     size: { type: [Number, String], default: 18 },
     strokeWidth: { type: [Number, String], default: 2 },
-    /** نص بديل — يترك فارغًا للأيقونات الزخرفية */
     label: { type: String, default: '' }
   },
 

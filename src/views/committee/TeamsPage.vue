@@ -32,9 +32,7 @@
       <BaseSelect v-model="specFilter" class="min-w-[170px]" placeholder="جميع التخصصات" include-placeholder-option :options="specializationOptions" />
     </div>
 
-    <!-- سجل المجموعات للإدارة العامة ولجنة الإشراف (البوابة) -->
     <GroupsRegister v-if="isSuperAdmin" @open-trashed="openTrashed">
-      <!-- أدوات الإدارة للإدارة العامة فقط؛ لجنة الإشراف ترى المجموعات (مجموعات تخصصها من الخادم) -->
       <template v-if="userRole === 'super_admin'" #actions>
         <BaseButton :icon="UserPlus" @click="openAddStudent">إضافة طالب</BaseButton>
         <BaseButton variant="outline" :icon="UserPlus" @click="openAddSupervisor">إضافة مشرف</BaseButton>
@@ -92,7 +90,6 @@
       <Pagination class="mt-6" :current-page="page" :last-page="totalPages" :total="filteredGroups.length" @change="page = $event" />
     </template>
 
-    <!-- إضافة طالب -->
     <BaseModal v-model="addStudentModal" title="إضافة طالب" description="إنشاء حساب الطالب، وإنشاء فريق جديد له (اختياري)" size="lg">
       <p v-if="addStudentError" class="mf-error" role="alert"><AlertCircle :size="16" /> {{ addStudentError }}</p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -134,7 +131,6 @@
       </template>
     </BaseModal>
 
-    <!-- إضافة مشرف -->
     <BaseModal v-model="addSupervisorModal" title="إضافة مشرف" description="إنشاء حساب مشرف جديد مباشرة">
       <p v-if="addSupervisorError" class="mf-error" role="alert"><AlertCircle :size="16" /> {{ addSupervisorError }}</p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -157,7 +153,6 @@
       </template>
     </BaseModal>
 
-    <!-- بيانات الحساب بعد الإنشاء -->
     <BaseModal v-model="inviteModal" title="تم إنشاء الحساب" description="تم توليد كلمة سر مؤقتة وفتح واتساب/البريد لإرسالها للعضو تلقائيًا." size="sm">
       <label class="block mb-1.5 text-label font-semibold text-text-700">كلمة السر المؤقتة</label>
       <div class="flex items-center gap-2 mb-3">
@@ -178,7 +173,6 @@
       </template>
     </BaseModal>
 
-    <!-- إضافة طالب لفريق -->
     <BaseModal v-model="addMemberModal" title="إضافة طالب للفريق" :description="addMemberTarget ? `إضافة عضو إلى ${addMemberTarget.name}` : ''">
       <BaseSelect v-model="addMemberStudentId" label="الطالب" placeholder="اختاري طالبًا غير منضم" :options="unassignedOptions" />
       <template #footer>
@@ -187,7 +181,6 @@
       </template>
     </BaseModal>
 
-    <!-- تعديل فريق -->
     <BaseModal v-model="editGroupModal" title="تعديل بيانات الفريق">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <BaseInput v-model="editGroupForm.name" label="اسم الفريق" class="sm:col-span-2" />
@@ -201,7 +194,6 @@
       </template>
     </BaseModal>
 
-    <!-- تعديل بيانات عضو -->
     <BaseModal v-model="editMemberModal" title="تعديل بيانات العضو">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <BaseInput v-model="editMemberForm.name" label="اسم الطالب" class="sm:col-span-2" />
@@ -214,8 +206,6 @@
       </template>
     </BaseModal>
 
-
-    <!-- تأكيد إزالة عضو -->
     <BaseModal v-model="removeMemberModal" title="إزالة عضو من الفريق" :description="removeMemberTarget ? `إزالة ‏${removeMemberTarget.member.name} من ${removeMemberTarget.group.name}` : ''" size="sm">
       <p class="text-body-sm text-text-600">لن يعود الطالب عضوًا بهذا الفريق. هل تريدين المتابعة؟</p>
       <template #footer>
@@ -224,7 +214,6 @@
       </template>
     </BaseModal>
 
-    <!-- تأكيد حذف فريق -->
     <BaseModal v-model="deleteModal" title="حذف المجموعة" :description="deleteTarget ? `حذف مجموعة ‏${deleteTarget.name} بالكامل` : ''" size="sm">
       <p class="text-body-sm text-text-600">ستُحذف المجموعة ويمكن استرجاعها لاحقًا من "المجموعات المحذوفة".</p>
       <template #footer>
@@ -233,7 +222,6 @@
       </template>
     </BaseModal>
 
-    <!-- المجموعات المحذوفة -->
     <BaseModal v-model="trashedModal" title="المجموعات المحذوفة" description="استرجعي أي مجموعة حُذفت بالخطأ" size="lg">
       <SkeletonLoader v-if="trashedTeamsLoading" :rows="3" height="60px" />
       <EmptyState v-else-if="!trashedTeamsForDisplay.length" title="لا توجد مجموعات محذوفة" description="كل المجموعات المحذوفة ستظهر هنا وبإمكانك استرجاعها." />
@@ -256,6 +244,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { mapState, mapActions } from 'pinia'
 import { Plus, Upload, Download, FileDown, Search, ChevronLeft, MessageCircle, Mail, Pencil, Trash2, Check, Archive, RotateCcw, UserPlus, Send, Copy, AlertCircle } from 'lucide-vue-next'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -325,7 +314,6 @@ export default {
       inviteLink: '',
       inviteTarget: null,
 
-
       addMemberModal: false,
       addMemberTarget: null,
       addMemberStudentId: '',
@@ -338,7 +326,6 @@ export default {
       editMemberModal: false,
       editMemberTargetId: null,
       editMemberForm: {},
-
 
       removeMemberModal: false,
       removeMemberTarget: null,
@@ -396,13 +383,11 @@ export default {
     supervisorFilterOptions() {
       return [...new Set(this.groups.map((g) => g.sup))].map((name) => ({ value: name, label: name }))
     },
-    /** الفرق التي لا مشرف لها (حُذف حسابه أو لم يُعيَّن) — لإلحاق مشرف جديد بها */
     unsupervisedTeamOptions() {
       return this.teams
         .filter((t) => !t.supervisor)
         .map((t) => ({ value: t.id, label: t.section ? `شعبة ${t.section} — ${t.name}` : t.name }))
     },
-    /** فلاتر التخصص من دليل الهيكل الأكاديمي — تشمل التخصصات المضافة حديثًا بلا فرق */
     specializationOptions() {
       return this.specializationFilterOptions
     },
@@ -431,7 +416,6 @@ export default {
       })
     },
 
-    /** قوالب البوابة (هوية UCAS) للإدارة العامة ولجنة الإشراف */
     isSuperAdmin() {
       return PORTAL_ROLES.includes(this.userRole)
     },
@@ -449,7 +433,6 @@ export default {
     filteredGroups() {
       this.page = 1
     },
-    // قدوم من البحث الشامل بمجموعة محدّدة بينما الصفحة مفتوحة أصلًا
     '$route.query.focus'(v) {
       if (v) this.focusFromQuery()
     }
@@ -464,7 +447,6 @@ export default {
     ...mapActions(useTeamsStore, ['fetchTeams', 'fetchSpecializations', 'specializationName', 'createTeam', 'updateTeam', 'deleteTeam', 'addTeamMember', 'removeTeamMember', 'updateTeamLeader', 'fetchTrashedTeams', 'restoreTeam']),
     ...mapActions(useUsersStore, ['fetchUsers', 'createUser', 'updateUser', 'setUserPassword']),
 
-    /** فتح مجموعة بعينها قادمة من البحث الشامل (?focus=id): الانتقال لصفحتها، فردها، التمرير إليها وإبرازها */
     focusFromQuery() {
       const id = Number(this.$route.query.focus)
       if (!id) return
@@ -500,8 +482,8 @@ export default {
       try {
         const students = await this.fetchUsers('student', { unassigned: 1 })
         this.unassignedStudents = students.map((s) => ({ id: s.id, name: s.name }))
-      } catch {
-        // تبقى قائمة غير المنتسبين فارغة
+      } catch (err) {
+        reportFailure('تعذّر تحميل الطلاب غير المنتسبين')(err)
       }
     },
     toggleExtraMember(id) {
@@ -629,7 +611,7 @@ export default {
         await navigator.clipboard.writeText(this.inviteTarget?.password || '')
         this.$toast?.success('تم نسخ كلمة السر')
       } catch {
-        this.$toast?.error('تعذّر نسخ كلمة السر')
+        this.$toast?.error('تعذّر نسخ كلمة السر: المتصفح منع الوصول إلى الحافظة. حدّد النص وانسخه يدويًا.')
       }
     },
     async copyInviteLink() {
@@ -637,7 +619,7 @@ export default {
         await navigator.clipboard.writeText(this.inviteLink)
         this.$toast?.success('تم نسخ الرابط')
       } catch {
-        this.$toast?.error('تعذّر نسخ الرابط')
+        this.$toast?.error('تعذّر نسخ الرابط: المتصفح منع الوصول إلى الحافظة. حدّد النص وانسخه يدويًا.')
       }
     },
 
@@ -708,10 +690,8 @@ export default {
 <style scoped>
 .mono { direction: ltr; text-align: start; display: inline-block; }
 
-/* أيقونة زر استيراد Excel بلون البوابة */
 .mf-import svg { color: var(--ucas-blue); }
 
-/* checkbox بنفس ستايل بوابة UCAS: مربع صغير ممتلئ أزرق */
 .mf-chk {
   appearance: none;
   position: relative;

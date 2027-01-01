@@ -1,6 +1,4 @@
 <template>
-  <!-- الإعلانات والملفات للجنة الإشراف والمشرف والطالب — على نمط لوحة الإدارة العامة:
-       بطاقة واحدة (عنوان + شريط فلاتر + قائمة/تفاصيل مسطّحة)، بلا عنوان مكرّر ولا تبويبات -->
   <div class="dash ads-page">
     <section class="dash-card ads-card">
       <div class="gr-filters ads-filters">
@@ -137,7 +135,6 @@ export default {
 
   computed: {
     ...mapState(useAuthStore, ['userRole']),
-    // أنواع المراسلة (بديل التبويبات): مُرشّح "النوع" بعدد كل نوع
     types() {
       const ratings = !['student', 'supervisor'].includes(this.userRole)
       return [
@@ -147,7 +144,6 @@ export default {
         ...(ratings ? [{ value: 'rating', label: 'التقييمات' }] : [])
       ]
     },
-    // خيارات مُرشّح النوع مع عدد كل نوع
     typeOptions() {
       return this.types.map((t) => ({
         value: t.value,
@@ -180,14 +176,12 @@ export default {
   },
 
   methods: {
-    // GET /announcements — ما وُجّه للمستخدم أو لفرقه (الإرسال الواحد يظهر مرة واحدة)
     async load() {
       this.loading = true
       try {
         const { data } = await api.get('/announcements')
         this.items = data.data || data
         if (['student', 'supervisor'].includes(this.userRole)) this.items = this.items.filter((a) => this.kind(a) !== 'rating')
-        // على الشاشات العريضة يُفتح أول عنصر تلقائيًا (كصناديق البريد)؛ على الجوال التفاصيل صفحة كاملة فلا تُفتح وحدها
         this.current = this.items.find((a) => a.id === this.current?.id) || (window.innerWidth >= 1024 ? this.shown[0] : null) || null
       } catch (err) {
         this.$toast?.error(err.normalized?.message || 'تعذّر تحميل الإعلانات')
@@ -204,7 +198,6 @@ export default {
       return a.title || TYPE[this.kind(a)].label
     },
 
-    /** سطر مختصر أسفل العنوان: نص الإعلان، وإلا أسماء المرفقات */
     snippetOf(a) {
       return a.body || (a.attachments?.length ? a.attachments.map((f) => f.name).join('، ') : '—')
     },

@@ -77,6 +77,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { mapActions, mapState } from 'pinia'
 import { Check, Download, ScanSearch, Undo2 } from 'lucide-vue-next'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -202,7 +203,7 @@ export default {
         await this.confirm(this.plan.token, this.options, this.plan.fingerprint)
         this.$toast?.success('تمت المزامنة')
         this.reset()
-        useTeamsStore().fetchOrgCatalog().catch(() => {})
+        useTeamsStore().fetchOrgCatalog().catch(reportFailure('تعذّر تحميل الأقسام والتخصصات'))
       } catch (err) {
         this.$toast?.error(err.normalized?.message)
         if (err.normalized?.status === 409) await this.refresh(this.options)

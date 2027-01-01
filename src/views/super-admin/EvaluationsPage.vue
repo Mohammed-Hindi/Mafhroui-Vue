@@ -247,6 +247,7 @@
 </template>
 
 <script>
+import { reportFailure, reportRejected } from '@/utils/reportFailure'
 import { mapState } from 'pinia'
 import { ClipboardPen, Search, Crown, ChevronDown } from 'lucide-vue-next'
 import SlideTable from '@/components/ui/SlideTable.vue'
@@ -450,8 +451,8 @@ export default {
   },
 
   async created() {
-    useTeamsStore().fetchOrgCatalog().catch(() => {})
-    const [groups] = await Promise.allSettled([fetchGroups(), this.loadResults(), this.loadExamining()])
+    useTeamsStore().fetchOrgCatalog().catch(reportFailure('تعذّر تحميل الأقسام والتخصصات'))
+    const [groups] = reportRejected('تعذّر تحميل بيانات التقييم', await Promise.allSettled([fetchGroups(), this.loadResults(), this.loadExamining()]))
     this.groups = groups.value || []
     if (groups.status === 'rejected') this.$toast?.error(`تعذّر تحميل المجموعات: ${groups.reason?.normalized?.message}`)
     if (!this.isStaff && !this.ownGroups.length && this.examining.length) this.mode = 'examining'

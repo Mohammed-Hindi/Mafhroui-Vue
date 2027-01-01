@@ -1,4 +1,3 @@
-/** v-tilt — إمالة 3D خفيفة جدًا (حتى 6 درجات) تتبع موضع الفأرة داخل العنصر، مع رفعة بسيطة، وانضغاط بصري عند الضغط، ترتد عند الخروج */
 const MAX_TILT = 6
 const LIFT = -6
 
@@ -7,7 +6,6 @@ function applyTransform(el, rotateX, rotateY) {
   el.style.transform = `perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(${LIFT}px) translateZ(0) scale(${scale})`
 }
 
-/** يبقي انتقال box-shadow الخاص بكلاس Tailwind (transition-shadow duration-base) شغالاً بدل ما يلغيه shorthand الـ transform هون */
 const SHADOW_TRANSITION = 'box-shadow 200ms cubic-bezier(0.4,0,0.2,1)'
 
 function onMove(el, event) {

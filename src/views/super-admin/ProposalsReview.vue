@@ -246,6 +246,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { markRaw } from 'vue'
 import { Search, X, Check, Eye, FileText, PencilLine, ChevronLeft, ChevronRight, Layers, Hourglass, CheckCircle2, XCircle, UserRound, GraduationCap } from 'lucide-vue-next'
 import SlideTable from '@/components/ui/SlideTable.vue'
@@ -386,7 +387,7 @@ export default {
   },
 
   async created() {
-    useTeamsStore().fetchOrgCatalog().catch(() => {})
+    useTeamsStore().fetchOrgCatalog().catch(reportFailure('تعذّر تحميل الأقسام والتخصصات'))
     await this.reload()
     const id = Number(this.$route.query.proposal)
     const p = id && this.all.find((x) => x.id === id)
@@ -430,9 +431,9 @@ export default {
       try {
         const { data } = await api.get('/proposals')
         this.all = this.mine(Array.isArray(data) ? data : data.data || [])
-      } catch {
+      } catch (err) {
         this.all = []
-        this.$toast?.error('تعذّر تحميل المقترحات')
+        reportFailure('تعذّر تحميل المقترحات')(err)
       } finally {
         this.loading = false
       }
@@ -484,7 +485,7 @@ export default {
       api.get(`/proposals/${p.id}`).then(({ data }) => {
         const d = data.data || data
         if (this.view.p?.id === p.id) this.view.p = { ...this.view.p, reviewed_by: d.reviewed_by }
-      }).catch(() => {})
+      }).catch(reportFailure('تعذّر تحميل اسم المراجع'))
       this.draft = { projectNote: '' }
       if (String(this.$route.query.proposal) !== String(p.id)) this.$router[this.$route.query.proposal ? 'replace' : 'push']({ query: { ...this.$route.query, proposal: p.id } })
       try {

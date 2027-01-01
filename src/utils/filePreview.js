@@ -1,11 +1,9 @@
-/** رابط فيديو عام (Creative Commons) يُستخدم كمعاينة تجريبية بانتظار الفيديوهات الفعلية */
 const SAMPLE_VIDEO_URL = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 }
 
-/** يبني مستند HTML رسمي بهوية مسار البصرية (ترويسة متدرّجة + شعار + أقسام مبطّنة لكل حقل) ويحوّله إلى PDF فعلي عبر html2canvas + jsPDF — يحافظ على العربية دون الحاجة لتضمين خط داخل مكتبة الـPDF */
 export async function generateOfficialPdf(title, subtitle, fields) {
   const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([import('jspdf'), import('html2canvas')])
 
@@ -79,12 +77,10 @@ export async function generateOfficialPdf(title, subtitle, fields) {
   }
 }
 
-/** يفتح معاينة فيديو تجريبية بتبويب جديد */
 export function openPlaceholderVideo() {
   window.open(SAMPLE_VIDEO_URL, '_blank')
 }
 
-/** توليد PDF رسمي بهوية مسار وفتحه مباشرة بتبويب جديد — نفس generateOfficialPdf لكن بخطوة واحدة لأماكن العرض السريع */
 export async function openOfficialPdf(title, subtitle, fields) {
   const url = await generateOfficialPdf(title, subtitle, fields)
   window.open(url, '_blank')

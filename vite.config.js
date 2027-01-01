@@ -2,7 +2,6 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
-// الصفحات العامة فقط (التي يُسمح بأرشفتها) — مصدر واحد للـsitemap و robots
 const PUBLIC_PAGES = [
   { path: '/', changefreq: 'weekly', priority: '1.0' },
   { path: '/projects', changefreq: 'weekly', priority: '0.9' },
@@ -10,11 +9,6 @@ const PUBLIC_PAGES = [
   { path: '/team', changefreq: 'monthly', priority: '0.6' }
 ]
 
-/**
- * يجعل الدومين مرنًا: يُحقن في index.html (مكان التوكن __SITE_URL__) ويولّد
- * robots.txt و sitemap.xml وقت البناء — كلها من المتغيّر VITE_PUBLIC_URL.
- * تغيير الدومين = ضبط VITE_PUBLIC_URL وإعادة البناء، بلا تعديل أي ملف.
- */
 function seoSiteUrl(siteUrl) {
   const robots = `# منصة مسار — إدارة مشاريع التخرج
 # نسمح بأرشفة الصفحات العامة فقط، ونمنع لوحات التحكم وصفحات المصادقة
@@ -62,7 +56,6 @@ export default defineConfig(({ mode }) => {
   const siteUrl = (env.VITE_PUBLIC_URL || 'https://masar.slidd.app').replace(/\/+$/, '')
 
   return {
-    // بلا تعليقات HTML في القوالب (كالبناء النهائي): تعليق قبل جذر الصفحة يجعلها Fragment فيعلق انتقال <transition mode="out-in"> عند مغادرتها
     plugins: [vue({ template: { compilerOptions: { comments: false } } }), seoSiteUrl(siteUrl)],
     resolve: {
       alias: {

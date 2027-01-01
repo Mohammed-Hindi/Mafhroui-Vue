@@ -59,7 +59,6 @@
 import { X } from 'lucide-vue-next'
 import { lockScroll, unlockScroll } from '@/utils/scrollLock'
 
-/** النوافذ المفتوحة (ترتيب الفتح) — زر Escape يغلق النافذة الأحدث فقط */
 const openModals = []
 
 export default {
@@ -73,7 +72,6 @@ export default {
     description: { type: String, default: '' },
     size: { type: String, default: 'md', validator: (v) => ['sm', 'md', 'lg', 'xl'].includes(v) },
     closeOnOverlay: { type: Boolean, default: true },
-    /** طبقة النافذة — 0 = الطبقة الأساسية، وكل طبقة ترفعها فوق النافذة التي تحتها */
     layer: { type: Number, default: 0 }
   },
 
@@ -83,11 +81,9 @@ export default {
     widthClass() {
       return { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' }[this.size]
     },
-    /** طبقة الخلفية: تعلو نافذة الطبقة السابقة حتى يلتقط النقر خارج النافذة */
     overlayStyle() {
       return { zIndex: `calc(var(--z-modal-overlay) + ${this.layer} * 30)` }
     },
-    /** طبقة جسم النافذة: فوق خلفيتها وفوق نوافذ الطبقات الأدنى */
     dialogStyle() {
       return { zIndex: `calc(var(--z-modal) + ${this.layer} * 30)` }
     }
@@ -136,7 +132,6 @@ export default {
     },
     handleEscape(event) {
       if (event.key !== 'Escape' || !this.modelValue) return
-      // النوافذ المتداخلة: Escape يغلق الأحدث فوقها فقط
       if (openModals[openModals.length - 1] !== this) return
       this.close()
     }

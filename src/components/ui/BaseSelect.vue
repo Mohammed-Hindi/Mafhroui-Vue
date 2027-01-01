@@ -108,14 +108,12 @@ const selectedLabel = computed(() => {
   return match?.label || ''
 })
 
-/** يحسب موقع القائمة بالنسبة للزر مباشرة (fixed على الـ body) عشان ما تنقص داخل مودال أو حاوية فيها overflow */
 const updatePosition = () => {
   const button = root.value?.querySelector('button')
   if (!button) return
 
   const rect = button.getBoundingClientRect()
   const gap = 8
-  // المحدّد داخل الشريط العلوي نفسه (اختيار الفصل) مستثنى من حارس الإخفاء، وإلا قائمته تُقفل فورًا لأن زرّه أسفل الشريط دائمًا
   const inTopbar = !!root.value?.closest('.portal-topbar')
   const header = inTopbar ? null : document.querySelector('.portal-topbar')
   const headerBottom = header ? header.getBoundingClientRect().bottom : 0
@@ -127,7 +125,6 @@ const updatePosition = () => {
 
   const spaceBelow = window.innerHeight - rect.bottom - gap * 2
   const spaceAbove = rect.top - gap * 2 - Math.max(headerBottom, 0)
-  // الزر قرب أسفل الشاشة (محدّد منخفض داخل نافذة أو تذييل القائمة الجانبية): لو ما في مساحة كافية تحته وفوقه أوسع، تُفتح القائمة للأعلى حتى تبقى كل الخيارات ظاهرة وقابلة للاختيار
   const openUp = spaceBelow < 200 && spaceAbove > spaceBelow
 
   listStyle.value = {
@@ -147,7 +144,6 @@ const handleOutsideClick = (event) => {
 }
 
 const openDropdown = () => {
-  // القائمة فوق الطبقة اللي فيها (نافذة مودال أو الشريط الجانبي المنزلق على الموبايل) حتى ما تختفي خلفها
   const layer = root.value?.closest('[role="dialog"], #app-sidebar')
   const layerZ = layer ? parseInt(getComputedStyle(layer).zIndex, 10) : 0
   panelZ.value = layer ? (Number.isFinite(layerZ) ? layerZ : 110) + 10 : 39
@@ -180,7 +176,6 @@ const select = (value) => {
 
 onBeforeUnmount(closeDropdown)
 
-/** القائمة المنسدلة (fixed على body) بتتراكب بصريًا فوق الـ drawer الجانبي عالموبايل إذا ضلّت مفتوحة — سكّريها فور ما الـ drawer يفتح */
 const uiStore = useUiStore()
 watch(
   () => uiStore.sidebarOpen,

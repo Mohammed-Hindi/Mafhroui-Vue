@@ -1,9 +1,6 @@
 <template>
-  <!-- إعداد نماذج التقييم (الإدارة العامة ولجنة الإشراف): القوالب ثابتة — اختيار النموذج بفلاتر متجاورة (النوع · الدرجة)
-       ثم يظهر الفورم: تعديل نص البنود ودرجاتها القصوى وترتيبها بالسحب، بلا إضافة ولا حذف -->
   <div class="ef-wrap">
     <section class="dash-card">
-      <!-- اختيار النموذج بنمط تصنيف صفحة المجموعات -->
       <div class="gr-classes" aria-label="اختيار النموذج">
         <div v-for="c in filters" :key="c.key" class="gr-class" role="radiogroup" :aria-label="c.label">
           <span class="gr-class-label">{{ c.label }}</span>
@@ -23,7 +20,6 @@
     </section>
 
     <section v-if="draft" class="dash-card ef-edit">
-      <!-- شريط الحفظ أعلى النموذج (الأهم): حالة التعديل ثم تراجع/حفظ -->
       <div class="ef-actions is-top">
         <span :class="['as-summary', missing && 'is-missing']">{{ missing || `القصوى لكل طالب: ${formMax(draft)} درجة` }}</span>
         <button v-if="isOverride" type="button" class="pbtn is-outline is-red-text" :disabled="saving" @click="removeOverride"><Trash2 :size="15" /> حذف التخصيص</button>
@@ -31,7 +27,6 @@
         <button type="button" class="pbtn is-green" :disabled="!!missing || saving || (!dirty && !customizing)" @click="save"><Save :size="15" /> {{ saving ? 'جارٍ الحفظ…' : customizing ? 'تخصيص لهذا القسم' : 'حفظ النموذج' }}</button>
       </div>
 
-      <!-- قسم مختار بلا تخصيص: تنبيه أن الحفظ يُنشئ نسخة خاصة بالقسم ويُبقي الافتراضي -->
       <p v-if="customizing" class="ef-dept-note"><Info :size="16" /> هذا القسم يستخدم النموذج الافتراضي حاليًا. عدّل ثم احفظ لإنشاء نموذج خاص بقسم «{{ deptName }}» دون تغيير باقي الأقسام.</p>
 
       <div class="dash-card-head ef-edit-head">
@@ -89,6 +84,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { mapState } from 'pinia'
 import { GripVertical, Info, Save, Trash2 } from 'lucide-vue-next'
 import api from '@/services/api'
@@ -114,21 +110,17 @@ export default {
       return [
         { key: 'kind', value: this.kind, label: 'نوع النموذج', options: Object.entries(FORM_KINDS).map(([value, label]) => ({ value, label })) },
         { key: 'degree', value: this.degree, label: 'الدرجة', options: Object.entries(DEGREES).map(([value, label]) => ({ value, label })) },
-        // القسم: «كل الأقسام» = النموذج الافتراضي، واختيار قسم يُظهر نموذجه الخاص إن وُجد (أو الافتراضي لتخصيصه)
         { key: 'dept', value: this.dept, label: 'القسم', options: [{ value: '', label: 'كل الأقسام' }, ...this.departments.map((d) => ({ value: d.id, label: d.name }))] }
       ]
     },
-    /** النموذج المطابق (النوع + الدرجة): نموذج خاص بالقسم المختار يتقدّم على الافتراضي (بلا قسم) */
     selected() {
       const matches = this.forms.filter((f) => f.kind === this.kind && (!f.degree || f.degree === this.degree))
       if (this.dept) return matches.find((f) => f.department_id === Number(this.dept)) || matches.find((f) => !f.department_id) || null
       return matches.find((f) => !f.department_id) || null
     },
-    /** النموذج المعروض خاص بقسم (وليس الافتراضي) */
     isOverride() {
       return !!this.selected?.department_id
     },
-    /** قسم مختار لكنه ما زال على النموذج الافتراضي (لم يُخصَّص بعد) — الحفظ يُنشئ نسخة خاصة */
     customizing() {
       return !!this.dept && !this.isOverride
     },
@@ -146,15 +138,14 @@ export default {
     }
   },
 
-  // GET /evaluation-forms
   async created() {
-    useTeamsStore().fetchOrgCatalog().catch(() => {})
+    useTeamsStore().fetchOrgCatalog().catch(reportFailure('تعذّر تحميل الأقسام والتخصصات'))
     try {
       const { data } = await api.get('/evaluation-forms')
       this.forms = data
       this.reset()
-    } catch {
-      this.$toast?.error('تعذّر تحميل نماذج التقييم')
+    } catch (err) {
+      reportFailure('تعذّر تحميل نماذج التقييم')(err)
     } finally {
       this.loading = false
     }
@@ -163,7 +154,6 @@ export default {
   methods: {
     formMax,
 
-    // نحافظ على allow_nomination من النموذج نفسه (نماذج المناقشين تعتمده للترشيح) بدل إطفائه عند الحفظ
     pick: (f) => f && { title: f.title, method: f.method, weight: Number(f.weight), allow_nomination: !!f.allow_nomination, sections: f.sections },
 
     choose(key, value) {
@@ -184,7 +174,6 @@ export default {
       list.splice(i + d, 0, list.splice(i, 1)[0])
     },
 
-    // سحب وإفلات أصلي (HTML5): المقبض يبدأ السحب، والترتيب يتحدّث حيًّا عند المرور فوق عنصر من القائمة نفسها
     dragStart(e, list, index, id) {
       this.drag = { list, index, id }
       e.dataTransfer.effectAllowed = 'move'
@@ -194,7 +183,7 @@ export default {
     },
     dragOver(e, list, index) {
       if (!this.drag || this.drag.list !== list) return
-      e.stopPropagation() // بند فوق بند: لا يصل الحدث لقسمه
+      e.stopPropagation()
       if (this.drag.index === index) return
       this.move(list, this.drag.index, index - this.drag.index)
       this.drag.index = index
@@ -203,7 +192,6 @@ export default {
       this.drag = null
     },
 
-    // الحفظ: قسم مختار بلا نموذج خاص ← POST نسخة خاصة بالقسم (يبقى الافتراضي كما هو)؛ غير ذلك ← PUT تحديث النموذج
     async save() {
       this.saving = true
       try {
@@ -225,7 +213,6 @@ export default {
       }
     },
 
-    // DELETE /evaluation-forms/{id} — حذف تخصيص القسم والعودة للنموذج الافتراضي (ممنوع إن عُبّئ)
     async removeOverride() {
       if (!this.isOverride || !window.confirm(`حذف نموذج قسم «${this.deptName}» والعودة للنموذج الافتراضي؟`)) return
       const id = this.selected.id

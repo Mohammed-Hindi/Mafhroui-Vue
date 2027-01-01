@@ -1,8 +1,4 @@
 <template>
-  <!-- قالب صفحات الدخول بهوية صفحة الهبوط، شاشة كاملة من قسمين:
-       يمينًا الفورم (الشعار، العنوان والوصف، محتوى الصفحة، خط فاصل ثم رابط العودة)،
-       ويسارًا لوحة التدرّج بمطر البيانات وشعار كلمة مسار المتحرك وعنوان المنصة.
-       تستخدمه: تسجيل الدخول، استرجاع كلمة المرور، تغيير/تعيين كلمة المرور -->
   <div class="us-page au-split">
     <section class="au-split-form">
       <div class="au-split-in">
@@ -39,14 +35,12 @@
 import { ArrowRight } from 'lucide-vue-next'
 import UcasLogo from '@/components/icons/UcasLogo.vue'
 import { APP_NAME, APP_DESCRIPTION } from '@/utils/constants'
-// صورة حفل التخرّج الرسمية: خلفية هادئة للوحة بدل مؤثّر مطر البيانات
 import heroCover from '@/assets/hero/ucas-cover.jpg'
 import '@/styles/ucas-site.css'
 
 defineProps({
   title: { type: String, required: true },
   subtitle: { type: String, default: '' },
-  /** رابط العودة أسفل الفورم بعد الخط الفاصل */
   back: { type: Object, default: () => ({ to: { name: 'landing' }, label: 'العودة إلى الصفحة الرئيسية' }) }
 })
 </script>

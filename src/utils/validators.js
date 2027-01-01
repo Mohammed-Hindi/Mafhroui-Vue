@@ -1,4 +1,3 @@
-/** دوال تحقق نقية — تُعيد رسالة خطأ عربية أو '' عند الصلاحية */
 
 export const required = (value, label = 'هذا الحقل') => {
   const empty =
@@ -24,7 +23,6 @@ export const maxLength = (value, max, label = 'هذا الحقل') =>
 export const matches = (value, other, message = 'القيمتان غير متطابقتين') =>
   value === other ? '' : message
 
-/** رقم جوال فلسطيني: 059/056 أو بصيغة دولية +970/+972 */
 export const phone = (value) => {
   if (!value) return ''
   const cleaned = String(value).replace(/[\s-]/g, '')
@@ -32,13 +30,11 @@ export const phone = (value) => {
   return pattern.test(cleaned) ? '' : 'رقم الجوال غير صحيح'
 }
 
-/** الرقم الجامعي: أرقام فقط */
 export const studentNumber = (value) => {
   if (!value) return ''
   return /^[0-9]{6,12}$/.test(String(value)) ? '' : 'الرقم الجامعي يجب أن يتكوّن من أرقام فقط'
 }
 
-/** قوة كلمة المرور — تُعيد { score: 0..4, label, checks } */
 export function passwordStrength(value = '') {
   const checks = {
     length: value.length >= 8,

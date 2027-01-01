@@ -28,37 +28,30 @@ function mapProject(p) {
     date: p.completed_at || '',
     semester: p.term || '',
     video_url: p.video_url || '',
-    // صورة المشروع يرفعها الطالب مع التقرير النهائي (تظهر عند توفير الخادم للحقل، وإلا غلاف بهوية المنصة)
     cover: p.cover_url || p.cover_image_url || ''
-    // لا تُعرض تفاصيل التقييم (نجوم المناقشين/تمييز الإدارة) للعامة — تظهر للطاقم فقط داخل اللوحات
   }
 }
 
 export const useLandingStore = defineStore('landing', () => {
-  /* إحصائيات المنصة — GET /stats، حقيقي */
   const stats = ref(null)
   const statsLoading = ref(false)
   const statsError = ref(null)
 
-  /* أفضل المشاريع (اللاندنج + السلايدر) — GET /projects/featured، حقيقي */
   const featured = ref([])
   const featuredTotal = ref(0)
   const featuredLoading = ref(false)
   const featuredError = ref(null)
 
-  /* أرشيف المشاريع المكتملة (صفحة مستقلة، فلاتر + ترقيم صفحات حقيقيين) — GET /projects/public-archive */
   const projects = ref([])
   const projectsMeta = ref({ current_page: 1, last_page: 1, total: 0 })
   const projectsLoading = ref(false)
   const projectsError = ref(null)
-  const archiveTerms = ref([]) // السنوات المتاحة لفلتر الأرشيف [{ id, name }]
+  const archiveTerms = ref([])
 
-  /* تفاصيل مشروع واحد من الأرشيف العام — GET /projects/public-archive/{id} */
   const currentProject = ref(null)
   const currentProjectLoading = ref(false)
   const currentProjectError = ref(null)
 
-  /* الأقسام — GET /departments/public، حقيقي */
   const departments = ref([])
   const departmentsLoading = ref(false)
   const departmentsError = ref(null)
@@ -85,7 +78,6 @@ export const useLandingStore = defineStore('landing', () => {
     { key: 'avg_completion', label: 'متوسط الإنجاز', value: stats.value?.avg_completion ?? null, suffix: '%' }
   ])
 
-  // GET /stats → { departments, teams, projects, supervisors, committee, students }
   const fetchStats = async () => {
     statsLoading.value = true
     statsError.value = null
@@ -101,14 +93,12 @@ export const useLandingStore = defineStore('landing', () => {
     }
   }
 
-  // GET /projects/featured
   const fetchFeaturedProjects = async () => {
     featuredLoading.value = true
     featuredError.value = null
     try {
       const { data } = await api.get('/projects/featured')
       let rows = data.data || data
-      // معرض أفضل المشاريع يعرض كل المميّزة: باقي الصفحات (6 لكل صفحة) بالتوازي — ponytail: حد 5 صفحات، يُرفع عند الحاجة
       const last = Math.min(data.last_page || 1, 5)
       if (last > 1) {
         const more = await Promise.all(Array.from({ length: last - 1 }, (_, i) => api.get('/projects/featured', { params: { page: i + 2 } })))
@@ -125,7 +115,6 @@ export const useLandingStore = defineStore('landing', () => {
     }
   }
 
-  // GET /projects/public-archive?search=&department_id=&degree=&term_id=&page=
   const fetchArchive = async (params = {}) => {
     projectsLoading.value = true
     projectsError.value = null
@@ -155,7 +144,6 @@ export const useLandingStore = defineStore('landing', () => {
     }
   }
 
-  // GET /projects/public-archive/{id}
   const fetchProjectById = async (id) => {
     currentProjectLoading.value = true
     currentProjectError.value = null
@@ -172,7 +160,6 @@ export const useLandingStore = defineStore('landing', () => {
     }
   }
 
-  // GET /departments/public
   const fetchDepartments = async () => {
     departmentsLoading.value = true
     departmentsError.value = null

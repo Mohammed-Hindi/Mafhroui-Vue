@@ -1,9 +1,5 @@
 <template>
-  <!-- بياناتي (الإدارة العامة) — صفحة واحدة بتمرير بهوية مسار:
-       بطاقة الهوية + إجراءات الحساب (صورة/تعديل/كلمة مرور) ← المعلومات الشخصية (تعديل في المكان) ← إحصائيات المنصة.
-       أُزيل تبويب "أدوات الإدارة" لأنه كان يكرّر روابط السايدبار حرفيًا. -->
   <div class="flex flex-col gap-6">
-    <!-- بطاقة الهوية: الصورة والاسم والصلاحية + إجراءات الحساب المهمة -->
     <section class="pf-avatar">
       <img v-if="avatarSrc" :src="avatarSrc" alt="الصورة الشخصية">
       <span v-else aria-hidden="true">{{ (user?.name || '?').charAt(0) }}</span>
@@ -21,7 +17,6 @@
       </div>
     </section>
 
-    <!-- الحقول بنمط "ملف الطالب": عنوان الصف يمينًا ثم أزواج تسمية/قيمة؛ التعديل في نفس المكان -->
     <form class="profile-card" @submit.prevent="saveEdit">
       <h3 class="portal-title pf-title">المعلومات الشخصية</h3>
       <div v-for="sec in infoSections" :key="sec.title" class="pf-row">
@@ -44,7 +39,6 @@
       </div>
     </form>
 
-    <!-- إحصائيات المنصة بهوية مسار: أيقونة، رقم يعدّ، تسمية، ومتوسط الإنجاز بشريط تقدّم -->
     <section class="profile-card pf-stats-card">
       <h3 class="portal-title pf-title">إحصائيات المنصة <span class="profile-card-sub">{{ activeSemesterName }}</span></h3>
       <dl class="pf-stats">
@@ -63,6 +57,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { mapState, mapActions } from 'pinia'
 import { Lock, Camera, Check, Building2, UsersRound, FolderKanban, UserRound, GraduationCap, TrendingUp } from 'lucide-vue-next'
 import CountUp from '@/components/ui/CountUp.vue'
@@ -95,7 +90,6 @@ export default {
       return ROLE_LABELS[this.user?.role] || ''
     },
 
-    /** الحفظ يتفعّل فقط لو في تغيير فعلي عن البيانات الحالية */
     isDirty() {
       const u = this.user || {}
       return ['name', 'email', 'whatsapp', 'employee_number'].some((k) => (this.form[k] || '') !== (u[k] || ''))
@@ -117,7 +111,6 @@ export default {
       ]
     },
 
-    /** صفوف الملف: key = حقل قابل للتعديل (PATCH /me)، والباقي للعرض فقط */
     infoSections() {
       const u = this.user || {}
       return [
@@ -138,13 +131,12 @@ export default {
   },
 
   watch: {
-    // تعبئة النموذج من بيانات المستخدم فور توفّرها/تحديثها (وبعد الحفظ → يُطفأ زر الحفظ)
     user: { handler() { this.resetForm() }, immediate: true }
   },
 
   created() {
-    this.fetchCurrentUser().catch(() => {})
-    this.fetchStats().catch(() => {})
+    this.fetchCurrentUser()
+    this.fetchStats().catch(reportFailure('تعذّر تحميل الإحصاءات'))
   },
 
   methods: {

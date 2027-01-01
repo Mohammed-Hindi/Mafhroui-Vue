@@ -3,14 +3,12 @@
 </template>
 
 <script>
-/** عدّاد يتحرك من 0 إلى القيمة النهائية مرة واحدة فقط عند دخوله الشاشة */
 export default {
   name: 'CountUp',
 
   props: {
     value: { type: Number, required: true },
     duration: { type: Number, default: 1100 },
-    /** دالة تنسيق اختيارية — تُستقبل الرقم المقرَّب وتُعيد نصًا (مثال: formatNumber) */
     formatter: { type: Function, default: null }
   },
 
@@ -25,7 +23,6 @@ export default {
   },
 
   watch: {
-    // القيمة ممكن توصل بعد أول رسم للمكوّن (بيانات API غير متزامنة) — نعيد الرسم للقيمة الجديدة بدل التجمّد على القيمة الأولى (غالبًا 0)
     value() {
       if (!this.visible) return
       if (this.reducedMotion) {

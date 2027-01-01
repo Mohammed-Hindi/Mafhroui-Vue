@@ -2,25 +2,21 @@ import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import api from '@/services/api'
 
-/** إرسال بيانات الدخول الجماعي (بريد/واتساب) وسجل محاولات الإرسال — سوبر أدمن فقط */
 export const useNotifyStore = defineStore('notify', () => {
   const deliveries = ref([])
   const deliveriesLoading = ref(false)
   const deliveriesError = ref(null)
 
-  // POST /notify/bulk/preview -> { total, valid_count, invalid_count, sample, invalid }
   const previewBulkNotify = async (userIds, channel) => {
     const { data } = await api.post('/notify/bulk/preview', { user_ids: userIds, channel })
     return data
   }
 
-  // POST /notify/bulk/send -> { dispatched, skipped }
   const sendBulkNotify = async (userIds, channel) => {
     const { data } = await api.post('/notify/bulk/send', { user_ids: userIds, channel })
     return data
   }
 
-  // GET /message-deliveries?context=&status=
   const fetchDeliveries = async (params = {}) => {
     deliveriesLoading.value = true
     deliveriesError.value = null
@@ -36,7 +32,6 @@ export const useNotifyStore = defineStore('notify', () => {
     }
   }
 
-  // POST /message-deliveries/{id}/retry — الاستجابة بدون علاقة user، نحدّث الحقول المتاحة فقط ونُبقي بيانات العضو المحمّلة سابقًا
   const retryDelivery = async (id) => {
     const { data } = await api.post(`/message-deliveries/${id}/retry`)
     const updated = data.data || data

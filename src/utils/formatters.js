@@ -1,4 +1,3 @@
-/** تنسيق التاريخ بالميلادي العربي: 15 مارس 2025 */
 export function formatDate(value) {
   if (!value) return '—'
   const date = value instanceof Date ? value : new Date(value)
@@ -10,7 +9,6 @@ export function formatDate(value) {
   }).format(date)
 }
 
-/** تاريخ + وقت */
 export function formatDateTime(value) {
   if (!value) return '—'
   const date = value instanceof Date ? value : new Date(value)
@@ -24,7 +22,6 @@ export function formatDateTime(value) {
   }).format(date)
 }
 
-/** وقت نسبي: قبل 5 دقائق / قبل يومين — يُستخدم بالإشعارات */
 export function formatRelativeTime(value) {
   if (!value) return '—'
   const date = value instanceof Date ? value : new Date(value)
@@ -48,13 +45,11 @@ export function formatRelativeTime(value) {
   return '—'
 }
 
-/** رقم بفواصل عربية */
 export function formatNumber(value) {
   if (value === null || value === undefined || value === '') return '—'
   return new Intl.NumberFormat('ar-EG-u-nu-latn').format(value)
 }
 
-/** حجم ملف مقروء */
 export function formatFileSize(bytes) {
   if (!bytes && bytes !== 0) return '—'
   const units = ['بايت', 'كيلوبايت', 'ميجابايت', 'جيجابايت']
@@ -67,24 +62,20 @@ export function formatFileSize(bytes) {
   return `${size.toFixed(index === 0 ? 0 : 1)} ${units[index]}`
 }
 
-/** قص نص طويل مع نقاط */
 export function truncate(text, length = 60) {
   if (!text) return ''
   return text.length > length ? `${text.slice(0, length).trimEnd()}…` : text
 }
 
-/** الحرف الأول من الاسم — يُستخدم بالأفاتار في كل الصفحات */
 export function initials(fullName) {
   if (!fullName) return '؟'
   return fullName.trim().charAt(0)
 }
 
-/** الألقاب الأكاديمية التي تسبق الاسم ("أ.د." / "د." / "م." …) — تُتجاهل عند عرض الاسم المختصر */
 const HONORIFICS = new Set([
   'أ', 'ا', 'د', 'م', 'ب', 'ام', 'أد', 'المهندس', 'الأستاذ', 'الدكتور', 'دكتور', 'أستاذ', 'أستاذة', 'ماجستير'
 ])
 
-/** الاسم الأول بلا اللقب — "أ. منار حمدان" ⇒ "منار" (وإلا يظهر اللقب وحده على الكروت) */
 export function shortName(fullName) {
   if (!fullName) return '؟'
   const parts = String(fullName).trim().split(/\s+/).filter(Boolean)

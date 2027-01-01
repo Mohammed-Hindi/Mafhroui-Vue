@@ -10,6 +10,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { mapState, mapActions } from 'pinia'
 import { useUiStore } from '@/stores/ui.store'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
@@ -25,7 +26,6 @@ export default {
     ...mapState(useUiStore, ['semesters', 'activeSemesterId', 'semestersLoading']),
 
     semesterOptions() {
-      // الفصل الحالي يُميَّز في القائمة
       return this.semesters.map((semester) => ({ value: semester.id, label: semester.is_current ? `${semester.name} — الحالي` : semester.name }))
     },
 
@@ -38,7 +38,7 @@ export default {
 
   created() {
     if (!this.semesters.length) {
-      this.fetchSemesters().catch(() => {})
+      this.fetchSemesters().catch(reportFailure('تعذّر تحميل الفصول الدراسية'))
     }
   },
 
@@ -49,7 +49,6 @@ export default {
       if (value === this.activeSemesterId) return
       this.setActiveSemester(value)
       this.$emit('change', value)
-      // كل بيانات الصفحات مرتبطة بـ term_id عبر الباك إند — إعادة تحميل كاملة أبسط وأضمن طريقة لتحديثها كلها دفعة وحدة
       window.location.reload()
     }
   }

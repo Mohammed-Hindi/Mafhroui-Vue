@@ -1,5 +1,4 @@
 <template>
-  <!-- هيدر موقع الكلية (195704، 200241): شريط تدرج علوي، الشعار والاسم يمينًا، الروابط، ثم الأدوات يسارًا -->
   <header class="us-header">
     <div class="us-wrap us-header-in">
       <router-link to="/" class="us-brand" @click="open = false">
@@ -12,7 +11,6 @@
 
       <nav :class="['us-nav', open && 'is-open']" aria-label="روابط الصفحة">
         <router-link v-for="l in links" :key="l.label" :to="l.to" :class="['us-nav-link', isActive(l) && 'is-active']" @click="open = false">{{ l.label }}</router-link>
-        <!-- الجوال والآيباد: الدخول/الخروج داخل القائمة المنسدلة -->
         <router-link :to="isAuthenticated ? authStore.homeRoute : { name: 'login' }" class="us-btn is-solid us-nav-auth" @click="open = false">
           {{ isAuthenticated ? 'لوحة التحكم' : 'تسجيل الدخول' }}
         </router-link>
@@ -50,7 +48,6 @@ const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 const links = LANDING_LINKS
 
-// الرابط النشط: نفس الصفحة ونفس القسم (#) — router-link يتجاهل الـ hash فيُظهر روابط الرئيسية كلها نشطة
 const route = useRoute()
 const isActive = (l) => route.name === l.to.name && (l.to.hash || '') === route.hash
 </script>

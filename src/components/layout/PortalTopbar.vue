@@ -1,13 +1,9 @@
 <template>
-  <!-- الشريط العلوي بنمط بوابة الكلية (my.ucas — Screenshot 200540): داكن، عنوان الصفحة يمينًا،
-       ويسارًا: الإشعارات ← المستخدم بقائمة منسدلة ← تبديل الوضع -->
   <header class="portal-topbar sticky top-0 z-sticky-header">
     <div class="flex items-center gap-2 sm:gap-3 px-4 lg:px-6 h-[72px]">
-      <!-- مكان زر القائمة الثابت (.portal-burger في DashboardLayout) — يبقى فوق الـ Drawer فيفتح ويغلق من نفس المكان -->
       <span class="w-11 shrink-0 lg:hidden" aria-hidden="true" />
 
       <div class="min-w-0 flex-1">
-        <!-- على الجوال: الكلمة الأولى + … والضغط يكشف باقي العنوان بحركة انزلاق -->
         <h1
           :class="['portal-topbar-title truncate', titleRest && 'has-rest', titleOpen && 'is-open']"
           :title="pageTitle" @click="titleOpen = !titleOpen"
@@ -89,12 +85,10 @@ export default {
     ...mapState(useUiStore, ['isDark']),
     ...mapState(useAuthStore, ['userName', 'avatarSrc', 'userRole', 'portalPrefix']),
 
-    /** البحث الشامل للإدارة العامة ولجنة الإشراف فقط (لا المشرف/الطالب) */
     showSearch() {
       return this.userRole === ROLES.SUPER_ADMIN || this.userRole === ROLES.COMMITTEE
     },
 
-    /** عنوان الصفحة = اسمها في السايد بار (الإدارة العامة / لجنة الإشراف)، وإلا عنوان المسار */
     pageTitle() {
       const nav = NAV_ITEMS_BY_ROLE[this.userRole] || []
       const item = nav.flatMap((g) => g.items || [g]).find((i) => i.to === this.$route.path)

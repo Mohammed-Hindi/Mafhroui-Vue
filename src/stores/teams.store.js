@@ -8,7 +8,7 @@ import { ROLES } from '@/utils/constants'
 export const useTeamsStore = defineStore('teams', () => {
   const teams = ref([])
   const teamsLoading = ref(false)
-  const teamsLoaded = ref(false) // صار عندنا رد واحد على الأقل: قبله تُعرض هياكل التحميل لا "لا توجد فرق"
+  const teamsLoaded = ref(false)
   const teamsError = ref(null)
 
   const specializations = ref([])

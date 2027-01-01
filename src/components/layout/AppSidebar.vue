@@ -1,6 +1,5 @@
 <template>
   <div>
-    <!-- ===== Overlay (الشاشات < lg فقط) ===== -->
     <transition
       enter-active-class="transition-opacity duration-base"
       enter-from-class="opacity-0"
@@ -15,14 +14,11 @@
       />
     </transition>
 
-    <!-- ===== الشريط الجانبي ===== -->
     <aside
       id="app-sidebar"
       :class="[
         'flex flex-col bg-surface border-l border-border',
-        // ثابت بالتخطيط على lg فأعلى
         'lg:sticky lg:top-0 lg:h-screen lg:w-sidebar lg:translate-x-0 lg:shadow-none',
-        // Drawer منزلق من اليمين تحت lg
         'fixed top-0 right-0 h-full w-sidebar max-w-[85vw] z-drawer shadow-modal',
         'transition-transform duration-slow ease-standard',
         drawerTranslateClass
@@ -31,11 +27,8 @@
       role="navigation"
       aria-label="القائمة الجانبية"
     >
-      <!-- رأس الشريط: الشعار + زر الإغلاق -->
-      <!-- السوبر أدمن: sidebar-head يأخذ لون وارتفاع الشريط العلوي فيظهران شريطًا واحدًا -->
       <div :class="['flex items-center justify-between gap-3 px-4 h-16 shrink-0 border-b border-border-soft', isUcasBrand && 'sidebar-head']">
         <router-link :to="homeRoute" class="flex items-center gap-3 min-w-0">
-          <!-- هوية الكلية (السوبر أدمن): علامة UCAS بدون نص بدل أيقونة القبعة -->
           <span v-if="isUcasBrand" class="sidebar-ucas-logo grid place-items-center shrink-0">
             <UcasLogo :size="48" />
           </span>
@@ -51,7 +44,6 @@
           </span>
         </router-link>
 
-        <!-- طريقة الإغلاق رقم 2: زر ✕ داخل الشريط -->
         <button
           v-if="!isDesktop && !isUcasBrand"
           type="button"
@@ -63,10 +55,8 @@
         </button>
       </div>
 
-      <!-- عناصر التنقل -->
       <nav :class="['flex-1 overflow-y-auto scrollbar-thin', isUcasBrand ? 'sidebar-nav' : 'px-3 py-4']">
         <template v-for="(group, groupIndex) in normalizedGroups" :key="groupIndex">
-          <!-- السوبر أدمن: عنوان المجموعة زر يطوي/يفتح عناصرها -->
           <button
             v-if="group.title && isUcasBrand"
             type="button"
@@ -84,7 +74,6 @@
             {{ group.title }}
           </p>
 
-          <!-- السوبر أدمن: قائمة مسطّحة بنمط البوابة — أيقونة خطية رمادية + الاسم، والنشط سماوي -->
           <ul v-show="!isUcasBrand || !collapsed[groupIndex]" :class="isUcasBrand ? 'sidebar-rows' : 'space-y-1'">
             <li v-for="item in group.items" :key="item.to">
               <router-link
@@ -129,9 +118,7 @@
         </template>
       </nav>
 
-      <!-- تذييل الشريط: الفصل الدراسي + المستخدم + تسجيل الخروج -->
       <div class="shrink-0 border-t border-border-soft p-3 space-y-2">
-        <!-- فلتر الفصل الدراسي يظهر في القائمة الجانبية على الموبايل -->
         <div class="lg:hidden">
           <SemesterSelect class="w-full" />
         </div>
@@ -178,10 +165,6 @@ export default {
   components: { X, LogOut, GraduationCap, ChevronDown, UcasLogo, SemesterSelect },
 
   props: {
-    /**
-     * إما مصفوفة عناصر مباشرة: [{ label, to, icon, badge, exact }]
-     * أو مصفوفة مجموعات: [{ title, items: [...] }]
-     */
     navItems: {
       type: Array,
       required: true
@@ -195,7 +178,7 @@ export default {
   data() {
     return {
       resizeTimer: null,
-      collapsed: {} // groupIndex → مطوية؟ (السوبر أدمن)
+      collapsed: {}
     }
   },
 
@@ -215,14 +198,12 @@ export default {
       return APP_DESCRIPTION
     },
 
-    /** توحيد الشكل: عناصر مباشرة → مجموعة واحدة بلا عنوان */
     normalizedGroups() {
       if (!this.navItems.length) return []
       const isGrouped = Object.prototype.hasOwnProperty.call(this.navItems[0], 'items')
       return isGrouped ? this.navItems : [{ title: '', items: this.navItems }]
     },
 
-    /** الانزلاق من اليمين لأن الواجهة RTL */
     drawerTranslateClass() {
       return this.sidebarOpen ? 'translate-x-0' : 'translate-x-full'
     },
@@ -233,12 +214,10 @@ export default {
   },
 
   watch: {
-    // إغلاق تلقائي عند تغيّر المسار — مهم جدًا بالموبايل
     $route() {
       this.closeSidebar()
     },
 
-    // منع تمرير الصفحة خلف الـ Drawer وهو مفتوح
     sidebarOpen(isOpen) {
       if (this.isDesktop) return
       if (isOpen) lockScroll()

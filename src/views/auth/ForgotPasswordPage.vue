@@ -1,5 +1,4 @@
 <template>
-  <!-- استرجاع كلمة المرور داخل قالب AuthSplit: حقل البريد، زر إرسال الرابط، ثم العودة لتسجيل الدخول -->
   <AuthSplit title="استرجاع كلمة المرور" subtitle="أدخل بريدك الإلكتروني المسجّل وسنرسل لك رابط تعيين كلمة مرور جديدة" :back="{ to: { name: 'login' }, label: 'العودة إلى تسجيل الدخول' }">
     <div v-if="error" class="au-split-alert" role="alert"><AlertCircle :size="18" /> {{ error }}</div>
     <div v-if="submitted" class="au-split-alert is-success" role="status"><CheckCircle2 :size="18" /> أرسلنا رابط تعيين كلمة مرور جديدة إلى {{ form.email }}. تحقق من بريدك (ومن الرسائل غير المرغوب فيها).</div>

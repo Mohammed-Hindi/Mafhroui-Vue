@@ -3,7 +3,6 @@
 </template>
 
 <script setup>
-/** خلفية اللاندنج بيج بالكامل — فقاعات ماء ناعمة صاعدة، تتأثر بحركة الفأرة بشكل خفيف */
 import { ref, onMounted, onUnmounted } from 'vue'
 
 const canvasEl = ref(null)
@@ -30,7 +29,6 @@ function makeDroplet(onScreen) {
   }
 }
 
-/** الوضع الداكن يبتلع الشفافية الخفيفة — نرفع الحدّة الظاهرة حتى تبقى الفقاعات بنفس الحضور البصري بالوضعين */
 function isDarkTheme() {
   return document.documentElement.getAttribute('data-theme') === 'dark'
 }

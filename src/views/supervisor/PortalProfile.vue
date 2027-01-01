@@ -1,11 +1,7 @@
 <template>
-  <!-- بياناتي (المشرف) — صفحة واحدة بتمرير: بطاقة المعلومات (تعديل مباشر) ← التفاعل الكلي ← التفاعل مع كل مجموعة.
-       البيانات: GET /me + GET /supervisors/{me}/profile. -->
   <div class="flex flex-col gap-6">
-    <!-- المعلومات الشخصية -->
     <ProfileInfoCard :sections="infoSections" change-password-route="supervisor-change-password" />
 
-    <!-- التفاعل الكلي: مقياس عام + صفوف ملخّص -->
     <section class="profile-card">
       <h3 class="portal-title pf-title">التفاعل الكلي <span class="profile-card-sub">{{ activeSemesterName }}</span></h3>
       <div class="sp-meter">
@@ -18,7 +14,6 @@
       </dl>
     </section>
 
-    <!-- التفاعل الجزئي: بطاقة لكل مجموعة باسمها ورقم شعبتها -->
     <section class="profile-card">
       <h3 class="portal-title pf-title">التفاعل مع كل مجموعة <span class="profile-card-sub">{{ teams.length }} مجموعة</span></h3>
       <SkeletonLoader v-if="loading" :rows="4" height="40px" />
@@ -45,7 +40,6 @@
       </div>
     </section>
 
-    <!-- تفاصيل تعريفية بالمجموعة: الشعبة والمشروع والطلاب وأماكن تواجدهم وتفاعل المشرف (GET /progress عند أول فتح) -->
     <BaseModal v-model="groupOpen" :title="group ? `${group.team.section ? 'شعبة ' + group.team.section + ' — ' : ''}${group.team.name}` : ''" size="lg">
       <template v-if="group">
         <dl class="sv-info sp-modal-info">
@@ -87,6 +81,7 @@
 </template>
 
 <script>
+import { reportFailure } from '@/utils/reportFailure'
 import { mapState, mapActions } from 'pinia'
 import api from '@/services/api'
 import BaseModal from '@/components/ui/BaseModal.vue'
@@ -126,7 +121,6 @@ export default {
       return this.interaction?.teams || []
     },
 
-    /** بيانات المجموعة المفتوحة من /progress (التخصص، الدرجة، نوع المشروع، الطلاب) */
     detail() {
       return this.groups?.find((g) => g.id === this.group?.team.id) || null
     },
@@ -147,7 +141,6 @@ export default {
       ]
     },
 
-    /** صفوف الملف: الاسم/الرقم الوظيفي/البريد/الواتساب قابلة للتعديل، والباقي عرض فقط */
     infoSections() {
       const u = this.user || {}
       return [
@@ -170,7 +163,7 @@ export default {
   },
 
   async created() {
-    this.fetchCurrentUser().catch(() => {})
+    this.fetchCurrentUser()
     try {
       const { data } = await api.get(`/supervisors/${this.user?.id}/profile`)
       this.interaction = data.interaction
@@ -192,7 +185,8 @@ export default {
       this.groupsLoading = true
       try {
         this.groups = await loadGroups()
-      } catch {
+      } catch (err) {
+        reportFailure('تعذّر تحميل مجموعاتك')(err)
         this.groups = []
       } finally {
         this.groupsLoading = false

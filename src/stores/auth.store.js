@@ -1,3 +1,4 @@
+import { reportFailure } from '@/utils/reportFailure'
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
 import api from '@/services/api'
@@ -13,17 +14,13 @@ export const useAuthStore = defineStore('auth', () => {
   const userRole = computed(() => user.value?.role || null)
   const userName = computed(() => user.value?.name || '')
   const userEmail = computed(() => user.value?.email || '')
-  // صلاحية البتّ في المقترحات: الخادم يُرفق abilities.proposals (full | view_only | blocked).
-  // الافتراضي قراءة فقط للمشرف عند غياب البيانات (جلسة قديمة)، وكامل للإدارة واللجنة.
   const canReviewProposals = computed(() => {
     const level = user.value?.abilities?.proposals
     if (level) return level === 'full'
     return user.value?.role !== 'supervisor'
   })
-  // واجهة البوابة (هوية UCAS) للإدارة العامة ولجنة الإشراف، وبادئة مسارات صفحاتها الخاصة (الملف التعريفي، كلمة المرور)
   const usesPortal = computed(() => PORTAL_ROLES.includes(user.value?.role))
   const portalPrefix = computed(() => ({ super_admin: 'super-admin', committee: 'committee', supervisor: 'supervisor', student: 'student' })[user.value?.role] || 'committee')
-  // الخادم يبني الرابط من APP_URL وقد يختلف عن عنوان الـ API — نربط مسار /storage بأصل الـ API
   const avatarSrc = computed(() => {
     const url = user.value?.avatar_url
     if (!url) return ''
@@ -59,7 +56,6 @@ export const useAuthStore = defineStore('auth', () => {
     if (userToken) localStorage.setItem('token', userToken)
   }
 
-  // POST /login | Response: { user, token }
   const login = async (credentials) => {
     isLoading.value = true
     error.value = ''
@@ -75,13 +71,11 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  // GET /invite/{token} | Response: { status } — فحص حالة الرابط دون استهلاكه (valid/used/expired/restricted/invalid)
   const checkInvite = async (inviteToken) => {
     const { data } = await api.get(`/invite/${inviteToken}`)
     return data.status
   }
 
-  // POST /invite/{token}/accept | Response: { user, token }
   const acceptInvite = async (inviteToken, credentials) => {
     isLoading.value = true
     error.value = ''
@@ -96,7 +90,6 @@ export const useAuthStore = defineStore('auth', () => {
       isLoading.value = false
     }
   }
-  // POST /magic-login/{token} | Response: { user, token } — دخول مباشر لحساب عرض تقديمي عبر رابط/QR
   const consumeMagicLogin = async (magicToken) => {
     isLoading.value = true
     error.value = ''
@@ -112,7 +105,6 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  // POST /me/change-password | يتطلب توكن صالح مسبقاً
   const changePassword = async (credentials) => {
     isLoading.value = true
     error.value = ''
@@ -131,7 +123,6 @@ export const useAuthStore = defineStore('auth', () => {
     }
 }
 
-  // POST /forgot-password | ما بيرجع أي معلومة عن وجود الحساب من عدمه (حماية)
   const forgotPassword = async (email) => {
     isLoading.value = true
     error.value = ''
@@ -146,7 +137,6 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  // GET /me | Response: user object مباشرة (بدون تغليف data)
   const fetchCurrentUser = async () => {
     if (!token.value) return null
     try {
@@ -155,12 +145,16 @@ export const useAuthStore = defineStore('auth', () => {
       localStorage.setItem('user', JSON.stringify(response.data))
       return response.data
     } catch (err) {
-      logout()
-      return null
+      if (err.response?.status === 401) {
+        user.value = null
+        token.value = null
+        return null
+      }
+      reportFailure('تعذّر تحديث بيانات حسابك')(err)
+      return user.value
     }
   }
 
-  // PATCH /me — تعديل بيانات الحساب الشخصية
   const updateProfile = async (payload) => {
     const { data } = await api.patch('/me', payload)
     user.value = data
@@ -168,7 +162,6 @@ export const useAuthStore = defineStore('auth', () => {
     return data
   }
 
-  // POST /me/avatar (multipart) — صورة الملف التعريفي
   const uploadAvatar = async (file) => {
     const form = new FormData()
     form.append('avatar', file)
@@ -178,12 +171,11 @@ export const useAuthStore = defineStore('auth', () => {
     return data.avatar_url
   }
 
-  // POST /logout
   const logout = async () => {
     try {
       if (token.value) await api.post('/logout')
     } catch (err) {
-      // نتجاهل فشل الاتصال ونكمل تنظيف الجلسة محلياً بأي حال
+      reportFailure('خرجت من هذا الجهاز، ولم يُلغَ الدخول على الخادم')(err)
     } finally {
       user.value = null
       token.value = null
