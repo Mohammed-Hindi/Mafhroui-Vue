@@ -67,7 +67,7 @@
       </div>
     </section>
 
-    <section class="us-section us-feature-band">
+    <section class="us-section is-gray">
       <div class="us-wrap">
         <h2 class="us-title">كيف تساعد المنصة كل طرف</h2>
         <div class="us-about-roles">

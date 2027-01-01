@@ -5,7 +5,7 @@
         <h1>أرشيف المشاريع المكتملة</h1>
         <p>معرض مشاريع التخرج المعتمدة والمؤرشفة في الكلية<span v-if="projectsMeta?.total"> — {{ formatNumber(projectsMeta.total) }} مشروعًا</span></p>
         <nav class="us-crumbs" aria-label="مسار التنقل">
-          <router-link :to="{ name: 'landing' }">الرئيسية</router-link>
+          <router-link :to="{ name: 'landing' }">الرئيسية</router-link><span>/</span><span>أرشيف المشاريع</span>
         </nav>
       </div>
     </header>
@@ -47,8 +47,7 @@
         </div>
         <p v-else-if="!projects.length" class="us-empty">{{ hasActiveFilters ? 'لا توجد مشاريع مطابقة — جرّب تعديل الفلاتر.' : 'ستظهر هنا المشاريع فور أرشفتها.' }}</p>
         <template v-else>
-          <p class="us-pf-count"><b>{{ formatNumber(projectsMeta?.total || projects.length) }}</b> مشروعًا مؤرشفًا</p>
-          <div class="us-portfolio">
+          <div class="us-grid-3 us-picks">
             <ProjectCard v-for="project in projects" :key="project.id" :project="project" />
           </div>
           <div v-if="projectsMeta && projectsMeta.last_page > 1" class="us-more">
