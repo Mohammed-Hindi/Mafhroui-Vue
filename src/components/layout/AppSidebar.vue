@@ -55,7 +55,7 @@
         </button>
       </div>
 
-      <nav :class="['flex-1 overflow-y-auto scrollbar-thin', isUcasBrand ? 'sidebar-nav' : 'px-3 py-4']">
+      <nav :class="['flex-1 overflow-y-auto', isUcasBrand ? 'sidebar-nav' : 'px-3 py-4']">
         <template v-for="(group, groupIndex) in normalizedGroups" :key="groupIndex">
           <button
             v-if="group.title && isUcasBrand"

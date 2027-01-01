@@ -8,7 +8,7 @@
       </li>
     </ul>
     <p v-if="info.hint" class="ed-hint"><b>الحل:</b> {{ info.hint }}</p>
-    <pre v-if="info.technical" class="ed-tech scrollbar-thin" dir="ltr">{{ info.technical }}</pre>
+    <pre v-if="info.technical" class="ed-tech" dir="ltr">{{ info.technical }}</pre>
     <div class="ed-foot">
       <span v-if="info.ref">الرمز المرجعي: <bdi dir="ltr">{{ info.ref }}</bdi></span>
       <button type="button" @click="copy">{{ copied ? 'نُسخت' : 'نسخ التفاصيل' }}</button>

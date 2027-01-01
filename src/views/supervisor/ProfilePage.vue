@@ -37,7 +37,7 @@
           <router-link v-if="myTeams.length" :to="{ name: 'supervisor-teams' }" class="text-caption font-bold text-primary-600 hover:underline shrink-0">عرض المزيد</router-link>
         </div>
 
-        <div class="flex flex-col gap-3 max-h-[380px] overflow-y-auto pe-1 scrollbar-thin">
+        <div class="flex flex-col gap-3 max-h-[380px] overflow-y-auto pe-1">
           <div
             v-for="team in myTeams" :key="team.id"
             class="group border border-border-soft rounded-md p-4 transition-all duration-fast hover:shadow-card hover:-translate-y-0.5 hover:border-primary-200"

@@ -15,7 +15,7 @@
       <EmptyState :title="emptyTitle" :description="emptyDescription" />
     </slot>
 
-    <div v-else :class="['hidden md:block', fixed ? 'overflow-hidden' : 'overflow-x-auto scrollbar-thin']">
+    <div v-else :class="['hidden md:block', fixed ? 'overflow-hidden' : 'overflow-x-auto']">
       <table class="w-full text-start border-collapse" :style="fixed ? { tableLayout: 'fixed' } : { minWidth: tableMinWidth }">
         <thead>
           <tr class="bg-bg border-b-2 border-border divide-x divide-border-soft">

@@ -113,7 +113,7 @@
           <BaseSelect v-model="addStudentForm.supervisor_id" label="المشرف" placeholder="اختاري المشرف" :options="supervisorOptions" class="sm:col-span-2" />
           <div class="sm:col-span-2">
             <label class="block mb-1.5 text-label font-semibold text-text-700">ضمّ طلاب غير منتسبين للفريق (اختياري — حتى 3)</label>
-            <div v-if="unassignedStudents.length" class="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-1 scrollbar-thin">
+            <div v-if="unassignedStudents.length" class="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-1">
               <button
                 v-for="s in unassignedStudents" :key="s.id" type="button"
                 class="px-3 h-8 rounded-sm border text-caption font-bold transition-colors duration-fast"
@@ -225,7 +225,7 @@
     <BaseModal v-model="trashedModal" title="المجموعات المحذوفة" description="يمكن استرجاع أي مجموعة حُذفت بالخطأ" size="lg">
       <SkeletonLoader v-if="trashedTeamsLoading" :rows="3" height="60px" />
       <EmptyState v-else-if="!trashedTeamsForDisplay.length" title="لا توجد مجموعات محذوفة" description="كل المجموعات المحذوفة ستظهر هنا وبإمكانك استرجاعها." />
-      <div v-else class="flex flex-col gap-2 max-h-96 overflow-y-auto scrollbar-thin">
+      <div v-else class="flex flex-col gap-2 max-h-96 overflow-y-auto">
         <div v-for="group in trashedTeamsForDisplay" :key="group.id" class="flex items-center justify-between gap-3 p-3 rounded-sm border border-border bg-bg">
           <div class="min-w-0">
             <div class="font-bold text-text-900 truncate">{{ group.name }}</div>

@@ -38,7 +38,7 @@
           v-if="isOpen"
           ref="list"
           role="listbox"
-          class="fixed max-h-72 overflow-y-auto scrollbar-thin rounded-md border border-border bg-surface shadow-dropdown p-1.5"
+          class="fixed max-h-72 overflow-y-auto rounded-md border border-border bg-surface shadow-dropdown p-1.5"
           :style="[listStyle, { zIndex: panelZ }]"
         >
           <li v-for="option in fullOptions" :key="option.value">

@@ -33,7 +33,7 @@
   .is-fit .gr-slider .gr-progressline { display: none; }
 
   .is-fit .al-page > .al-card { display: flex; flex: 1 1 0; flex-direction: column; min-height: 320px; }
-  .is-fit .al-card > .al-list { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .is-fit .al-card > .al-list { flex: 1 1 0; min-height: 0; overflow-y: auto; }
   .is-fit .al-card > .al-list > .al-cols { position: sticky; top: 0; z-index: 2; }
   .is-fit .al-card > .sk-list { flex: 1 1 0; min-height: 0; overflow: hidden; }
   .is-fit .al-card > :is(.al-head, .al-pager) { flex-shrink: 0; }

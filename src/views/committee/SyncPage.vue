@@ -24,14 +24,14 @@
           <div><h3>{{ plan.errors.length === 1 ? 'خطأ يمنع المزامنة' : `أخطاء تمنع المزامنة: ${plan.errors.length}` }}</h3><p>صحّحها في الملف وأعد رفعه، أو تجاوزها وزامن الباقي.</p></div>
           <label class="sy-switch"><input type="checkbox" :checked="options.skip_invalid" @change="setOption('skip_invalid', $event.target.checked)"><i /> <span>تجاوز الأخطاء ومزامنة الباقي</span></label>
         </header>
-        <ul class="sy-issues scrollbar-thin">
+        <ul class="sy-issues">
           <li v-for="e in plan.errors" :key="`${e.file}-${e.row}-${e.name}`"><b>{{ e.file }}<template v-if="e.row"> — صف {{ e.row }}</template></b> {{ e.name || e.number }}: {{ e.reasons.join(' ') }}</li>
         </ul>
       </section>
 
       <section v-if="plan.warnings.length" class="sy-card is-warning">
         <header class="sy-head"><div><h3>{{ plan.warnings.length === 1 ? 'تنبيه' : `${plan.warnings.length} تنبيهات` }}</h3><p>لا تمنع المزامنة، لكن راجعها.</p></div></header>
-        <ul class="sy-issues scrollbar-thin"><li v-for="w in plan.warnings" :key="w">{{ w }}</li></ul>
+        <ul class="sy-issues"><li v-for="w in plan.warnings" :key="w">{{ w }}</li></ul>
       </section>
 
       <section class="sy-card">

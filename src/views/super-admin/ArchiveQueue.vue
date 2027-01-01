@@ -40,7 +40,7 @@
         <div v-if="saveError" class="aq-error"><ErrorDetails :info="saveError" /></div>
       </form>
 
-      <SkeletonLoader v-if="loading" variant="list" :rows="8" />
+      <SkeletonLoader v-if="loading" variant="list" :rows="5" />
       <div v-else-if="error" class="aq-error"><ErrorDetails :info="error" /></div>
       <EmptyState v-else-if="!shown.length" :icon="FolderClock" title="لا توجد مشاريع هنا" :description="items.length ? 'غيّر المرحلة أو البحث لعرض باقي المشاريع.' : 'كل مشاريع هذا الفصل مؤرشفة أو لم تُسجَّل مشاريع بعد.'" />
       <SlideTable v-else :rows="shown" :size="25" label="المشاريع">

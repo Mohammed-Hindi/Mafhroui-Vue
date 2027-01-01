@@ -131,7 +131,7 @@
           </div>
 
           <div
-            class="flex-1 flex flex-col gap-2.5 p-3 overflow-y-auto scrollbar-thin transition-colors duration-fast"
+            class="flex-1 flex flex-col gap-2.5 p-3 overflow-y-auto transition-colors duration-fast"
             :class="dragOverColumn === column.id && 'bg-primary-50/40'"
             @mouseenter="e => e.currentTarget.style.overscrollBehavior = e.currentTarget.scrollHeight > e.currentTarget.clientHeight ? 'contain' : ''"
             @dragenter="dragOverColumn = column.id"
@@ -362,7 +362,7 @@
     <BaseModal v-model="archiveModalOpen" title="أرشيف المهام" description="استرجعي أي مهمة تمت أرشفتها بالخطأ، أو احذفيها نهائيًا" size="lg">
       <SkeletonLoader v-if="trashedLoading" :rows="3" height="60px" />
       <EmptyState v-else-if="!trashedTasks.length" title="لا توجد مهام مؤرشفة" description="كل مهمة يتم أرشفتها ستظهر هنا وبإمكانك استرجاعها أو حذفها نهائيًا." />
-      <div v-else class="flex flex-col gap-2 max-h-96 overflow-y-auto scrollbar-thin">
+      <div v-else class="flex flex-col gap-2 max-h-96 overflow-y-auto">
         <div v-for="task in trashedTasks" :key="task.id" class="flex items-center justify-between gap-3 p-3 rounded-sm border border-border bg-bg flex-wrap">
           <div class="min-w-0 flex-1">
             <div class="font-bold text-text-900 truncate">{{ task.title }}</div>
