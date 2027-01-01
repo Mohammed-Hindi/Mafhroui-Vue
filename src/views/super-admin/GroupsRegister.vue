@@ -24,14 +24,14 @@
         <Search :size="16" />
         <input v-model.trim="q" type="search" placeholder="بحث برقم الشعبة، المشروع، المشرف أو الطالب…">
       </label>
-      <BaseSelect v-if="userRole !== 'supervisor'" v-model="f.degree" class="min-w-[140px]" aria-label="الدرجة" placeholder="كل الدرجات" include-placeholder-option :options="degreeSelectOptions" />
-      <BaseSelect v-model="f.gender" class="min-w-[140px]" aria-label="الفئة" placeholder="طلاب وطالبات" include-placeholder-option :options="genderSelectOptions" />
-      <BaseSelect v-if="userRole !== 'supervisor'" v-model="f.region" class="min-w-[150px]" aria-label="مكان التواجد" placeholder="كل المناطق" include-placeholder-option :options="regionSelectOptions" />
-      <BaseSelect v-if="userRole !== 'supervisor'" v-model="f.dept" class="min-w-[160px]" aria-label="القسم" placeholder="كل الأقسام" include-placeholder-option :options="departmentFilterOptions" />
-      <BaseSelect v-if="userRole !== 'supervisor'" v-model="f.spec" class="min-w-[170px]" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="specSelectOptions" />
-      <BaseSelect v-if="userRole !== 'supervisor'" v-model="f.sup" class="min-w-[180px]" aria-label="المشرف" placeholder="كل المشرفين" include-placeholder-option :options="supSelectOptions" />
-      <BaseSelect v-if="userRole !== 'supervisor'" v-model="f.status" class="min-w-[140px]" aria-label="حالة المشروع" placeholder="حالة المشروع" include-placeholder-option :options="statusSelectOptions" />
-      <BaseSelect v-model="pageSize" class="min-w-[110px]" aria-label="عدد الصفوف" :options="pageSizeOptions" />
+      <BaseSelect v-if="userRole !== 'supervisor'" v-model="f.degree" aria-label="الدرجة" placeholder="كل الدرجات" include-placeholder-option :options="degreeSelectOptions" />
+      <BaseSelect v-model="f.gender" aria-label="الفئة" placeholder="طلاب وطالبات" include-placeholder-option :options="genderSelectOptions" />
+      <BaseSelect v-if="userRole !== 'supervisor'" v-model="f.region" aria-label="مكان التواجد" placeholder="كل المناطق" include-placeholder-option :options="regionSelectOptions" />
+      <BaseSelect v-if="userRole !== 'supervisor'" v-model="f.dept" aria-label="القسم" placeholder="كل الأقسام" include-placeholder-option :options="departmentFilterOptions" />
+      <BaseSelect v-if="userRole !== 'supervisor'" v-model="f.spec" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="specSelectOptions" />
+      <BaseSelect v-if="userRole !== 'supervisor'" v-model="f.sup" aria-label="المشرف" placeholder="كل المشرفين" include-placeholder-option :options="supSelectOptions" />
+      <BaseSelect v-if="userRole !== 'supervisor'" v-model="f.status" aria-label="حالة المشروع" placeholder="حالة المشروع" include-placeholder-option :options="statusSelectOptions" />
+      <BaseSelect v-model="pageSize" aria-label="عدد الصفوف" :options="pageSizeOptions" />
       <button v-if="hasFilters" type="button" class="gr-clear" @click="clearFilters"><X :size="14" /> مسح الفلاتر</button>
     </div>
 

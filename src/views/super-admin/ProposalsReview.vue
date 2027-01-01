@@ -5,41 +5,29 @@
         <Search :size="16" />
         <input :value="f.search" type="search" :placeholder="isSupervisor ? 'بحث بالمشروع أو الفريق أو الشعبة…' : 'بحث بالمشروع أو الفريق أو الشعبة أو المشرف…'" @input="onSearch($event.target.value)">
       </label>
-      <label class="gr-pick">
-        <select :value="f.status" class="gr-select" aria-label="الحالة" @change="setFilter('status', $event.target.value)">
-          <option v-for="t in tabs" :key="t.value" :value="t.value">{{ t.label }} ({{ count(t.value) }})</option>
-        </select>
-      </label>
-      <label v-if="isSupervisor" class="gr-pick">
-        <select :value="f.spec" class="gr-select" aria-label="التخصص" @change="setFilter('spec', $event.target.value)">
-          <option value="">كل التخصصات</option>
-          <option v-for="s in specs" :key="s" :value="s">{{ s }}</option>
-        </select>
-      </label>
-      <label v-if="!isSupervisor" class="gr-pick">
-        <select :value="f.degree" class="gr-select" aria-label="الدرجة" @change="setFilter('degree', $event.target.value)">
-          <option value="">دبلوم وبكالوريوس</option>
-          <option v-for="d in degreeOptions" :key="d.value" :value="d.value">{{ d.label }}</option>
-        </select>
-      </label>
-      <label class="gr-pick">
-        <select :value="f.gender" class="gr-select" aria-label="الفئة" @change="setFilter('gender', $event.target.value)">
-          <option v-for="g in genderOptions" :key="g.value" :value="g.value">{{ g.label }}</option>
-        </select>
-      </label>
-      <label v-if="!isSupervisor" class="gr-pick">
-        <select :value="f.supervisor_id" class="gr-select" aria-label="المشرف" @change="setFilter('supervisor_id', $event.target.value)">
-          <option value="">كل المشرفين</option>
-          <option v-for="s in supervisors" :key="s.id" :value="s.id">{{ s.name }}</option>
-        </select>
-      </label>
-      <label class="gr-pick gr-pick-rows">
-        <select :value="pageSize" class="gr-select" aria-label="عدد الصفوف" @change="pageSize = Number($event.target.value)">
-          <option value="25">عرض 25</option>
-          <option value="50">عرض 50</option>
-          <option value="100">عرض 100</option>
-        </select>
-      </label>
+      <FilterSelect :model-value="f.status" aria-label="الحالة" @change="setFilter('status', String($event))">
+        <option v-for="t in tabs" :key="t.value" :value="t.value">{{ t.label }} ({{ count(t.value) }})</option>
+      </FilterSelect>
+      <FilterSelect v-if="isSupervisor" :model-value="f.spec" aria-label="التخصص" @change="setFilter('spec', String($event))">
+        <option value="">كل التخصصات</option>
+        <option v-for="s in specs" :key="s" :value="s">{{ s }}</option>
+      </FilterSelect>
+      <FilterSelect v-if="!isSupervisor" :model-value="f.degree" aria-label="الدرجة" @change="setFilter('degree', String($event))">
+        <option value="">دبلوم وبكالوريوس</option>
+        <option v-for="d in degreeOptions" :key="d.value" :value="d.value">{{ d.label }}</option>
+      </FilterSelect>
+      <FilterSelect :model-value="f.gender" aria-label="الفئة" @change="setFilter('gender', String($event))">
+        <option v-for="g in genderOptions" :key="g.value" :value="g.value">{{ g.label }}</option>
+      </FilterSelect>
+      <FilterSelect v-if="!isSupervisor" :model-value="f.supervisor_id" aria-label="المشرف" @change="setFilter('supervisor_id', String($event))">
+        <option value="">كل المشرفين</option>
+        <option v-for="s in supervisors" :key="s.id" :value="s.id">{{ s.name }}</option>
+      </FilterSelect>
+      <FilterSelect :model-value="pageSize" aria-label="عدد الصفوف" @change="pageSize = Number($event)">
+        <option value="25">عرض 25</option>
+        <option value="50">عرض 50</option>
+        <option value="100">عرض 100</option>
+      </FilterSelect>
     </div>
 
     <div :class="['slide-table-host', isSupervisor && 'sup-tall-slide']">
@@ -246,6 +234,7 @@
 </template>
 
 <script>
+import FilterSelect from '@/components/ui/FilterSelect.vue'
 import { reportFailure } from '@/utils/reportFailure'
 import { markRaw } from 'vue'
 import { Search, X, Check, Eye, FileText, PencilLine, ChevronLeft, ChevronRight, Layers, Hourglass, CheckCircle2, XCircle, UserRound, GraduationCap } from 'lucide-vue-next'
@@ -276,7 +265,7 @@ const fmt = (v) => (v ? new Date(v).toLocaleString('ar-EG-u-nu-latn', { dateStyl
 export default {
   name: 'ProposalsReview',
 
-  components: { Search, X, Check, Eye, FileText, PencilLine, ChevronLeft, ChevronRight, XCircle, UserRound, GraduationCap, BaseModal, SlideTable },
+  components: { FilterSelect, Search, X, Check, Eye, FileText, PencilLine, ChevronLeft, ChevronRight, XCircle, UserRound, GraduationCap, BaseModal, SlideTable },
 
   data() {
     return {

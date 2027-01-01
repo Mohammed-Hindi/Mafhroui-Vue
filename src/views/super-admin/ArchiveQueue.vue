@@ -2,17 +2,17 @@
   <div class="dash hd-page aq-page">
     <section class="aq-filters">
       <label class="rv-search aq-q"><Search :size="16" /><input v-model.trim="q" type="search" placeholder="اسم المشروع، الشعبة، المشرف، الطالب، المناقش"></label>
-      <select v-model="stage" class="gr-select" aria-label="مرحلة المشروع">
+      <FilterSelect v-model="stage" aria-label="مرحلة المشروع">
         <option v-for="s in stageTabs" :key="s.value" :value="s.value">{{ s.label }} ({{ s.count }})</option>
-      </select>
-      <select v-model="spec" class="gr-select" aria-label="التخصص">
+      </FilterSelect>
+      <FilterSelect v-model="spec" aria-label="التخصص">
         <option value="">كل التخصصات</option>
         <option v-for="s in specs" :key="s" :value="s">{{ s }}</option>
-      </select>
-      <select v-model="mineOnly" class="gr-select" aria-label="القرار المطلوب">
+      </FilterSelect>
+      <FilterSelect v-model="mineOnly" aria-label="القرار المطلوب">
         <option :value="false">كل القرارات</option>
         <option :value="true">بانتظار قراري ({{ mineCount }})</option>
-      </select>
+      </FilterSelect>
     </section>
 
     <section class="aq-card">
@@ -45,45 +45,68 @@
       <EmptyState v-else-if="!shown.length" :icon="FolderClock" title="لا توجد مشاريع هنا" :description="items.length ? 'غيّر المرحلة أو البحث لعرض باقي المشاريع.' : 'كل مشاريع هذا الفصل مؤرشفة أو لم تُسجَّل مشاريع بعد.'" />
       <SlideTable v-else :rows="shown" :size="25" label="المشاريع">
         <template #default="{ rows }">
-          <ol class="aq-list">
-            <li v-for="p in rows" :key="p.id" :class="['aq-item', `is-${toneOf(p.stage)}`, open === p.id && 'is-open']">
-              <div class="aq-line">
-                <input v-if="manages" v-model="picked" type="checkbox" :value="p.id" :disabled="p.archivable === 'no'" :aria-label="`تحديد ${p.name || p.team.name}`" :title="p.archivable === 'no' ? p.missing : ''">
-                <button type="button" class="aq-row" :aria-expanded="open === p.id" @click="toggle(p)">
-                  <span class="aq-name"><b>{{ p.name || 'لم يُسجَّل اسم المشروع' }}</b><small>شعبة {{ p.team.section || '—' }}، {{ p.specialization?.name || 'بلا تخصص' }}</small></span>
-                  <span class="aq-sup"><small>المشرف</small>{{ p.supervisor?.name || 'غير محدد' }}</span>
-                  <span class="aq-stage"><b>{{ p.stage_label }}</b><small>{{ p.missing || 'اكتملت الموافقات' }}</small></span>
-                  <ChevronDown :size="17" class="aq-arrow" />
-                </button>
-              </div>
+          <div class="gr-table-wrap">
+            <table class="gr-table aq-table">
+              <thead>
+                <tr>
+                  <th v-if="manages" data-rt-show class="hm-center" aria-label="تحديد" />
+                  <th class="hm-center">الشعبة</th>
+                  <th data-rt-title>المشروع</th>
+                  <th>المشرف</th>
+                  <th data-rt-show>المرحلة</th>
+                  <th>المتبقي للأرشفة</th>
+                  <th aria-label="تفاصيل" />
+                </tr>
+              </thead>
+              <tbody>
+                <template v-for="p in rows" :key="p.id">
+                  <tr :class="['gr-row', `is-${toneOf(p.stage)}`, open === p.id && 'is-open']" :aria-expanded="open === p.id" @click="toggle(p)">
+                    <td v-if="manages" class="hm-center aq-pick" @click.stop>
+                      <input v-model="picked" type="checkbox" :value="p.id" :disabled="p.archivable === 'no'" :aria-label="`تحديد ${p.name || p.team.name}`" :title="p.archivable === 'no' ? p.missing : ''">
+                    </td>
+                    <td class="hm-center"><span class="cell-chip">شعبة {{ p.team.section || '—' }}</span></td>
+                    <td class="gr-name-cell">
+                      <span class="gr-name">{{ p.name || 'لم يُسجَّل اسم المشروع' }}</span>
+                      <span class="cell-sub">{{ p.specialization?.name || 'بلا تخصص' }}</span>
+                    </td>
+                    <td>{{ p.supervisor?.name || 'غير محدد' }}</td>
+                    <td class="aq-stage"><b>{{ p.stage_label }}</b></td>
+                    <td class="aq-left">{{ p.missing || 'اكتملت الموافقات' }}</td>
+                    <td class="hm-center"><button type="button" class="aq-toggle" :aria-expanded="open === p.id" :aria-label="`تفاصيل ${p.name || p.team.name}`" @click.stop="toggle(p)"><ChevronDown :size="16" class="aq-arrow" /></button></td>
+                  </tr>
+                  <tr v-if="open === p.id" class="pt-sub">
+                    <td :colspan="manages ? 7 : 6">
+                      <div class="aq-more">
+                        <ol class="aq-steps" aria-label="مسار المشروع إلى الأرشيف">
+                          <li v-for="s in stepsOf(p)" :key="s.label" :class="`is-${s.state}`"><b>{{ s.label }}</b><small>{{ s.info }}</small></li>
+                        </ol>
 
-              <div v-if="open === p.id" class="aq-more">
-                <ol class="aq-steps" aria-label="مسار المشروع إلى الأرشيف">
-                  <li v-for="s in stepsOf(p)" :key="s.label" :class="`is-${s.state}`"><b>{{ s.label }}</b><small>{{ s.info }}</small></li>
-                </ol>
+                        <div v-if="p.stage === 'changes'" class="aq-note"><b>التعديلات المطلوبة</b>{{ p.report.review_note }}</div>
 
-                <div v-if="p.stage === 'changes'" class="aq-note"><b>التعديلات المطلوبة</b>{{ p.report.review_note }}</div>
+                        <section>
+                          <h4 class="aq-sub">ملفات المشروع</h4>
+                          <ReportFiles :report="p.report" />
+                        </section>
 
-                <section>
-                  <h4 class="aq-sub">ملفات المشروع</h4>
-                  <ReportFiles :report="p.report" />
-                </section>
+                        <section v-if="p.can_review" class="aq-review">
+                          <h4 class="aq-sub">{{ p.stage === 'supervisor' ? 'موافقتك مشرفًا على التقرير النهائي' : 'اعتماد لجنة الإشراف للتقرير النهائي' }}</h4>
+                          <textarea v-model.trim="note" rows="2" maxlength="2000" placeholder="التعديلات المطلوبة، وهي إلزامية عند الإعادة للطلاب" aria-label="التعديلات المطلوبة" />
+                          <div class="aq-bar-act">
+                            <button type="button" class="pbtn is-outline is-sm" :disabled="saving || !note" @click="review(p, false)">إعادة للطلاب</button>
+                            <button type="button" class="pbtn is-green is-sm" :disabled="saving" @click="review(p, true)">{{ p.stage === 'supervisor' ? 'موافقة ورفع للجنة الإشراف' : 'اعتماد التقرير' }}</button>
+                          </div>
+                        </section>
 
-                <section v-if="p.can_review" class="aq-review">
-                  <h4 class="aq-sub">{{ p.stage === 'supervisor' ? 'موافقتك مشرفًا على التقرير النهائي' : 'اعتماد لجنة الإشراف للتقرير النهائي' }}</h4>
-                  <textarea v-model.trim="note" rows="2" maxlength="2000" placeholder="التعديلات المطلوبة، وهي إلزامية عند الإعادة للطلاب" aria-label="التعديلات المطلوبة" />
-                  <div class="aq-bar-act">
-                    <button type="button" class="pbtn is-outline is-sm" :disabled="saving || !note" @click="review(p, false)">إعادة للطلاب</button>
-                    <button type="button" class="pbtn is-green is-sm" :disabled="saving" @click="review(p, true)">{{ p.stage === 'supervisor' ? 'موافقة ورفع للجنة الإشراف' : 'اعتماد التقرير' }}</button>
-                  </div>
-                </section>
+                        <ArchiveApprovals :item="p" @updated="replace" />
 
-                <ArchiveApprovals :item="p" @updated="replace" />
-
-                <p class="aq-team"><b>الطلبة:</b> {{ p.members.join('، ') || 'لا يوجد طلاب' }}</p>
-              </div>
-            </li>
-          </ol>
+                        <p class="aq-team"><b>الطلبة:</b> {{ p.members.join('، ') || 'لا يوجد طلاب' }}</p>
+                      </div>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
         </template>
       </SlideTable>
     </section>
@@ -91,6 +114,7 @@
 </template>
 
 <script>
+import FilterSelect from '@/components/ui/FilterSelect.vue'
 import { mapState } from 'pinia'
 import { Archive, ChevronDown, FolderClock, Search } from 'lucide-vue-next'
 import ArchiveApprovals from '@/components/shared/ArchiveApprovals.vue'
@@ -119,7 +143,7 @@ const TONES = { ready: 'ok', changes: 'bad', examiners: 'now', discussion: 'now'
 export default {
   name: 'ArchiveQueue',
 
-  components: { Archive, ArchiveApprovals, ChevronDown, EmptyState, ErrorDetails, ReportFiles, Search, SkeletonLoader, SlideTable },
+  components: { FilterSelect, Archive, ArchiveApprovals, ChevronDown, EmptyState, ErrorDetails, ReportFiles, Search, SkeletonLoader, SlideTable },
 
   data() {
     return { FolderClock, items: [], loading: true, error: null, stage: '', q: '', spec: '', mineOnly: false, open: null, note: '', picked: [], reason: '', saving: false, saveError: null }
@@ -278,17 +302,11 @@ export default {
 .is-ok { --tone: var(--ucas-green); }
 .is-bad { --tone: var(--color-error); }
 
-.aq-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px; border-radius: 4px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); }
-.aq-q { flex: 1 1 320px; max-width: none; height: 42px; }
-.aq-filters .gr-select { flex: 0 1 210px; min-width: 0; }
-
 .aq-card { border-radius: 4px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); }
 .aq-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--color-border); }
 .aq-head h3 { font-size: 18px; font-weight: 800; color: var(--color-text-900); }
 .aq-head p { font-size: 13px; color: var(--color-text-600); }
 .aq-all { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; color: var(--color-text-700); cursor: pointer; }
-.aq-page input[type="checkbox"] { width: 18px; height: 18px; flex: none; accent-color: var(--ucas-blue); }
-.aq-page input[type="checkbox"]:disabled { opacity: .4; }
 
 .aq-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 14px 18px; border-bottom: 1px solid var(--color-border); background: color-mix(in srgb, var(--ucas-blue) 6%, var(--color-surface)); }
 .aq-bar > b { font-size: 14px; color: var(--color-text-900); }
@@ -297,15 +315,19 @@ export default {
 .aq-bar-act { display: flex; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; }
 .aq-error { flex: 1 1 100%; padding: 14px 18px; }
 
-.aq-item { border-top: 1px solid var(--color-border-soft); }
-.aq-item:first-child { border-top: 0; }
-.aq-line { display: flex; align-items: center; gap: 4px; padding-inline-start: 18px; transition: background-color .2s ease; }
-.aq-line:hover, .is-open > .aq-line { background: var(--color-bg); }
-.aq-row { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(200px, 1.5fr) minmax(130px, .9fr) minmax(220px, 1.8fr) 20px; gap: 16px; align-items: center; padding: 14px; text-align: start; }
-.aq-row b { display: block; font-size: 14px; font-weight: 700; color: var(--color-text-900); overflow-wrap: anywhere; }
-.aq-row small { display: block; font-size: 12.5px; line-height: 1.6; color: var(--color-text-600); }
-.aq-sup { font-size: 13.5px; color: var(--color-text-900); }
-.aq-stage b { color: color-mix(in srgb, var(--tone) 80%, var(--color-text-900)); }
+.aq-table .aq-pick { width: 44px; }
+@media (min-width: 1024px) {
+  .aq-table .aq-left.aq-left { max-width: 330px; }
+  .aq-table .gr-name-cell.gr-name-cell { width: 28%; }
+}
+@media (max-width: 1023.98px) {
+  .aq-table .gr-row { position: relative; }
+  .aq-table .gr-row > .aq-pick.aq-pick { position: absolute; inset-block-start: 10px; inset-inline-end: 10px; z-index: 1; display: flex !important; width: auto; padding: 6px !important; }
+  .aq-table .gr-row > .aq-pick.aq-pick::before { content: none !important; }
+  .aq-table .gr-row > .gr-name-cell.gr-name-cell { width: auto !important; margin-inline-end: 42px; }
+}
+.aq-toggle { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; }
+.aq-stage b { font-weight: 700; color: color-mix(in srgb, var(--tone) 80%, var(--color-text-900)); }
 .aq-arrow { color: var(--color-text-400); transition: transform .25s ease; }
 .is-open .aq-arrow { transform: rotate(180deg); }
 
@@ -329,18 +351,10 @@ export default {
 .aq-team { font-size: 13.5px; line-height: 1.8; color: var(--color-text-700); }
 
 @media (max-width: 899.98px) {
-  .aq-row { grid-template-columns: minmax(0, 1fr) 20px; gap: 8px 12px; }
-  .aq-arrow { grid-area: 1 / 2; }
-  .aq-sup, .aq-stage { grid-column: 1 / -1; }
-  .aq-sup small { display: inline; margin-inline-end: 4px; }
   .aq-steps { grid-template-columns: 1fr; }
   .aq-steps li { padding: 10px 14px; }
-  .aq-filters .gr-select { flex: 1 1 200px; }
 }
 @media (max-width: 639.98px) {
-  .aq-stages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .aq-stages button { padding: 10px; }
-  .aq-filters .gr-select { flex: 1 1 100%; }
   .aq-bar-act { width: 100%; margin-inline-start: 0; }
   .aq-bar-act .pbtn { flex: 1 1 auto; justify-content: center; }
 }

@@ -22,17 +22,6 @@
 
 .ucas-portal.sa-skin :is(.wh, .ads-page) .gr-filters { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 14px; padding: 0; border: 0; background: transparent; }
 .ucas-portal.sa-skin :is(.wh, .ads-page) .gr-filters .gr-search { flex: 2 1 220px; min-width: 180px; max-width: none; height: 42px; margin: 0; }
-.ucas-portal.sa-skin :is(.wh, .ads-page) .gr-filters .gr-select { flex: 1 1 130px; min-width: 0; max-width: 220px; height: 42px; padding-inline: 12px; font-size: 13.5px; }
-
-.ucas-portal.sa-skin .wh .gr-filters:has(.gr-select:nth-of-type(7)) .gr-search { flex-basis: 100%; }
-.ucas-portal.sa-skin .wh .gr-filters:has(.gr-select:nth-of-type(7)) .gr-select { flex-basis: 104px; }
-@media (min-width: 1024px) and (max-width: 1599px) {
-  .ucas-portal.sa-skin .wh .gr-filters:has(.gr-select:nth-of-type(7)) { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .ucas-portal.sa-skin .wh .gr-filters:has(.gr-select:nth-of-type(7)) .gr-select { width: 100%; max-width: none; }
-  .ucas-portal.sa-skin .wh .gr-filters:has(.gr-select:nth-of-type(7)) .gr-search { grid-column: span 3; }
-  .ucas-portal.sa-skin .wh .gr-filters:has(.gr-select:nth-of-type(8)) .gr-search { grid-column: span 2; }
-  .ucas-portal.sa-skin .wh .gr-filters:has(.gr-select:nth-of-type(9)) .gr-search { grid-column: span 1; }
-}
 
 .ucas-portal.sa-skin :is(.wh, .ads-page) .tk-board { gap: 12px; padding: 0; background: transparent; box-shadow: none; }
 .ucas-portal.sa-skin :is(.wh, .ads-page) .tk-board .tk-col { border: 1px solid var(--color-border); background: var(--color-bg); box-shadow: none; }
@@ -72,19 +61,14 @@
   .is-fit .wh .wh-table > .gr-table-wrap { flex: 0 1 auto; min-height: 0; overflow: auto; }
 }
 
-@media (max-width: 1439.98px) {
-  .ucas-portal.sa-skin .wh .gr-filters:has(.gr-select:nth-of-type(6)) .gr-search { flex-basis: 100%; }
-}
-
 @media (max-width: 1099.98px) {
   .wh-bar { display: none; }
-  .ucas-portal.sa-skin .wh > .wh-pick { display: flex; flex: 0 0 46px; width: 100%; max-width: none; height: 46px; font-weight: 700; color: var(--color-text-900); }
+  .ucas-portal.sa-skin .wh > .wh-pick { display: block; flex: 0 0 46px; width: 100%; }
 }
 
 @media (max-width: 767.98px) {
   .ucas-portal.sa-skin :is(.wh, .ads-page) .dash-card { padding: 16px 14px; }
   .ucas-portal.sa-skin :is(.wh, .ads-page) .gr-filters .gr-search { flex: 1 1 100%; }
-  .ucas-portal.sa-skin :is(.wh, .ads-page) .gr-filters .gr-select { flex: 1 1 calc(50% - 5px); max-width: none; }
   .wh-actions { width: 100%; }
   .ucas-portal.sa-skin .wh .pt .gr-empty { display: block !important; min-height: 72px; padding: 24px 12px !important; text-align: center; }
   .wh-actions > .pbtn { flex: 1; justify-content: center; }

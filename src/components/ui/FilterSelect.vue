@@ -1,42 +1,42 @@
-<template>
-  <select v-model="selected" class="gr-select" :title="current">
-    <option v-if="includePlaceholderOption" value="">{{ placeholder }}</option>
-    <option v-for="o in items" :key="o.value" :value="o.value">{{ o.label }}</option>
-  </select>
-</template>
-
 <script>
+import { Fragment, h } from 'vue'
+import BaseSelect from '@/components/ui/BaseSelect.vue'
+
+const textOf = (children) => (Array.isArray(children) ? children.map((c) => textOf(c.children ?? c)).join('') : String(children ?? '')).trim()
+
+const readOptions = (nodes, group = '') => nodes.flatMap((node) => {
+  if (node.type === Fragment) return readOptions(node.children || [], group)
+  if (node.type === 'optgroup') return readOptions(node.children || [], node.props?.label)
+  if (node.type !== 'option') return []
+  const label = textOf(node.children)
+  return [{ value: node.props?.value ?? label, label, group }]
+})
+
 export default {
   name: 'FilterSelect',
 
   props: {
-    modelValue: { type: [String, Number], default: '' },
-    options: { type: Array, default: () => [] },
+    modelValue: { type: [String, Number, Boolean], default: '' },
+    options: { type: Array, default: null },
     placeholder: { type: String, default: '' },
     valueKey: { type: String, default: 'value' },
     labelKey: { type: String, default: 'label' },
     includePlaceholderOption: { type: Boolean, default: false }
   },
 
-  emits: ['update:modelValue'],
+  emits: ['update:modelValue', 'change'],
 
-  computed: {
-    items() {
-      return this.options.map((o) => (typeof o === 'object' ? { value: o[this.valueKey], label: o[this.labelKey] } : { value: o, label: o }))
-    },
-
-    current() {
-      return this.items.find((o) => String(o.value) === String(this.modelValue))?.label || this.placeholder
-    },
-
-    selected: {
-      get() {
-        return this.modelValue
-      },
-      set(value) {
-        this.$emit('update:modelValue', value)
-      }
-    }
+  render() {
+    return h(BaseSelect, {
+      modelValue: this.modelValue,
+      options: this.options || readOptions(this.$slots.default?.() || []),
+      placeholder: this.placeholder,
+      valueKey: this.options ? this.valueKey : 'value',
+      labelKey: this.options ? this.labelKey : 'label',
+      includePlaceholderOption: this.includePlaceholderOption,
+      'onUpdate:modelValue': (value) => this.$emit('update:modelValue', value),
+      onChange: (value) => this.$emit('change', value)
+    })
   }
 }
 </script>

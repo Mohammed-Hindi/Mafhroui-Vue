@@ -6,44 +6,32 @@
           <Search :size="16" />
           <input :value="f.q" type="search" :placeholder="isSup ? 'بحث بالمجموعة أو الطالب أو المشروع…' : 'بحث بالمجموعة أو الطالب أو المشرف أو المشروع…'" @input="onSearch($event.target.value)">
         </label>
-        <label v-if="!isSup" class="gr-pick">
-          <select :value="f.sup" class="gr-select" aria-label="المشرف" @change="setF('sup', $event.target.value)">
-            <option value="">كل المشرفين</option>
-            <option v-for="s in supOptions" :key="s.id" :value="s.id">{{ s.name }}</option>
-          </select>
-        </label>
-        <label class="gr-pick">
-          <select :value="f.spec" class="gr-select" aria-label="التخصص" @change="setF('spec', $event.target.value)">
-            <option value="">كل التخصصات</option>
-            <option v-for="s in specOptions" :key="s" :value="s">{{ s }}</option>
-          </select>
-        </label>
-        <label v-if="!isSup" class="gr-pick">
-          <select :value="f.degree" class="gr-select" aria-label="الدرجة" @change="setF('degree', $event.target.value)">
-            <option value="">كل الدرجات</option>
-            <option v-for="d in degreeOptions" :key="d.value" :value="d.value">{{ d.label }}</option>
-          </select>
-        </label>
-        <label class="gr-pick">
-          <select :value="f.gender" class="gr-select" aria-label="الفئة" @change="setF('gender', $event.target.value)">
-            <option v-for="g in genderOptions" :key="g.value" :value="g.value">{{ g.label }}</option>
-          </select>
-        </label>
-        <label class="gr-pick">
-          <select :value="f.level" class="gr-select" aria-label="مستوى الإنجاز" @change="setF('level', $event.target.value)">
-            <option value="">كل المستويات</option>
-            <option value="low">إنجاز منخفض (أقل من 35%)</option>
-            <option value="mid">متوسط (35–69%)</option>
-            <option value="high">مرتفع (70% فأكثر)</option>
-          </select>
-        </label>
-        <label class="gr-pick gr-pick-rows">
-          <select :value="pageSize" class="gr-select" aria-label="عدد الصفوف" @change="pageSize = Number($event.target.value)">
-            <option value="25">عرض 25</option>
-            <option value="50">عرض 50</option>
-            <option value="100">عرض 100</option>
-          </select>
-        </label>
+        <FilterSelect v-if="!isSup" :model-value="f.sup" aria-label="المشرف" @change="setF('sup', String($event))">
+          <option value="">كل المشرفين</option>
+          <option v-for="s in supOptions" :key="s.id" :value="s.id">{{ s.name }}</option>
+        </FilterSelect>
+        <FilterSelect :model-value="f.spec" aria-label="التخصص" @change="setF('spec', String($event))">
+          <option value="">كل التخصصات</option>
+          <option v-for="s in specOptions" :key="s" :value="s">{{ s }}</option>
+        </FilterSelect>
+        <FilterSelect v-if="!isSup" :model-value="f.degree" aria-label="الدرجة" @change="setF('degree', String($event))">
+          <option value="">كل الدرجات</option>
+          <option v-for="d in degreeOptions" :key="d.value" :value="d.value">{{ d.label }}</option>
+        </FilterSelect>
+        <FilterSelect :model-value="f.gender" aria-label="الفئة" @change="setF('gender', String($event))">
+          <option v-for="g in genderOptions" :key="g.value" :value="g.value">{{ g.label }}</option>
+        </FilterSelect>
+        <FilterSelect :model-value="f.level" aria-label="مستوى الإنجاز" @change="setF('level', String($event))">
+          <option value="">كل المستويات</option>
+          <option value="low">إنجاز منخفض (أقل من 35%)</option>
+          <option value="mid">متوسط (35–69%)</option>
+          <option value="high">مرتفع (70% فأكثر)</option>
+        </FilterSelect>
+        <FilterSelect :model-value="pageSize" aria-label="عدد الصفوف" @change="pageSize = Number($event)">
+          <option value="25">عرض 25</option>
+          <option value="50">عرض 50</option>
+          <option value="100">عرض 100</option>
+        </FilterSelect>
         <BaseButton class="pb-export" variant="outline" size="md" :icon="FileDown" :loading="exporting" :disabled="loading" @click="exportPdf">تصدير PDF</BaseButton>
       </div>
 
@@ -262,6 +250,7 @@
 </template>
 
 <script>
+import FilterSelect from '@/components/ui/FilterSelect.vue'
 import { reportFailure, reportRejected } from '@/utils/reportFailure'
 import SlideTable from '@/components/ui/SlideTable.vue'
 import SkeletonLoader from '@/components/ui/SkeletonLoader.vue'
@@ -285,7 +274,7 @@ const DEGREES = { diploma: 'دبلوم', bachelor: 'بكالوريوس' }
 export default {
   name: 'ProgressBoard',
 
-  components: { AttachmentList, SlideTable, SkeletonLoader, BaseButton, BaseModal, ChevronDown, ChevronLeft, FileText, Search, Users, ListTodo },
+  components: { FilterSelect, AttachmentList, SlideTable, SkeletonLoader, BaseButton, BaseModal, ChevronDown, ChevronLeft, FileText, Search, Users, ListTodo },
 
   data() {
     const isSup = useAuthStore().userRole === 'supervisor'
@@ -404,7 +393,7 @@ export default {
     },
 
     passes(g, f) {
-      if (f.sup && g.sup?.id !== f.sup) return false
+      if (f.sup && String(g.sup?.id) !== f.sup) return false
       if (f.spec && g.spec !== f.spec) return false
       if (f.degree && g.degree !== f.degree) return false
       if (f.gender && groupGender(g) !== f.gender) return false
@@ -475,7 +464,7 @@ export default {
     },
 
     filterLabel() {
-      const sup = this.supOptions.find((s) => s.id === this.f.sup)?.name
+      const sup = this.supOptions.find((s) => String(s.id) === this.f.sup)?.name
       const lvl = { low: 'إنجاز منخفض', mid: 'إنجاز متوسط', high: 'إنجاز مرتفع' }[this.f.level]
       const gen = { male: 'طلاب', female: 'طالبات' }[this.f.gender]
       return [this.f.spec, DEGREES[this.f.degree], !this.isSup && sup, gen, lvl, this.f.q && `بحث: ${this.f.q}`].filter(Boolean).join(' · ')

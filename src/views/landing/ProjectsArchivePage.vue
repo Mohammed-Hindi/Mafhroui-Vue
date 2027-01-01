@@ -19,24 +19,24 @@
           </label>
           <label class="us-field">
             <span>القسم</span>
-            <select v-model="filters.department_id" class="us-select" @change="loadProjects(1)">
+            <FilterSelect v-model="filters.department_id" @change="loadProjects(1)">
               <option value="">جميع الأقسام</option>
               <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
-            </select>
+            </FilterSelect>
           </label>
           <label class="us-field">
             <span>الدرجة</span>
-            <select v-model="filters.degree" class="us-select" @change="loadProjects(1)">
+            <FilterSelect v-model="filters.degree" @change="loadProjects(1)">
               <option value="">دبلوم وبكالوريوس</option>
               <option v-for="o in degreeOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
-            </select>
+            </FilterSelect>
           </label>
           <label v-if="archiveTerms.length" class="us-field">
             <span>السنة الدراسية</span>
-            <select v-model="filters.term_id" class="us-select" @change="loadProjects(1)">
+            <FilterSelect v-model="filters.term_id" @change="loadProjects(1)">
               <option value="">كل السنوات</option>
               <option v-for="t in archiveTerms" :key="t.id" :value="t.id">{{ t.name }}</option>
-            </select>
+            </FilterSelect>
           </label>
         </div>
 
@@ -60,6 +60,7 @@
 </template>
 
 <script>
+import FilterSelect from '@/components/ui/FilterSelect.vue'
 import { reportFailure } from '@/utils/reportFailure'
 import { mapState, mapActions } from 'pinia'
 import { Search } from 'lucide-vue-next'
@@ -71,7 +72,7 @@ import Pagination from '@/components/ui/Pagination.vue'
 export default {
   name: 'ProjectsArchivePage',
 
-  components: { ProjectCard, Pagination, Search },
+  components: { FilterSelect, ProjectCard, Pagination, Search },
 
   data() {
     return {

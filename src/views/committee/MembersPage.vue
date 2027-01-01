@@ -13,15 +13,15 @@
       </div>
 
       <div class="mb-toolbar mb-6" aria-label="تصفية الأعضاء">
-        <BaseSelect v-model="memberKind" class="min-w-[124px]" aria-label="نوع العضو" :options="memberKindOptions" />
-        <BaseSelect v-model="deptFilter" class="min-w-[124px]" aria-label="القسم" placeholder="كل الأقسام" include-placeholder-option :options="departmentOptions" />
-        <BaseSelect v-model="specFilter" class="min-w-[124px]" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="specializationOptions" />
+        <BaseSelect v-model="memberKind" aria-label="نوع العضو" :options="memberKindOptions" />
+        <BaseSelect v-model="deptFilter" aria-label="القسم" placeholder="كل الأقسام" include-placeholder-option :options="departmentOptions" />
+        <BaseSelect v-model="specFilter" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="specializationOptions" />
         <template v-if="memberKind === 'student'">
-          <BaseSelect v-model="studentSupFilter" class="min-w-[124px]" aria-label="المشرف" placeholder="كل المشرفين" include-placeholder-option :options="supervisorOptions" />
-          <BaseSelect v-if="isSuperAdmin" v-model="genderFilter" class="min-w-[124px]" aria-label="الفئة" placeholder="طلاب وطالبات" include-placeholder-option :options="genderOptions" />
-          <BaseSelect v-if="isSuperAdmin" v-model="regionFilter" class="min-w-[124px]" aria-label="مكان التواجد" placeholder="كل المناطق" include-placeholder-option :options="regionOptions" />
+          <BaseSelect v-model="studentSupFilter" aria-label="المشرف" placeholder="كل المشرفين" include-placeholder-option :options="supervisorOptions" />
+          <BaseSelect v-if="isSuperAdmin" v-model="genderFilter" aria-label="الفئة" placeholder="طلاب وطالبات" include-placeholder-option :options="genderOptions" />
+          <BaseSelect v-if="isSuperAdmin" v-model="regionFilter" aria-label="مكان التواجد" placeholder="كل المناطق" include-placeholder-option :options="regionOptions" />
         </template>
-        <BaseSelect v-model="pageSize" class="min-w-[124px]" aria-label="عدد الصفوف" :options="pageSizeOptions" />
+        <BaseSelect v-model="pageSize" aria-label="عدد الصفوف" :options="pageSizeOptions" />
       </div>
 
       <div class="mb-12">
@@ -144,8 +144,8 @@
             <Search :size="16" />
             <input v-model.trim="notifySearch" type="search" placeholder="بحث بالاسم أو البريد أو الواتساب…">
           </label>
-          <BaseSelect class="min-w-[170px]" aria-label="الفئة" placeholder="الكل" include-placeholder-option :model-value="notifyRoleFilter" :options="crRoles" @update:model-value="setNotifyRole" />
-          <BaseSelect v-model="notifySpecFilter" class="min-w-[160px]" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="specializationOptions" />
+          <BaseSelect aria-label="الفئة" placeholder="الكل" include-placeholder-option :model-value="notifyRoleFilter" :options="crRoles" @update:model-value="setNotifyRole" />
+          <BaseSelect v-model="notifySpecFilter" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="specializationOptions" />
         </div>
 
         <div class="cr-selrow">
@@ -173,7 +173,6 @@
                 <small v-else class="cr-missing">بلا {{ notifyMissingLabel }}</small>
                 <span v-if="u.specialization_id" class="cr-spec">{{ specializationName(u.specialization_id) }}</span>
               </span>
-              <span class="cr-tick" aria-hidden="true"><Check :size="14" /></span>
             </label>
           </li>
         </ul>
@@ -414,7 +413,7 @@
 
 <script>
 import { reportFailure } from '@/utils/reportFailure'
-import { GraduationCap, Users, UserCog, ShieldCheck, Search, MessageCircle, Mail, ExternalLink, Pencil, Lock, Check, Trash2, Archive, RotateCcw, RefreshCw, Eye, UserPlus, Send, Copy, SlidersHorizontal, Link2, AlertCircle } from 'lucide-vue-next'
+import { Check, GraduationCap, Users, UserCog, ShieldCheck, Search, MessageCircle, Mail, ExternalLink, Pencil, Lock, Trash2, Archive, RotateCcw, RefreshCw, Eye, UserPlus, Send, Copy, SlidersHorizontal, Link2, AlertCircle } from 'lucide-vue-next'
 import { mapState, mapActions } from 'pinia'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
@@ -468,7 +467,7 @@ const DELIVERY_TONE = { pending: 'is-active', sent: 'is-done', failed: 'is-bad' 
 export default {
   name: 'CommitteeMembersPage',
 
-  components: { SpecializationPicker, Check, RotateCcw, Send, Copy, GraduationCap, Users, Search, MessageCircle, Mail, ExternalLink, Pencil, Lock, Archive, RefreshCw, Eye, Trash2, SlidersHorizontal, Link2, AlertCircle, BaseInput, BaseSelect, BaseButton, BaseBadge, BaseModal, DataTable, SlideTable, SkeletonLoader, EmptyState, EmailComposeModal, ProfileModal },
+  components: { SpecializationPicker, RotateCcw, Send, Copy, GraduationCap, Users, Search, MessageCircle, Mail, ExternalLink, Pencil, Lock, Archive, RefreshCw, Eye, Trash2, SlidersHorizontal, Link2, AlertCircle, BaseInput, BaseSelect, BaseButton, BaseBadge, BaseModal, DataTable, SlideTable, SkeletonLoader, EmptyState, EmailComposeModal, ProfileModal },
 
   props: {
     mode: { type: String, default: 'members' }
@@ -1377,12 +1376,5 @@ export default {
 .mb-name { color: var(--portal-cyan, var(--color-primary-600)); text-align: start; }
 .mb-name:hover { text-decoration: underline; }
 .mb-head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.mb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.mb-toolbar > * { flex: 1 1 0; }
-@media (min-width: 1024px) and (max-width: 1359.98px) {
-  .mb-toolbar { gap: 8px; }
-  .mb-toolbar > * { min-width: 104px; }
-  .mb-toolbar :deep(button[aria-haspopup]) { padding-inline: 9px; gap: 4px; font-size: 13px; }
-}
 .mb-toolbar-search { flex: 1 1 240px; min-width: 200px; max-width: none; }
 </style>

@@ -124,10 +124,10 @@
 
       <section id="es-results" class="es-card es-form">
         <div class="es-form-head">
-          <h4>{{ examinerOnly ? 'تقييمك المحفوظ' : 'نتائج الطلاب' }}</h4>
-          <span class="es-scope">{{ examinerOnly ? 'لا يرى المناقشون تقييمات بعضهم' : `المشرف ${sheet.weights.supervisor} + لجنة المناقشة ${sheet.weights.examiner}` }}</span>
+          <h4>{{ sheet.can_see_results ? 'نتائج الطلاب' : sheet.role === 'staff' ? 'التقييمات المحفوظة' : 'تقييمك المحفوظ' }}</h4>
+          <span class="es-scope">{{ sheet.role === 'staff' ? `المشرف ${sheet.weights.supervisor} + لجنة المناقشة ${sheet.weights.examiner}` : 'يظهر لك تقييمك فقط' }}</span>
         </div>
-        <div v-if="!examinerOnly" class="pt-wrap">
+        <div v-if="sheet.can_see_results" class="pt-wrap">
           <table class="pt es-result">
             <thead>
               <tr>
@@ -136,7 +136,6 @@
                 <th class="es-r-c">علامة لجنة المناقشة<small>من {{ sheet.weights.examiner }}</small></th>
                 <th class="es-r-c">المجموع<small>من 100</small></th>
                 <th class="es-r-c">التقدير</th>
-                <th v-if="editableForms.length" class="es-r-c">تعديل</th>
               </tr>
             </thead>
             <tbody>
@@ -152,9 +151,6 @@
                 <td class="es-r-c">
                   <span v-if="isComplete(m.id)" :class="['cell-state', gradeTone(result(m.id).score)]">{{ grade(result(m.id).score) }}</span>
                   <span v-else class="pt-muted">لم يكتمل</span>
-                </td>
-                <td v-if="editableForms.length" class="es-r-c">
-                  <button type="button" class="pbtn is-sm is-outline" @click="editStudent(m.id)"><Pencil :size="13" /> تعديل</button>
                 </td>
               </tr>
             </tbody>
@@ -256,9 +252,6 @@ export default {
     },
     readonly() {
       return !this.correcting && !!this.mine?.corrected_at
-    },
-    examinerOnly() {
-      return this.sheet?.role === 'examiner'
     },
     editableForms() {
       const ids = this.sheet?.editable || []
@@ -377,22 +370,6 @@ export default {
       const same = this.sheet.forms.filter((x) => x.kind === f.kind)
       const label = `نموذج ${FORM_KINDS[f.kind]}`
       return same.length > 1 ? `${label} ${same.indexOf(f) + 1}` : label
-    },
-
-    editStudent(sid) {
-      const target = this.editableForms[0]
-      if (!target) return
-      if (this.formId !== target.id) {
-        if (this.dirty && !window.confirm('تجاهل التعديلات غير المحفوظة؟')) return
-        this.selectForm(target.id)
-      }
-      this.$nextTick(() => {
-        const el = document.querySelector(`[data-es-student="${sid}"]`)
-        if (!el) return
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' })
-        el.classList.add('is-flash')
-        setTimeout(() => el.classList.remove('is-flash'), 1600)
-      })
     },
 
     async toggleFeatured(on) {

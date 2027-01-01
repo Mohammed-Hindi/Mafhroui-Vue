@@ -26,42 +26,30 @@
           <Search :size="16" />
           <input v-model.trim="gq" type="search" placeholder="بحث برقم الشعبة أو المشروع أو الطالب…">
         </label>
-        <label v-if="!isStaff" class="gr-pick">
-          <select v-model="mode" class="gr-select" aria-label="نوع التقييم">
-            <option v-for="m in modes" :key="m.key" :value="m.key">{{ m.label }}{{ m.left ? ` (بانتظارك ${m.left})` : '' }}</option>
-          </select>
-        </label>
-        <label class="gr-pick">
-          <select v-model="gStatus" class="gr-select" aria-label="الحالة">
-            <option value="">كل الحالات ({{ groupsWithStatus.length }})</option>
-            <option v-for="(l, k) in STATUS" :key="k" :value="k">{{ l.label }} ({{ statusCount(k) }})</option>
-          </select>
-        </label>
-        <label class="gr-pick">
-          <select v-model="gDept" class="gr-select" aria-label="القسم">
-            <option value="">كل الأقسام</option>
-            <option v-for="d in departmentFilterOptions" :key="d.value" :value="d.value">{{ d.label }}</option>
-          </select>
-        </label>
-        <label class="gr-pick">
-          <select v-model="gSpec" class="gr-select" aria-label="التخصص">
-            <option value="">كل التخصصات</option>
-            <option v-for="s in gSpecOptions" :key="s.value" :value="s.value">{{ s.label }}</option>
-          </select>
-        </label>
-        <label v-if="isStaff" class="gr-pick">
-          <select v-model="gSup" class="gr-select" aria-label="المشرف">
-            <option value="">كل المشرفين</option>
-            <option v-for="s in supSelectOptions" :key="s.value" :value="s.value">{{ s.label }}</option>
-          </select>
-        </label>
-        <label class="gr-pick gr-pick-rows">
-          <select v-model.number="gSize" class="gr-select" aria-label="عدد الصفوف">
-            <option :value="25">عرض 25</option>
-            <option :value="50">عرض 50</option>
-            <option :value="100">عرض 100</option>
-          </select>
-        </label>
+        <FilterSelect v-if="!isStaff && modes.length > 1" v-model="mode" aria-label="نوع التقييم">
+          <option v-for="m in modes" :key="m.key" :value="m.key">{{ m.label }}{{ m.left ? ` (بانتظارك ${m.left})` : '' }}</option>
+        </FilterSelect>
+        <FilterSelect v-model="gStatus" aria-label="الحالة">
+          <option value="">كل الحالات ({{ groupsWithStatus.length }})</option>
+          <option v-for="(l, k) in STATUS" :key="k" :value="k">{{ l.label }} ({{ statusCount(k) }})</option>
+        </FilterSelect>
+        <FilterSelect v-model="gDept" aria-label="القسم">
+          <option value="">كل الأقسام</option>
+          <option v-for="d in departmentFilterOptions" :key="d.value" :value="d.value">{{ d.label }}</option>
+        </FilterSelect>
+        <FilterSelect v-model="gSpec" aria-label="التخصص">
+          <option value="">كل التخصصات</option>
+          <option v-for="s in gSpecOptions" :key="s.value" :value="s.value">{{ s.label }}</option>
+        </FilterSelect>
+        <FilterSelect v-if="isStaff" v-model="gSup" aria-label="المشرف">
+          <option value="">كل المشرفين</option>
+          <option v-for="s in supSelectOptions" :key="s.value" :value="s.value">{{ s.label }}</option>
+        </FilterSelect>
+        <FilterSelect v-model="gSize" aria-label="عدد الصفوف">
+          <option :value="25">عرض 25</option>
+          <option :value="50">عرض 50</option>
+          <option :value="100">عرض 100</option>
+        </FilterSelect>
       </div>
 
       <SlideTable :rows="groupTable" :size="gSize" label="المجموعات">
@@ -114,7 +102,7 @@
       </SlideTable>
     </section>
 
-    <section v-if="isStaff || mode === 'own'" class="gr gr-card evp-card">
+    <section v-if="isAdmin" class="gr gr-card evp-card">
       <div class="gr-card-title">
         <h3>نتائج المجموعات</h3>
         <span class="dash-chip">{{ resultTable.length }} طالبًا</span>
@@ -125,56 +113,40 @@
           <Search :size="16" />
           <input v-model.trim="rq" type="search" placeholder="بحث بالطالب أو الرقم الجامعي أو الشعبة…">
         </label>
-        <label v-if="isStaff" class="gr-pick">
-          <select v-model="f.dept" class="gr-select" aria-label="القسم">
-            <option value="">كل الأقسام</option>
-            <option v-for="d in departmentFilterOptions" :key="d.value" :value="d.value">{{ d.label }}</option>
-          </select>
-        </label>
-        <label v-if="isStaff" class="gr-pick">
-          <select v-model="f.spec" class="gr-select" aria-label="التخصص">
-            <option value="">كل التخصصات</option>
-            <option v-for="s in rSpecOptions" :key="s.value" :value="s.value">{{ s.label }}</option>
-          </select>
-        </label>
-        <label v-if="isStaff" class="gr-pick">
-          <select v-model="f.degree" class="gr-select" aria-label="الدرجة">
-            <option value="">دبلوم وبكالوريوس</option>
-            <option v-for="d in degreeSelectOptions" :key="d.value" :value="d.value">{{ d.label }}</option>
-          </select>
-        </label>
-        <label v-if="isStaff" class="gr-pick">
-          <select v-model="f.gender" class="gr-select" aria-label="الفئة">
-            <option value="">طلاب وطالبات</option>
-            <option v-for="g in genderSelectOptions" :key="g.value" :value="g.value">{{ g.label }}</option>
-          </select>
-        </label>
-        <label v-if="isStaff" class="gr-pick">
-          <select v-model="f.region" class="gr-select" aria-label="المنطقة">
-            <option value="">كل المناطق</option>
-            <option v-for="r in regionSelectOptions" :key="r.value" :value="r.value">{{ r.label }}</option>
-          </select>
-        </label>
-        <label v-if="isStaff" class="gr-pick">
-          <select v-model="f.featured" class="gr-select" aria-label="المرموق">
-            <option value="">الكل</option>
-            <option value="yes">مشروع مرموق</option>
-            <option value="no">غير مرموق</option>
-          </select>
-        </label>
-        <label class="gr-pick">
-          <select v-model="f.grade" class="gr-select" aria-label="التقدير">
-            <option value="">كل التقديرات</option>
-            <option v-for="g in GRADE_NAMES" :key="g" :value="g">{{ g }}</option>
-          </select>
-        </label>
-        <label class="gr-pick gr-pick-rows">
-          <select v-model.number="rSize" class="gr-select" aria-label="عدد الصفوف">
-            <option :value="25">عرض 25</option>
-            <option :value="50">عرض 50</option>
-            <option :value="100">عرض 100</option>
-          </select>
-        </label>
+        <FilterSelect v-model="f.dept" aria-label="القسم">
+          <option value="">كل الأقسام</option>
+          <option v-for="d in departmentFilterOptions" :key="d.value" :value="d.value">{{ d.label }}</option>
+        </FilterSelect>
+        <FilterSelect v-model="f.spec" aria-label="التخصص">
+          <option value="">كل التخصصات</option>
+          <option v-for="s in rSpecOptions" :key="s.value" :value="s.value">{{ s.label }}</option>
+        </FilterSelect>
+        <FilterSelect v-model="f.degree" aria-label="الدرجة">
+          <option value="">دبلوم وبكالوريوس</option>
+          <option v-for="d in degreeSelectOptions" :key="d.value" :value="d.value">{{ d.label }}</option>
+        </FilterSelect>
+        <FilterSelect v-model="f.gender" aria-label="الفئة">
+          <option value="">طلاب وطالبات</option>
+          <option v-for="g in genderSelectOptions" :key="g.value" :value="g.value">{{ g.label }}</option>
+        </FilterSelect>
+        <FilterSelect v-model="f.region" aria-label="المنطقة">
+          <option value="">كل المناطق</option>
+          <option v-for="r in regionSelectOptions" :key="r.value" :value="r.value">{{ r.label }}</option>
+        </FilterSelect>
+        <FilterSelect v-model="f.featured" aria-label="المرموق">
+          <option value="">الكل</option>
+          <option value="yes">مشروع مرموق</option>
+          <option value="no">غير مرموق</option>
+        </FilterSelect>
+        <FilterSelect v-model="f.grade" aria-label="التقدير">
+          <option value="">كل التقديرات</option>
+          <option v-for="g in GRADE_NAMES" :key="g" :value="g">{{ g }}</option>
+        </FilterSelect>
+        <FilterSelect v-model="rSize" aria-label="عدد الصفوف">
+          <option :value="25">عرض 25</option>
+          <option :value="50">عرض 50</option>
+          <option :value="100">عرض 100</option>
+        </FilterSelect>
       </div>
 
       <SlideTable :rows="resultTable" :size="rSize" label="النتائج">
@@ -237,6 +209,7 @@
 </template>
 
 <script>
+import FilterSelect from '@/components/ui/FilterSelect.vue'
 import { reportFailure, reportRejected } from '@/utils/reportFailure'
 import { mapState } from 'pinia'
 import { ClipboardPen, Search, Crown, ChevronDown } from 'lucide-vue-next'
@@ -272,7 +245,7 @@ const GRADE_TONE = { success: 'is-done', warning: 'is-done', error: 'is-bad' }
 export default {
   name: 'EvaluationsPage',
 
-  components: { SlideTable, SkeletonLoader, EvaluationFormEditor, ProfileModal, Search, ClipboardPen, Crown, ChevronDown },
+  components: { FilterSelect, SlideTable, SkeletonLoader, EvaluationFormEditor, ProfileModal, Search, ClipboardPen, Crown, ChevronDown },
 
   data() {
     return {
@@ -306,6 +279,9 @@ export default {
   computed: {
     ...mapState(useAuthStore, ['userRole', 'user']),
     ...mapState(useTeamsStore, ['departmentFilterOptions']),
+    isAdmin() {
+      return this.userRole === 'super_admin'
+    },
     isStaff() {
       return this.userRole === 'super_admin' || this.userRole === 'committee'
     },
@@ -336,7 +312,7 @@ export default {
     },
     ownGroups() {
       return this.groups.filter((g) => g.sup.id === this.user?.id).map((g) => {
-        const marked = g.members.filter((m) => this.results.some((r) => r.team?.id === g.id && r.student?.id === m.id && r.supervisor_score != null)).length
+        const marked = g.members.filter((m) => this.results.some((r) => r.team?.id === g.id && r.student?.id === m.id && r.supervisor_done)).length
         return { ...g, ev: { status: !marked ? 'none' : marked < g.members.length ? 'partial' : 'done' } }
       })
     },
@@ -347,7 +323,7 @@ export default {
       const left = (list) => list.filter((g) => g.ev.status !== 'done').length
       return [
         { key: 'own', label: 'مجموعاتي', left: left(this.ownGroups) },
-        { key: 'examining', label: 'مجموعات أناقشها', left: left(this.examinedGroups) }
+        ...(this.examining.length ? [{ key: 'examining', label: 'مجموعات أناقشها', left: left(this.examinedGroups) }] : [])
       ]
     },
     emptyText() {
@@ -361,10 +337,10 @@ export default {
       this.results.forEach((r) => (byTeam[r.team?.id] ||= []).push(r))
       return this.groups.map((g) => {
         const rs = byTeam[g.id] || []
-        const all = (key) => g.members.length > 0 && g.members.every((m) => rs.some((r) => r.student?.id === m.id && r[key] != null))
-        const sup = all('supervisor_score')
-        const com = all('committee_score')
-        const any = rs.some((r) => r.supervisor_score != null || r.committee_score != null)
+        const all = (key) => g.members.length > 0 && g.members.every((m) => rs.some((r) => r.student?.id === m.id && r[key]))
+        const sup = all('supervisor_done')
+        const com = all('committee_done')
+        const any = rs.some((r) => r.supervisor_done || r.committee_done)
         return { ...g, ev: { sup, com, status: sup && com ? 'done' : any ? 'partial' : 'none' } }
       })
     },

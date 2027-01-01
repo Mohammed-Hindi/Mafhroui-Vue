@@ -103,17 +103,17 @@
           <input v-model.trim="q" type="search" :placeholder="tab === 'sup' ? 'بحث باسم المشرف…' : 'بحث باسم المجموعة أو الطالب…'">
         </label>
         <template v-if="tab === 'sup'">
-          <BaseSelect v-model="specFilter" class="min-w-[170px]" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="specOptions" />
+          <BaseSelect v-model="specFilter" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="specOptions" />
           <button type="button" class="pbtn hm-report" :disabled="exporting || !supRows.length" @click="exportSupReport">
             <Printer :size="17" /> {{ exporting ? 'جارٍ التجهيز…' : 'تقرير المشرفين PDF' }}
           </button>
         </template>
         <template v-else>
-          <BaseSelect v-if="!isSup" v-model="fDept" class="min-w-[150px]" aria-label="القسم" placeholder="كل الأقسام" include-placeholder-option :options="statusDeptOptions" />
-          <BaseSelect v-if="!isSup" v-model="fSpec" class="min-w-[160px]" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="statusSpecOptions" />
-          <BaseSelect v-if="!isSup" v-model="fSup" class="min-w-[160px]" aria-label="المشرف" placeholder="كل المشرفين" include-placeholder-option value-key="id" label-key="name" :options="statusSupOptions" />
-          <BaseSelect v-model="genderFilter" class="min-w-[150px]" aria-label="طلاب / طالبات" placeholder="طلاب وطالبات" include-placeholder-option :options="genderOptions" />
-          <BaseSelect v-if="taskGroup" v-model="taskState" class="min-w-[140px]" aria-label="حالة المهمة" placeholder="كل الحالات" include-placeholder-option :options="taskStateOptions" />
+          <BaseSelect v-if="!isSup" v-model="fDept" aria-label="القسم" placeholder="كل الأقسام" include-placeholder-option :options="statusDeptOptions" />
+          <BaseSelect v-if="!isSup" v-model="fSpec" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="statusSpecOptions" />
+          <BaseSelect v-if="!isSup" v-model="fSup" aria-label="المشرف" placeholder="كل المشرفين" include-placeholder-option value-key="id" label-key="name" :options="statusSupOptions" />
+          <BaseSelect v-model="genderFilter" aria-label="طلاب / طالبات" placeholder="طلاب وطالبات" include-placeholder-option :options="genderOptions" />
+          <BaseSelect v-if="taskGroup" v-model="taskState" aria-label="حالة المهمة" placeholder="كل الحالات" include-placeholder-option :options="taskStateOptions" />
         </template>
       </div>
 

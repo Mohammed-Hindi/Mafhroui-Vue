@@ -2,6 +2,9 @@
 @import './ucas-portal.css';
 @import './table-cells.css';
 @import './dense-tables.css';
+@import './filters.css';
+@import './tickets.css';
+@import './checkboxes.css';
 @import './scrollbars.css';
 @import './full-height.css';
 @import './work-hub.css';

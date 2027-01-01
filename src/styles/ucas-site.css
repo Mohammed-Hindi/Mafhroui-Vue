@@ -152,11 +152,10 @@
 .us-field { display: flex; flex-direction: column; gap: 6px; min-width: 220px; }
 .us-field.is-search { flex: 1; min-width: 240px; }
 .us-field > span:first-child { font-size: 14px; font-weight: 700; color: var(--color-text-700); }
-.us-select, .us-input { height: 48px; border: 1px solid #CED4DA; border-radius: 4px; background-color: var(--color-surface); font-size: 15.5px; color: var(--color-text-900); transition: border-color var(--ucas-color-speed, .8s) ease; }
-.us-select { padding-inline: 14px 38px; appearance: none; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23005BAA' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: left 14px center; }
+.us-input { height: 48px; border: 1px solid #CED4DA; border-radius: 4px; background-color: var(--color-surface); font-size: 15.5px; color: var(--color-text-900); transition: border-color var(--ucas-color-speed, .8s) ease; }
 .us-input { display: flex; align-items: center; gap: 10px; padding-inline: 14px; color: var(--color-text-400); }
 .us-input input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; font: inherit; color: var(--color-text-900); outline: none; }
-.us-select:focus, .us-input:focus-within { border-color: var(--ucas-blue); }
+.us-input:focus-within { border-color: var(--ucas-blue); }
 @media (max-width: 639.98px) { .us-field, .us-field.is-search { min-width: 100%; } }
 
 .us-detail { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 28px; align-items: start; }
@@ -183,8 +182,7 @@
   :root[data-theme="dark"] .us-nav a { color: var(--color-text-900); border-bottom-color: var(--color-border); }
   :root[data-theme="dark"] .us-nav .us-nav-auth.is-solid { color: #FFFFFF; }
 }
-:root[data-theme="dark"] .us-select, :root[data-theme="dark"] .us-input { border-color: var(--color-border); }
-:root[data-theme="dark"] .us-select option { background: var(--color-surface); color: var(--color-text-900); }
+:root[data-theme="dark"] .us-input { border-color: var(--color-border); }
 
 .us-lead { max-width: 980px; margin: 0 auto 40px; text-align: center; font-size: 18px; line-height: 2.1; color: var(--color-text-700); }
 .us-card-text { margin: 0; font-size: 16px; line-height: 2; color: var(--color-text-600); }

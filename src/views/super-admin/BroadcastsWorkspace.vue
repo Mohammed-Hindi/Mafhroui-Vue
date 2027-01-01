@@ -14,31 +14,31 @@
           <Search :size="16" />
           <input v-model.trim="q" type="search" :placeholder="isFile ? 'بحث بعنوان الملف أو وصفه…' : 'بحث بعنوان الإعلان أو نصه…'">
         </label>
-        <select v-model="fAudience" class="gr-select" aria-label="الجهة">
+        <FilterSelect v-model="fAudience" aria-label="الجهة">
           <option v-for="s in stats" :key="s.value" :value="s.value">{{ s.label }} ({{ s.count }})</option>
-        </select>
-        <select v-if="isAdmin" v-model="fMember" class="gr-select" aria-label="لجنة الإشراف">
+        </FilterSelect>
+        <FilterSelect v-if="isAdmin" v-model="fMember" aria-label="لجنة الإشراف">
           <option value="">لجنة الإشراف</option>
           <option v-for="m in committee" :key="m.id" :value="m.id">{{ m.name }}</option>
-        </select>
-        <select v-if="!isSupervisor" v-model="fSup" class="gr-select" aria-label="المشرف">
+        </FilterSelect>
+        <FilterSelect v-if="!isSupervisor" v-model="fSup" aria-label="المشرف">
           <option value="">كل المشرفين</option>
           <option v-for="s in supOptions" :key="s.id" :value="s.id">{{ s.name }}</option>
-        </select>
-        <select v-model="fGroup" class="gr-select" aria-label="المجموعة">
+        </FilterSelect>
+        <FilterSelect v-model="fGroup" aria-label="المجموعة">
           <option value="">كل المجموعات</option>
           <option v-for="g in groupOptions" :key="g.id" :value="g.id">{{ g.label }}</option>
-        </select>
+        </FilterSelect>
         <template v-if="isSupervisor">
-          <select v-model="fSpec" class="gr-select" aria-label="التخصص">
+          <FilterSelect v-model="fSpec" aria-label="التخصص">
             <option value="">كل التخصصات</option>
             <option v-for="s in specNames" :key="s" :value="s">{{ s }}</option>
-          </select>
-          <select v-model="fGender" class="gr-select" aria-label="الفئة">
+          </FilterSelect>
+          <FilterSelect v-model="fGender" aria-label="الفئة">
             <option value="">طلاب وطالبات</option>
             <option value="male">طلاب</option>
             <option value="female">طالبات</option>
-          </select>
+          </FilterSelect>
         </template>
       </div>
 
@@ -196,6 +196,7 @@
 </template>
 
 <script>
+import FilterSelect from '@/components/ui/FilterSelect.vue'
 import { reportFailure } from '@/utils/reportFailure'
 import { ChevronDown, Paperclip, Plus, Search, Send, Trash2, X } from 'lucide-vue-next'
 import BaseModal from '@/components/ui/BaseModal.vue'
@@ -219,7 +220,7 @@ const emptyForm = () => ({ title: '', body: '', files: [], channels: ['platform'
 export default {
   name: 'BroadcastsWorkspace',
 
-  components: { AttachmentList, BaseModal, SlideTable, ChannelPicker, FileDropzone, GroupPicker, TemplatePicker, ChevronDown, Paperclip, Plus, Search, Send, Trash2, X },
+  components: { FilterSelect, AttachmentList, BaseModal, SlideTable, ChannelPicker, FileDropzone, GroupPicker, TemplatePicker, ChevronDown, Paperclip, Plus, Search, Send, Trash2, X },
 
   props: {
     type: { type: String, required: true },

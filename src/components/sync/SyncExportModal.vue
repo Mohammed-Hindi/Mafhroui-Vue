@@ -78,6 +78,5 @@ export default {
 <style scoped>
 .sx { display: flex; flex-direction: column; }
 .sx-row { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--color-border-soft); font-size: 14px; color: var(--color-text-900); cursor: pointer; }
-.sx-row input { width: 17px; height: 17px; accent-color: var(--ucas-blue); }
 .sx-row small { margin-inline-start: auto; font-size: 12.5px; color: var(--color-text-600); }
 </style>

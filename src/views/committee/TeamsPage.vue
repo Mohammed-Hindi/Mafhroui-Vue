@@ -103,7 +103,7 @@
 
         <div class="sm:col-span-2 pt-2 mt-1 border-t border-dashed border-border">
           <label class="flex items-center gap-2 text-body-sm font-bold text-text-900 cursor-pointer">
-            <input v-model="addStudentForm.createTeam" type="checkbox" class="mf-chk">
+            <input v-model="addStudentForm.createTeam" type="checkbox">
             إنشاء فريق جديد لهذا الطالب
           </label>
         </div>
@@ -714,30 +714,4 @@ export default {
 
 .mf-import svg { color: var(--ucas-blue); }
 
-.mf-chk {
-  appearance: none;
-  position: relative;
-  flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  background: var(--color-surface);
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-.mf-chk:hover { border-color: var(--ucas-blue); }
-.mf-chk:checked { background: var(--ucas-blue); border-color: var(--ucas-blue); }
-.mf-chk:checked::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 4px;
-  height: 8px;
-  margin: -6px 0 0 -2px;
-  border: solid #fff;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
 </style>

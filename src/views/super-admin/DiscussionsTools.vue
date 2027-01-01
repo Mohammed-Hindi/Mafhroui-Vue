@@ -175,17 +175,13 @@
           <button type="button" :class="view === 'list' && 'is-active'" @click="view = 'list'"><List :size="15" /> قائمة</button>
           <button type="button" :class="view === 'rooms' && 'is-active'" @click="view = 'rooms'"><LayoutGrid :size="15" /> حسب القاعات</button>
         </nav>
-        <label class="gr-pick">
-          <select v-model="day" class="gr-select" aria-label="اليوم">
-            <option v-for="t in dayTabs" :key="t.value" :value="t.value">{{ t.label }}</option>
-          </select>
-        </label>
-        <label v-if="view === 'list'" class="gr-pick">
-          <select v-model="roomFilter" class="gr-select" aria-label="القاعة">
-            <option value="">كل القاعات</option>
-            <option v-for="r in allRooms" :key="r" :value="r">{{ r }}</option>
-          </select>
-        </label>
+        <FilterSelect v-model="day" aria-label="اليوم">
+          <option v-for="t in dayTabs" :key="t.value" :value="t.value">{{ t.label }}</option>
+        </FilterSelect>
+        <FilterSelect v-if="view === 'list'" v-model="roomFilter" aria-label="القاعة">
+          <option value="">كل القاعات</option>
+          <option v-for="r in allRooms" :key="r" :value="r">{{ r }}</option>
+        </FilterSelect>
       </div>
 
       <template v-if="view === 'list'">
@@ -283,17 +279,13 @@
       </div>
       <template v-if="published">
         <div class="gr-filters dp-sup-bar">
-          <label class="gr-pick">
-            <select v-model="supView" class="gr-select" aria-label="المشرف" @change="supRoom = ''">
-              <option v-for="sp in supList" :key="sp.id" :value="sp.id">{{ sp.name }}</option>
-            </select>
-          </label>
-          <label class="gr-pick">
-            <select v-model="supRoom" class="gr-select" aria-label="القاعة">
-              <option value="">كل القاعات</option>
-              <option v-for="rm in supRooms" :key="rm" :value="rm">{{ rm }}</option>
-            </select>
-          </label>
+          <FilterSelect v-model="supView" aria-label="المشرف" @change="supRoom = ''">
+            <option v-for="sp in supList" :key="sp.id" :value="sp.id">{{ sp.name }}</option>
+          </FilterSelect>
+          <FilterSelect v-model="supRoom" aria-label="القاعة">
+            <option value="">كل القاعات</option>
+            <option v-for="rm in supRooms" :key="rm" :value="rm">{{ rm }}</option>
+          </FilterSelect>
         </div>
         <SlideTable :rows="supSchedule" :size="5" :label="'المناقشات'">
           <template #default="{ rows: shown }">
@@ -440,6 +432,7 @@
 </template>
 
 <script>
+import FilterSelect from '@/components/ui/FilterSelect.vue'
 import { reportRejected } from '@/utils/reportFailure'
 import SlideTable from '@/components/ui/SlideTable.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
@@ -468,7 +461,7 @@ const CITY = { gaza: 'غزة', middle: 'وسط غزة', south: 'خانيونس' 
 export default {
   name: 'DiscussionsTools',
 
-  components: { SlideTable, BaseModal, BaseSelect, CalendarPlus, Printer, FileSpreadsheet, FileText, Upload, Send, Save, Clock, CalendarDays, DoorOpen, X, AlertTriangle, List, LayoutGrid, MapPin, Pencil, ChevronDown, UserPlus, Users },
+  components: { FilterSelect, SlideTable, BaseModal, BaseSelect, CalendarPlus, Printer, FileSpreadsheet, FileText, Upload, Send, Save, Clock, CalendarDays, DoorOpen, X, AlertTriangle, List, LayoutGrid, MapPin, Pencil, ChevronDown, UserPlus, Users },
 
   data() {
     return {

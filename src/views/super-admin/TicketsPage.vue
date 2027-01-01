@@ -5,17 +5,17 @@
         <Search :size="16" />
         <input v-model.trim="q" type="search" placeholder="بحث بالموضوع أو المرسل أو رقم التذكرة…">
       </label>
-      <select v-model="roleFilter" class="gr-select" aria-label="المرسل">
+      <FilterSelect v-model="roleFilter" aria-label="المرسل">
         <option value="">كل المرسلين</option>
         <option value="student">الطلاب</option>
         <option value="supervisor">المشرفون</option>
         <option value="committee">لجنة الإشراف</option>
-      </select>
-      <select v-model="sort" class="gr-select" aria-label="الترتيب">
+      </FilterSelect>
+      <FilterSelect v-model="sort" aria-label="الترتيب">
         <option value="activity">آخر نشاط</option>
         <option value="newest">الأحدث فتحًا</option>
         <option value="oldest">الأقدم فتحًا</option>
-      </select>
+      </FilterSelect>
     </div>
 
     <div class="tk2-shell">
@@ -150,6 +150,7 @@
 </template>
 
 <script>
+import FilterSelect from '@/components/ui/FilterSelect.vue'
 import { reportFailure } from '@/utils/reportFailure'
 import { markRaw } from 'vue'
 import { Search, Send, ArrowRight, MessageSquare, CheckCircle2, RotateCcw, Archive, ArchiveRestore, Trash2, Inbox, MessageSquareReply, Layers } from 'lucide-vue-next'
@@ -164,7 +165,7 @@ const rtf = new Intl.RelativeTimeFormat('ar-u-nu-latn', { numeric: 'auto' })
 export default {
   name: 'TicketsPage',
 
-  components: { Search, Send, ArrowRight, MessageSquare, CheckCircle2, RotateCcw, Archive, ArchiveRestore, Trash2, Inbox, UcasLogo, BaseModal, BaseButton },
+  components: { FilterSelect, Search, Send, ArrowRight, MessageSquare, CheckCircle2, RotateCcw, Archive, ArchiveRestore, Trash2, Inbox, UcasLogo, BaseModal, BaseButton },
 
   data() {
     return {

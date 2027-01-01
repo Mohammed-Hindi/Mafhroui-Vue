@@ -1,0 +1,33 @@
+:root[data-brand="ucas"] input[type="checkbox"]:not(.sr-only, .sy-switch *) {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid color-mix(in srgb, var(--color-text-400) 70%, var(--color-border));
+  border-radius: 3px;
+  background: var(--color-surface);
+  box-shadow: none;
+  vertical-align: middle;
+  cursor: pointer;
+  transition: background-color .2s ease, border-color .2s ease;
+}
+:root[data-brand="ucas"] input[type="checkbox"]:not(.sr-only, .sy-switch *)::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  background: var(--color-surface);
+  clip-path: polygon(14% 47%, 4% 58%, 39% 90%, 97% 25%, 86% 14%, 38% 68%);
+  opacity: 0;
+}
+:root[data-brand="ucas"] input[type="checkbox"]:not(.sr-only, .sy-switch *):hover:not(:disabled) { border-color: var(--ucas-blue); }
+:root[data-brand="ucas"] input[type="checkbox"]:not(.sr-only, .sy-switch *):is(:checked, :indeterminate) { border-color: var(--ucas-blue); background: var(--ucas-blue); }
+:root[data-brand="ucas"] input[type="checkbox"]:not(.sr-only, .sy-switch *):is(:checked, :indeterminate)::before { opacity: 1; }
+:root[data-brand="ucas"] input[type="checkbox"]:not(.sr-only, .sy-switch *):indeterminate::before { clip-path: inset(5px 1px); }
+:root[data-brand="ucas"] input[type="checkbox"]:not(.sr-only, .sy-switch *):focus-visible { outline: 2px solid color-mix(in srgb, var(--ucas-blue) 45%, transparent); outline-offset: 2px; }
+:root[data-brand="ucas"] input[type="checkbox"]:not(.sr-only, .sy-switch *):disabled { border-color: var(--color-border); background: var(--color-bg); cursor: not-allowed; }
+:root[data-brand="ucas"] input[type="checkbox"]:not(.sr-only, .sy-switch *):disabled:is(:checked, :indeterminate) { border-color: var(--color-text-400); background: var(--color-text-400); }

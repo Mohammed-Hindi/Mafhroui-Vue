@@ -8,11 +8,11 @@
         </button>
       </div>
     </nav>
-    <select :value="tab" class="gr-select wh-pick" aria-label="القسم" @change="open($event.target.value)">
+    <FilterSelect :model-value="tab" class="wh-pick" aria-label="القسم" @change="open(String($event))">
       <optgroup v-for="s in sections" :key="s.key" :label="s.label">
         <option v-for="t in s.tabs" :key="t.key" :value="t.key">{{ t.label }}{{ t.count ? ` (${t.count})` : '' }}</option>
       </optgroup>
-    </select>
+    </FilterSelect>
 
     <SkeletonLoader v-if="!tab" variant="cards" :rows="4" />
     <KeepAlive v-else>
@@ -22,6 +22,7 @@
 </template>
 
 <script>
+import FilterSelect from '@/components/ui/FilterSelect.vue'
 import { reportRejected } from '@/utils/reportFailure'
 import { markRaw } from 'vue'
 import { mapState } from 'pinia'
@@ -38,6 +39,8 @@ const VIEWS = markRaw({ mine: MyTasksPage, team: TasksPage, tasks: TasksWorkspac
 
 export default {
   name: 'WorkHub',
+
+  components: { FilterSelect },
 
   data() {
     return { tab: '', groups: [], openTasks: 0, received: 0 }

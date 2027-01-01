@@ -10,32 +10,32 @@
         <button type="button" class="pbtn is-outline al-file" :disabled="!!exporting || !total" @click="download('xlsx')"><FileSpreadsheet :size="15" /> {{ exporting === 'xlsx' ? 'جارٍ التنزيل…' : 'تنزيل Excel' }}</button>
       </div>
       <div class="al-selects">
-        <select :value="f.kind" class="gr-select" aria-label="نوع التعديل" @change="setKind($event.target.value)">
+        <FilterSelect :model-value="f.kind" aria-label="نوع التعديل" @change="setKind(String($event))">
           <option v-for="k in kindTabs" :key="k.value" :value="k.value">{{ k.label }} ({{ k.count.toLocaleString('en') }})</option>
-        </select>
-        <select v-model="f.action" class="gr-select" aria-label="الحركة" @change="apply">
+        </FilterSelect>
+        <FilterSelect v-model="f.action" aria-label="الحركة" @change="apply">
           <option value="">كل التفاصيل</option>
           <option v-for="a in shownActions" :key="a.value" :value="a.value">{{ a.label }}</option>
-        </select>
-        <select v-model="f.user_id" class="gr-select" aria-label="من قام بالحركة" @change="apply">
+        </FilterSelect>
+        <FilterSelect v-model="f.user_id" aria-label="من قام بالحركة" @change="apply">
           <option value="">كل المستخدمين</option>
           <optgroup v-for="g in actorGroups" :key="g.role" :label="g.role">
             <option v-for="a in g.items" :key="a.id" :value="a.id">{{ a.name }}</option>
           </optgroup>
-        </select>
-        <select v-model="f.role" class="gr-select" aria-label="دور المستخدم" @change="apply">
+        </FilterSelect>
+        <FilterSelect v-model="f.role" aria-label="دور المستخدم" @change="apply">
           <option value="">كل الأدوار</option>
           <option v-for="r in ROLES" :key="r.value" :value="r.value">{{ r.label }}</option>
-        </select>
-        <select v-model="f.entity" class="gr-select" aria-label="العنصر" @change="f.entity_id = ''; apply()">
+        </FilterSelect>
+        <FilterSelect v-model="f.entity" aria-label="العنصر" @change="f.entity_id = ''; apply()">
           <option value="">كل العناصر</option>
           <option v-for="e in options.entities" :key="e.value" :value="e.value">{{ e.label }}</option>
-        </select>
-        <select :value="period" class="gr-select" aria-label="الفترة" @change="setPeriod($event.target.value)">
+        </FilterSelect>
+        <FilterSelect :model-value="period" aria-label="الفترة" @change="setPeriod(String($event))">
           <option value="">كل الأوقات</option>
           <option v-for="r in RANGES" :key="r.days" :value="String(r.days)">{{ r.label }}</option>
           <option value="custom">فترة محددة…</option>
-        </select>
+        </FilterSelect>
       </div>
       <div v-if="period === 'custom' || hasFilters" class="al-line al-extra">
         <template v-if="period === 'custom'">
@@ -97,6 +97,7 @@
 </template>
 
 <script>
+import FilterSelect from '@/components/ui/FilterSelect.vue'
 import { ChevronDown, FileSpreadsheet, FileText, ScrollText, Search, X } from 'lucide-vue-next'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorDetails from '@/components/ui/ErrorDetails.vue'
@@ -120,7 +121,7 @@ const dayKey = (daysAgo) => new Date(Date.now() - daysAgo * 86400000).toLocaleDa
 export default {
   name: 'AuditLogPage',
 
-  components: { ChevronDown, EmptyState, ErrorDetails, FileSpreadsheet, FileText, Pagination, Search, SkeletonLoader, X },
+  components: { FilterSelect, ChevronDown, EmptyState, ErrorDetails, FileSpreadsheet, FileText, Pagination, Search, SkeletonLoader, X },
 
   data() {
     return {
@@ -280,8 +281,6 @@ export default {
 .al-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .al-q { flex: 1 1 320px; max-width: none; height: 42px; }
 .al-file { height: 42px; }
-.al-selects { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
-.al-selects .gr-select { width: 100%; min-width: 0; max-width: none; }
 .al-extra label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--color-text-600); }
 .al-extra input { height: 38px; padding-inline: 10px; border: 1px solid var(--color-border); border-radius: 4px; font: inherit; color: var(--color-text-900); background: var(--color-surface); }
 .al-found { font-size: 13px; font-weight: 700; color: var(--color-text-700); }
@@ -329,7 +328,6 @@ export default {
 .al-jump { display: flex; flex-wrap: wrap; gap: 8px; }
 .al-pager { padding: 10px 16px; border-top: 1px solid var(--color-border); }
 
-@media (max-width: 1199.98px) { .al-selects { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 899.98px) {
   .al-cols { display: none; }
   .al-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 20px; gap: 2px 12px; padding-block: 8px; }
@@ -342,7 +340,6 @@ export default {
   .al-item > .al-row > .al-sum.is-none { display: none; }
 }
 @media (max-width: 639.98px) {
-  .al-selects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .al-q { flex-basis: 100%; }
   .al-file { flex: 1; }
   .al-extra label { flex: 1 1 calc(50% - 5px); }
