@@ -2,6 +2,8 @@
   <AuthSplit title="تسجيل الدخول" subtitle="أهلًا بك، أدخل بريدك الإلكتروني وكلمة المرور للمتابعة">
     <div v-if="authError" class="au-split-alert" role="alert"><AlertCircle :size="18" /> {{ authError }}</div>
 
+    <div v-else-if="endedReason" class="au-split-hint" role="status"><Clock :size="18" /> {{ endedReason }}</div>
+
     <form novalidate @submit.prevent="handleSubmit">
       <label class="au-split-field">
         <span>البريد الإلكتروني</span>
@@ -37,19 +39,21 @@
 
 <script>
 import { mapState, mapActions } from 'pinia'
-import { AlertCircle, Eye, EyeOff, Lock, LogIn, Mail } from 'lucide-vue-next'
+import { AlertCircle, Clock, Eye, EyeOff, Lock, LogIn, Mail } from 'lucide-vue-next'
 import AuthSplit from '@/components/auth/AuthSplit.vue'
 import { useAuthStore } from '@/stores/auth.store'
+import { STORAGE_KEYS } from '@/utils/constants'
 import { required, email as emailRule } from '@/utils/validators'
 
 export default {
   name: 'LoginPage',
 
-  components: { AlertCircle, AuthSplit, Eye, EyeOff, Lock, LogIn, Mail },
+  components: { AlertCircle, AuthSplit, Clock, Eye, EyeOff, Lock, LogIn, Mail },
 
   data() {
     return {
       showPassword: false,
+      endedReason: sessionStorage.getItem(STORAGE_KEYS.SESSION_ENDED) || '',
       form: {
         email: '',
         password: '',
@@ -90,6 +94,7 @@ export default {
 
       try {
         const { user } = await this.login({ ...this.form })
+        sessionStorage.removeItem(STORAGE_KEYS.SESSION_ENDED)
 
         if (user?.must_change_password) {
           this.$router.replace({ name: 'change-password' })

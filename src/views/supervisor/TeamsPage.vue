@@ -60,7 +60,7 @@
         </div>
 
         <div v-show="isGroupOpen(group.id)" class="border-t border-border-soft">
-          <div class="hidden md:block overflow-x-auto scrollbar-thin">
+          <div class="hidden md:block overflow-x-auto">
             <div class="min-w-[760px]">
               <div class="grid gap-2 px-5 py-3 bg-bg border-b-2 border-border" :style="memberGridCols">
                 <span class="text-start text-label font-extrabold text-text-700">اسم العضو</span>
@@ -151,7 +151,7 @@
     <BaseModal v-model="trashedModal" title="الفرق المحذوفة" description="استرجعي أي فريق حُذف بالخطأ" size="lg">
       <SkeletonLoader v-if="trashedTeamsLoading" :rows="3" height="60px" />
       <EmptyState v-else-if="!trashedGroups.length" title="لا يوجد فرق محذوفة" description="كل الفرق المحذوفة ستظهر هنا وبإمكانك استرجاعها." />
-      <div v-else class="flex flex-col gap-2 max-h-96 overflow-y-auto scrollbar-thin">
+      <div v-else class="flex flex-col gap-2 max-h-96 overflow-y-auto">
         <div v-for="group in trashedGroups" :key="group.id" class="flex items-center justify-between gap-3 p-3 rounded-sm border border-border bg-bg">
           <div class="min-w-0">
             <div class="font-bold text-text-900 truncate">{{ group.name }}</div>

@@ -175,17 +175,13 @@
           <button type="button" :class="view === 'list' && 'is-active'" @click="view = 'list'"><List :size="15" /> قائمة</button>
           <button type="button" :class="view === 'rooms' && 'is-active'" @click="view = 'rooms'"><LayoutGrid :size="15" /> حسب القاعات</button>
         </nav>
-        <label class="gr-pick">
-          <select v-model="day" class="gr-select" aria-label="اليوم">
-            <option v-for="t in dayTabs" :key="t.value" :value="t.value">{{ t.label }}</option>
-          </select>
-        </label>
-        <label v-if="view === 'list'" class="gr-pick">
-          <select v-model="roomFilter" class="gr-select" aria-label="القاعة">
-            <option value="">كل القاعات</option>
-            <option v-for="r in allRooms" :key="r" :value="r">{{ r }}</option>
-          </select>
-        </label>
+        <FilterSelect v-model="day" aria-label="اليوم">
+          <option v-for="t in dayTabs" :key="t.value" :value="t.value">{{ t.label }}</option>
+        </FilterSelect>
+        <FilterSelect v-if="view === 'list'" v-model="roomFilter" aria-label="القاعة">
+          <option value="">كل القاعات</option>
+          <option v-for="r in allRooms" :key="r" :value="r">{{ r }}</option>
+        </FilterSelect>
       </div>
 
       <template v-if="view === 'list'">
@@ -197,7 +193,7 @@
           <tbody v-for="r in visiblePlan" :key="r.id" :data-row="r.id" :class="conflicts[r.id] && 'is-conflict'">
             <tr>
               <td class="dp-group">
-                <button type="button" class="dp-sec" title="تفاصيل المناقشة" @click="detail = r">{{ r.g.section }}</button>
+                <button type="button" class="cell-chip" title="تفاصيل المناقشة" @click="detail = r">{{ r.g.section }}</button>
                 <span class="dp-meta"><button type="button" class="dp-suplink" title="معلومات المشرف" @click="openSup(r.g.supId)">{{ supName(r.g.supId) }}</button>{{ r.g.spec }} · {{ DEGREES[r.g.degree] }} · {{ r.g.members.length }} طلاب</span>
               </td>
               <td class="dp-stack">
@@ -283,17 +279,13 @@
       </div>
       <template v-if="published">
         <div class="gr-filters dp-sup-bar">
-          <label class="gr-pick">
-            <select v-model="supView" class="gr-select" aria-label="المشرف" @change="supRoom = ''">
-              <option v-for="sp in supList" :key="sp.id" :value="sp.id">{{ sp.name }}</option>
-            </select>
-          </label>
-          <label class="gr-pick">
-            <select v-model="supRoom" class="gr-select" aria-label="القاعة">
-              <option value="">كل القاعات</option>
-              <option v-for="rm in supRooms" :key="rm" :value="rm">{{ rm }}</option>
-            </select>
-          </label>
+          <FilterSelect v-model="supView" aria-label="المشرف" @change="supRoom = ''">
+            <option v-for="sp in supList" :key="sp.id" :value="sp.id">{{ sp.name }}</option>
+          </FilterSelect>
+          <FilterSelect v-model="supRoom" aria-label="القاعة">
+            <option value="">كل القاعات</option>
+            <option v-for="rm in supRooms" :key="rm" :value="rm">{{ rm }}</option>
+          </FilterSelect>
         </div>
         <SlideTable :rows="supSchedule" :size="5" :label="'المناقشات'">
           <template #default="{ rows: shown }">
@@ -328,10 +320,10 @@
     <BaseModal :model-value="!!detail" :title="detail ? `مناقشة المجموعة ${detail.g.section}` : ''" :description="detail?.g.project || ''" size="lg" @update:model-value="!$event && (detail = null)">
       <div v-if="detail" class="dd">
         <div class="dd-tags">
-          <span :class="['rv-pill', detail.status === 'confirmed' ? 'is-approved' : 'is-pending']">{{ detail.status === 'confirmed' ? 'منشورة' : 'بانتظار النشر' }}</span>
-          <span :class="['rv-pill', conflicts[detail.id] ? 'is-rejected' : 'is-approved']">{{ conflicts[detail.id] ? `${conflicts[detail.id].length} تعارض` : 'بلا تعارض' }}</span>
-          <span class="rv-pill">{{ DEGREES[detail.g.degree] }}</span>
-          <span class="rv-pill">{{ detail.gender === 'female' ? 'طالبات' : 'طلاب' }}</span>
+          <span :class="['cell-state', detail.status === 'confirmed' ? 'is-done' : 'is-active']">{{ detail.status === 'confirmed' ? 'منشورة' : 'بانتظار النشر' }}</span>
+          <span :class="['cell-state', conflicts[detail.id] ? 'is-bad' : 'is-done']">{{ conflicts[detail.id] ? `${conflicts[detail.id].length} تعارض` : 'بلا تعارض' }}</span>
+          <span class="cell-state">{{ DEGREES[detail.g.degree] }}</span>
+          <span class="cell-state">{{ detail.gender === 'female' ? 'طالبات' : 'طلاب' }}</span>
         </div>
 
         <div class="dd-when">
@@ -440,6 +432,7 @@
 </template>
 
 <script>
+import FilterSelect from '@/components/ui/FilterSelect.vue'
 import { reportRejected } from '@/utils/reportFailure'
 import SlideTable from '@/components/ui/SlideTable.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
@@ -452,6 +445,7 @@ import api from '@/services/api'
 import { loadGroups, loadSupervisors, loadDiscussions, groupGender, groupRegion } from '@/services/adminData'
 import { useExaminersStore } from '@/stores/examiners.store'
 import { buildSchedule, overlaps, sameRoomPairs } from '@/utils/discussionScheduler'
+import { fileProblem } from '@/utils/uploadRules'
 
 const EXTERNAL_BASE = 1_000_000
 
@@ -467,7 +461,7 @@ const CITY = { gaza: 'غزة', middle: 'وسط غزة', south: 'خانيونس' 
 export default {
   name: 'DiscussionsTools',
 
-  components: { SlideTable, BaseModal, BaseSelect, CalendarPlus, Printer, FileSpreadsheet, FileText, Upload, Send, Save, Clock, CalendarDays, DoorOpen, X, AlertTriangle, List, LayoutGrid, MapPin, Pencil, ChevronDown, UserPlus, Users },
+  components: { FilterSelect, SlideTable, BaseModal, BaseSelect, CalendarPlus, Printer, FileSpreadsheet, FileText, Upload, Send, Save, Clock, CalendarDays, DoorOpen, X, AlertTriangle, List, LayoutGrid, MapPin, Pencil, ChevronDown, UserPlus, Users },
 
   data() {
     return {
@@ -1178,6 +1172,8 @@ export default {
       const file = ev.target.files[0]
       ev.target.value = ''
       if (!file) return
+      const problem = await fileProblem(file, ['xlsx'], 5)
+      if (problem) return this.$toast?.error(problem)
       try {
         const { default: ExcelJS } = await import('exceljs')
         const wb = new ExcelJS.Workbook()

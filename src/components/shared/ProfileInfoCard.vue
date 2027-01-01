@@ -32,6 +32,16 @@
       </div>
     </div>
 
+    <div v-if="emailChanged" class="pf-row">
+      <h4 class="pf-row-title">تأكيد تغيير البريد</h4>
+      <div class="pf-row-fields">
+        <label class="profile-field">
+          <span class="profile-field-label">كلمة المرور الحالية</span>
+          <span class="pf-input"><b class="pf-req" aria-hidden="true">*</b><input v-model="currentPassword" type="password" required autocomplete="current-password" dir="ltr"></span>
+        </label>
+      </div>
+    </div>
+
     <div class="pf-form-actions">
       <small class="pf-req-note"><b>*</b> تعني أن الحقل مطلوب</small>
       <button type="button" class="pbtn is-outline" :disabled="!isDirty || saving" @click="resetForm">تراجع</button>
@@ -44,6 +54,7 @@
 import { mapState, mapActions } from 'pinia'
 import { Camera, Check, Lock } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth.store'
+import { IMAGE_TYPES, fileProblem } from '@/utils/uploadRules'
 
 export default {
   name: 'ProfileInfoCard',
@@ -56,11 +67,15 @@ export default {
   },
 
   data() {
-    return { saving: false, uploading: false, form: {} }
+    return { saving: false, uploading: false, form: {}, currentPassword: '' }
   },
 
   computed: {
     ...mapState(useAuthStore, ['user', 'avatarSrc']),
+
+    emailChanged() {
+      return 'email' in this.form && this.form.email !== (this.user?.email || '')
+    },
 
     editableKeys() {
       return this.sections.flatMap((s) => s.fields).filter((f) => f.key).map((f) => f.key)
@@ -79,13 +94,17 @@ export default {
     ...mapActions(useAuthStore, ['updateProfile', 'uploadAvatar']),
 
     resetForm() {
+      this.currentPassword = ''
       this.form = Object.fromEntries(this.editableKeys.map((k) => [k, this.user?.[k] || '']))
     },
 
     async save() {
       this.saving = true
       try {
-        await this.updateProfile(Object.fromEntries(Object.entries(this.form).map(([k, v]) => [k, v || (k === 'name' || k === 'email' ? v : null)])))
+        await this.updateProfile({
+          ...Object.fromEntries(Object.entries(this.form).map(([k, v]) => [k, v || (k === 'email' ? v : null)])),
+          ...(this.emailChanged ? { current_password: this.currentPassword } : {})
+        })
         this.$toast?.success('تم حفظ بياناتك')
       } catch (err) {
         this.$toast?.error(err.normalized?.message || 'تعذّر حفظ البيانات')
@@ -98,7 +117,8 @@ export default {
       const file = ev.target.files[0]
       ev.target.value = ''
       if (!file) return
-      if (file.size > 2 * 1024 * 1024) return this.$toast?.error('حجم الصورة أكبر من 2MB')
+      const problem = await fileProblem(file, IMAGE_TYPES, 2)
+      if (problem) return this.$toast?.error(problem)
       this.uploading = true
       try {
         await this.uploadAvatar(file)

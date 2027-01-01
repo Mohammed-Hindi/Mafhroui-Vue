@@ -52,7 +52,7 @@ export default [
         path: 'tasks',
         name: 'student-tasks',
         component: TasksPageStudent,
-        meta: { title: 'المهام' }
+        meta: { fit: 560, title: 'المهام' }
       },
       {
         path: 'meetings',
@@ -70,7 +70,7 @@ export default [
         path: 'assistant',
         name: 'student-assistant',
         component: AssistantPageStudent,
-        meta: { title: 'المساعد الآلي' }
+        meta: { fit: 560, title: 'المساعد الآلي' }
       }
     ]
   }

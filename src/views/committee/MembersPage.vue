@@ -1,12 +1,11 @@
 <template>
   <div>
     <template v-if="mode !== 'credentials'">
-      <div class="mb-head-row mb-5">
-        <nav class="hm-tabs w-fit" aria-label="نوع العضو">
-          <button v-for="k in memberKindOptions" :key="k.value" type="button" :class="memberKind === k.value && 'is-active'" @click="memberKind = k.value">
-            {{ k.label }} <span>{{ listOf(k.value).length }}</span>
-          </button>
-        </nav>
+      <div class="mb-head-row mb-3">
+        <label class="gr-search mb-toolbar-search">
+          <Search :size="16" />
+          <input v-model.trim="memberSearch" type="search" :placeholder="memberKind === 'student' ? 'بحث بالاسم أو الرقم الجامعي…' : 'بحث بالاسم أو الرقم الوظيفي…'">
+        </label>
         <div class="dash-actions">
           <BaseButton variant="outline" :icon="Archive" @click="openTrashed">المحذوفون</BaseButton>
           <BaseButton :icon="UserPlus" @click="openAddModal">إضافة عضو</BaseButton>
@@ -14,35 +13,31 @@
       </div>
 
       <div class="mb-toolbar mb-6" aria-label="تصفية الأعضاء">
-        <label class="gr-search mb-toolbar-search">
-          <Search :size="16" />
-          <input v-model.trim="memberSearch" type="search" :placeholder="memberKind === 'student' ? 'بحث بالاسم أو الرقم الجامعي…' : 'بحث بالاسم أو الرقم الوظيفي…'">
-        </label>
-        <BaseSelect v-if="memberKind !== 'committee'" v-model="deptFilter" class="min-w-[150px]" aria-label="القسم" placeholder="كل الأقسام" include-placeholder-option :options="departmentOptions" />
+        <BaseSelect v-model="memberKind" aria-label="نوع العضو" :options="memberKindOptions" />
+        <BaseSelect v-model="deptFilter" aria-label="القسم" placeholder="كل الأقسام" include-placeholder-option :options="departmentOptions" />
+        <BaseSelect v-model="specFilter" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="specializationOptions" />
         <template v-if="memberKind === 'student'">
-          <BaseSelect v-model="specFilter" class="min-w-[150px]" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="studentSpecOptions" />
-          <BaseSelect v-model="studentSupFilter" class="min-w-[160px]" aria-label="المشرف" placeholder="كل المشرفين" include-placeholder-option :options="supervisorOptions" />
-          <BaseSelect v-if="isSuperAdmin" v-model="genderFilter" class="min-w-[130px]" aria-label="الفئة" placeholder="طلاب وطالبات" include-placeholder-option :options="genderOptions" />
-          <BaseSelect v-if="isSuperAdmin" v-model="regionFilter" class="min-w-[140px]" aria-label="مكان التواجد" placeholder="كل المناطق" include-placeholder-option :options="regionOptions" />
+          <BaseSelect v-model="studentSupFilter" aria-label="المشرف" placeholder="كل المشرفين" include-placeholder-option :options="supervisorOptions" />
+          <BaseSelect v-if="isSuperAdmin" v-model="genderFilter" aria-label="الفئة" placeholder="طلاب وطالبات" include-placeholder-option :options="genderOptions" />
+          <BaseSelect v-if="isSuperAdmin" v-model="regionFilter" aria-label="مكان التواجد" placeholder="كل المناطق" include-placeholder-option :options="regionOptions" />
         </template>
-        <BaseSelect v-if="memberKind === 'supervisor'" v-model="supSpecFilter" class="min-w-[150px]" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="specializationOptions" />
-        <BaseSelect v-model="pageSize" class="min-w-[110px]" aria-label="عدد الصفوف" :options="pageSizeOptions" />
+        <BaseSelect v-model="pageSize" aria-label="عدد الصفوف" :options="pageSizeOptions" />
       </div>
 
       <div class="mb-12">
-        <SlideTable :rows="activeFiltered" :size="pageSize" :label="{ student: 'الطلاب', supervisor: 'المشرفون', committee: 'الأعضاء' }[memberKind]">
+        <SlideTable :rows="activeFiltered" :size="pageSize" :label="memberKindOptions.find((k) => k.value === memberKind)?.label">
           <template #default="{ rows: shown }">
             <DataTable fixed class="mb-table" :class="isSuperAdmin && 'mb-rows-link'" :columns="activeColumns" :rows="shown" row-key="id" :primary-keys="['name', 'actions']" :loading="activeLoading" empty-title="لا توجد نتائج مطابقة" @row-click="isSuperAdmin && openProfile($event)">
               <template #cell-grp="{ row }">
-                <component v-if="row.grp" :is="isSuperAdmin ? 'span' : 'router-link'" :to="isSuperAdmin ? undefined : { name: 'committee-teams' }" class="inline-flex items-center gap-1.5 font-bold text-text-900">
-                  {{ row.section ? 'شعبة ' + row.section : row.teamName }} <ExternalLink v-if="!isSuperAdmin" :size="11" class="opacity-65" />
+                <component v-if="row.grp" :is="isSuperAdmin ? 'span' : 'router-link'" :to="isSuperAdmin ? undefined : { name: 'committee-teams' }" class="cell-chip">
+                  {{ row.section ? 'شعبة ' + row.section : row.teamName }} <ExternalLink v-if="!isSuperAdmin" :size="12" />
                 </component>
                 <span v-else class="text-caption text-text-400">غير منضم لمجموعة</span>
               </template>
               <template #cell-spec="{ row }">
-                <div v-if="(row.specs && row.specs.length) || row.spec" class="flex flex-wrap gap-1">
-                  <span v-for="sid in (row.specs && row.specs.length ? row.specs : [row.spec])" :key="sid" class="rv-pill">{{ specializationName(sid) }}</span>
-                </div>
+                <ul v-if="(row.specs && row.specs.length) || row.spec">
+                  <li v-for="s in specializationLines(row)" :key="s.name">{{ s.name }}<span class="cell-sub">{{ s.degrees.join(' · ') }}</span></li>
+                </ul>
                 <span v-else class="text-caption text-text-400">كل التخصصات</span>
               </template>
               <template #cell-contact="{ row }">
@@ -56,17 +51,19 @@
                 </div>
               </template>
               <template #cell-name="{ row }">
-                <div>
-                  <button v-if="isSuperAdmin" type="button" class="mb-name font-bold" title="عرض البروفايل" @click.stop="openProfile(row)">{{ row.name }}</button>
-                  <span v-else class="font-bold text-text-900">{{ row.name }}</span>
-                  <span v-if="row.restricted" class="ms-1.5 text-label font-bold text-error bg-error-bg px-2 py-0.5 rounded-sm">موقوف</span>
+                <div class="mb-person">
+                  <span class="gm-av" aria-hidden="true">{{ initial(row.name) }}</span>
+                  <div class="mb-line min-w-0">
+                    <div>
+                      <button v-if="isSuperAdmin" type="button" class="mb-name font-bold" title="عرض البروفايل" @click.stop="openProfile(row)">{{ row.name }}</button>
+                      <span v-else class="font-bold text-text-900">{{ row.name }}</span>
+                      <span v-if="row.restricted" class="cell-state is-bad ms-2">موقوف</span>
+                    </div>
+                    <div class="mt-0.5"><span class="mono text-caption text-text-400">{{ (row.kind === 'student' ? row.uid : row.empId) || '—' }}</span></div>
+                    <span v-if="row.kind === 'student'" class="cell-sub">{{ GENDERS[row.gender] || 'غير محدد' }} · {{ REGIONS[row.region] || 'غير محدد' }}</span>
+                    <div v-if="row.restricted && row.restrictedReason" class="text-label text-error mt-0.5">السبب: {{ row.restrictedReason }}</div>
+                  </div>
                 </div>
-                <div class="mt-0.5"><span class="mono text-caption text-text-400">{{ (memberKind === 'student' ? row.uid : row.empId) || '—' }}</span></div>
-                <div v-if="memberKind === 'student'" class="mt-1 flex flex-wrap items-center gap-1">
-                  <span :class="['mb-tag', row.gender === 'female' ? 'is-f' : 'is-m']">{{ GENDERS[row.gender] || 'غير محدد' }}</span>
-                  <span class="mb-tag is-region">{{ REGIONS[row.region] || 'غير محدد' }}</span>
-                </div>
-                <div v-if="row.restricted && row.restrictedReason" class="text-label text-error mt-0.5">السبب: {{ row.restrictedReason }}</div>
               </template>
               <template #cell-lastActive="{ value }">
                 <span v-if="value && value !== 'لم يسجّل دخولًا بعد'" class="inline-flex items-center gap-1.5 text-caption text-text-600"><span class="w-1.5 h-1.5 rounded-sm bg-primary-600" aria-hidden="true" />{{ value }}</span>
@@ -86,19 +83,19 @@
                 <div class="flex flex-wrap md:flex-nowrap justify-center gap-1.5" @click.stop>
                   <button type="button" class="grid place-items-center w-8 h-8 rounded-sm border border-whatsapp-bg text-whatsapp hover:bg-whatsapp-bg disabled:opacity-40 disabled:pointer-events-none" :disabled="!row.whats" title="واتساب" @click="sendWhats(row.whats)"><MessageCircle :size="14" /></button>
                   <button type="button" class="grid place-items-center w-8 h-8 rounded-sm border border-primary-100 text-primary-600 hover:bg-primary-50" title="بريد" @click="sendMail(row.mail)"><Mail :size="14" /></button>
-                  <button type="button" class="grid place-items-center w-8 h-8 rounded-sm border border-border text-text-600 hover:bg-border-soft hover:text-primary-700" title="تعديل" @click="openEdit(row, memberKind)"><Pencil :size="14" /></button>
-                  <button v-if="canManagePerms && memberKind === 'supervisor'" type="button" class="grid place-items-center w-8 h-8 rounded-sm border border-border text-text-600 hover:bg-border-soft hover:text-primary-700" title="التحكم بقبول/رفض المقترحات" @click="openModuleRestrict(row)"><SlidersHorizontal :size="14" /></button>
+                  <button type="button" class="grid place-items-center w-8 h-8 rounded-sm border border-border text-text-600 hover:bg-border-soft hover:text-primary-700" title="تعديل" @click="openEdit(row, row.kind)"><Pencil :size="14" /></button>
+                  <button v-if="canManagePerms && row.kind === 'supervisor'" type="button" class="grid place-items-center w-8 h-8 rounded-sm border border-border text-text-600 hover:bg-border-soft hover:text-primary-700" title="التحكم بقبول/رفض المقترحات" @click="openModuleRestrict(row)"><SlidersHorizontal :size="14" /></button>
                   <button v-if="isSuperAdmin" type="button" class="grid place-items-center w-8 h-8 rounded-sm border border-border text-text-600 hover:bg-border-soft hover:text-primary-700" :disabled="reinvitingId === row.id" title="نسخ رابط دعوة جديد" @click="quickReinvite(row)"><Link2 :size="14" /></button>
                   <button
                     type="button"
                     class="grid place-items-center w-8 h-8 rounded-sm border transition-colors duration-fast"
                     :class="row.restricted ? 'bg-error text-white border-error hover:brightness-95' : 'border-border text-text-600 hover:bg-error-bg hover:text-error'"
-                    :title="row.restricted ? 'إلغاء الإيقاف' : (memberKind === 'student' ? 'إيقاف دخول الطالب' : 'إيقاف دخول المشرف')"
-                    @click="toggleRestrict(row, memberKind)"
+                    :title="row.restricted ? 'إلغاء الإيقاف' : { student: 'إيقاف دخول الطالب', supervisor: 'إيقاف دخول المشرف', committee: 'إيقاف دخول عضو اللجنة' }[row.kind]"
+                    @click="toggleRestrict(row, row.kind)"
                   >
                     <Lock :size="14" />
                   </button>
-                  <button type="button" class="grid place-items-center w-8 h-8 rounded-sm border border-error-bg text-error hover:bg-error-bg" title="حذف" @click="openDelete(row, memberKind)"><Trash2 :size="14" /></button>
+                  <button type="button" class="grid place-items-center w-8 h-8 rounded-sm border border-error-bg text-error hover:bg-error-bg" title="حذف" @click="openDelete(row, row.kind)"><Trash2 :size="14" /></button>
                 </div>
               </template>
             </DataTable>
@@ -147,8 +144,8 @@
             <Search :size="16" />
             <input v-model.trim="notifySearch" type="search" placeholder="بحث بالاسم أو البريد أو الواتساب…">
           </label>
-          <BaseSelect class="min-w-[170px]" aria-label="الفئة" placeholder="الكل" include-placeholder-option :model-value="notifyRoleFilter" :options="crRoles" @update:model-value="setNotifyRole" />
-          <BaseSelect v-model="notifySpecFilter" class="min-w-[160px]" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="specializationOptions" />
+          <BaseSelect aria-label="الفئة" placeholder="الكل" include-placeholder-option :model-value="notifyRoleFilter" :options="crRoles" @update:model-value="setNotifyRole" />
+          <BaseSelect v-model="notifySpecFilter" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="specializationOptions" />
         </div>
 
         <div class="cr-selrow">
@@ -176,7 +173,6 @@
                 <small v-else class="cr-missing">بلا {{ notifyMissingLabel }}</small>
                 <span v-if="u.specialization_id" class="cr-spec">{{ specializationName(u.specialization_id) }}</span>
               </span>
-              <span class="cr-tick" aria-hidden="true"><Check :size="14" /></span>
             </label>
           </li>
         </ul>
@@ -207,8 +203,8 @@
                     <b>{{ row.name }}</b>
                     <span class="cr-log-time mono">{{ row.sentAt }}</span>
                   </div>
-                  <span :class="['cr-chan', row.channel === 'email' ? 'is-mail' : 'is-whats']"><component :is="row.channel === 'email' ? 'Mail' : 'MessageCircle'" :size="13" /> {{ row.channel === 'email' ? 'بريد' : 'واتساب' }}</span>
-                  <span :class="['rv-pill', `cr-st-${row.status}`]">{{ statusLabel(row.status) }}</span>
+                  <span class="cell-state cr-chan"><component :is="row.channel === 'email' ? 'Mail' : 'MessageCircle'" :size="13" /> {{ row.channel === 'email' ? 'بريد' : 'واتساب' }}</span>
+                  <span :class="['cell-state', DELIVERY_TONE[row.status]]">{{ statusLabel(row.status) }}</span>
                   <BaseButton v-if="row.status === 'failed'" variant="outline" size="sm" :icon="RotateCcw" :loading="retryingDeliveryId === row.id" @click="retryDeliveryRow(row)">إعادة</BaseButton>
                 </li>
               </ul>
@@ -417,7 +413,7 @@
 
 <script>
 import { reportFailure } from '@/utils/reportFailure'
-import { GraduationCap, Users, UserCog, ShieldCheck, Search, MessageCircle, Mail, ExternalLink, Pencil, Lock, Check, Trash2, Archive, RotateCcw, RefreshCw, Eye, UserPlus, Send, Copy, SlidersHorizontal, Link2, AlertCircle } from 'lucide-vue-next'
+import { Check, GraduationCap, Users, UserCog, ShieldCheck, Search, MessageCircle, Mail, ExternalLink, Pencil, Lock, Trash2, Archive, RotateCcw, RefreshCw, Eye, UserPlus, Send, Copy, SlidersHorizontal, Link2, AlertCircle } from 'lucide-vue-next'
 import { mapState, mapActions } from 'pinia'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
@@ -438,7 +434,7 @@ import { sendEmail, sendWhatsapp } from '@/services/api'
 import EmailComposeModal from '@/components/shared/EmailComposeModal.vue'
 import ProfileModal from '@/components/shared/ProfileModal.vue'
 import SpecializationPicker from '@/components/shared/SpecializationPicker.vue'
-import { GENDERS, REGIONS } from '@/utils/progressData'
+import { DEGREES, GENDERS, REGIONS } from '@/utils/progressData'
 
 function digitsOnly(value) {
   return String(value || '').replace(/\D/g, '').replace(/^0/, '')
@@ -466,12 +462,12 @@ const CR_CHANNELS = [
   { value: 'both', label: 'واتساب + البريد', hint: 'إرسال لكل عضو على القناتين المتاحتين له', icon: Send }
 ]
 const STATUS_LABELS = { pending: 'قيد الإرسال', sent: 'تم الإرسال', failed: 'فشل' }
-const STATUS_VARIANTS = { pending: 'warning', sent: 'success', failed: 'error' }
+const DELIVERY_TONE = { pending: 'is-active', sent: 'is-done', failed: 'is-bad' }
 
 export default {
   name: 'CommitteeMembersPage',
 
-  components: { SpecializationPicker, Check, RotateCcw, Send, Copy, GraduationCap, Users, Search, MessageCircle, Mail, ExternalLink, Pencil, Lock, Archive, RefreshCw, Eye, Trash2, SlidersHorizontal, Link2, AlertCircle, BaseInput, BaseSelect, BaseButton, BaseBadge, BaseModal, DataTable, SlideTable, SkeletonLoader, EmptyState, EmailComposeModal, ProfileModal },
+  components: { SpecializationPicker, RotateCcw, Send, Copy, GraduationCap, Users, Search, MessageCircle, Mail, ExternalLink, Pencil, Lock, Archive, RefreshCw, Eye, Trash2, SlidersHorizontal, Link2, AlertCircle, BaseInput, BaseSelect, BaseButton, BaseBadge, BaseModal, DataTable, SlideTable, SkeletonLoader, EmptyState, EmailComposeModal, ProfileModal },
 
   props: {
     mode: { type: String, default: 'members' }
@@ -479,12 +475,10 @@ export default {
 
   data() {
     return {
-      GENDERS, REGIONS,
-      genderFilter: useAuthStore().userRole === ROLES.SUPER_ADMIN ? 'male' : '',
+      GENDERS, REGIONS, DELIVERY_TONE,
+      genderFilter: '',
       regionFilter: '',
-      assignedFilter: '',
       genderOptions: [{ value: 'male', label: 'طلاب' }, { value: 'female', label: 'طالبات' }],
-      assignedOptions: [{ value: 'yes', label: 'ضمن مجموعة' }, { value: 'no', label: 'بدون مجموعة' }],
       pageSize: 25,
       pageSizeOptions: [{ value: 25, label: 'عرض 25' }, { value: 50, label: 'عرض 50' }, { value: 100, label: 'عرض 100' }],
       addError: '',
@@ -497,14 +491,8 @@ export default {
       generatingPwFor: null,
       reinvitingId: null,
       memberKind: ['student', 'supervisor', 'committee'].includes(this.$route?.query.kind) ? this.$route.query.kind : 'student',
-      memberKindOptions: [
-        { value: 'student', label: 'الطلاب' },
-        { value: 'supervisor', label: 'المشرفون' },
-        { value: 'committee', label: 'لجنة الإشراف' }
-      ],
       memberSearch: '',
       deptFilter: '',
-      supSpecFilter: '',
       specFilter: '',
       studentSupFilter: '',
       submitting: false,
@@ -590,6 +578,9 @@ export default {
       return this.userRole === ROLES.SUPER_ADMIN || this.userRole === ROLES.COMMITTEE
     },
 
+    memberKindOptions() {
+      return this.addRoleOptions
+    },
     addRoleCards() {
       const hints = { student: 'ينضم لمجموعة مشروع', supervisor: 'يشرف على المجموعات', committee: 'مرتبط بتخصص واحد' }
       return this.addRoleOptions.map((o) => ({ ...o, icon: CR_ROLES.find((r) => r.value === o.value)?.icon, hint: hints[o.value] }))
@@ -617,6 +608,7 @@ export default {
         const entry = this.studentTeamMap[u.id]
         return {
           id: u.id,
+          kind: 'student',
           grp: entry?.team.id ?? null,
           section: entry?.team.section || '',
           teamName: entry?.team.name || '',
@@ -637,11 +629,13 @@ export default {
     supervisors() {
       return this.supervisorUsers.map((u) => ({
         id: u.id,
+        kind: 'supervisor',
         name: u.name,
         empId: u.employee_number,
         mail: u.email,
         whats: u.whatsapp,
         spec: u.specialization_id,
+        specs: [...new Set([u.specialization_id, ...(u.specialization_ids || []), ...this.supGroups(u.id).map((t) => t.specialization_id ?? t.specialization?.id)].filter(Boolean))],
         tasks: u.tasks_count ?? 0,
         lastActive: u.last_active_at ? formatDateTime(u.last_active_at) : 'لم يسجّل دخولًا بعد',
         restricted: u.status === 'restricted',
@@ -652,6 +646,7 @@ export default {
     committee() {
       return this.committeeUsers.map((u) => ({
         id: u.id,
+        kind: 'committee',
         name: u.name,
         empId: u.employee_number,
         mail: u.email,
@@ -684,9 +679,6 @@ export default {
     addRegionOptions() {
       return Object.entries(REGIONS).map(([value, label]) => ({ value, label }))
     },
-    studentSpecOptions() {
-      return this.specializationOptions
-    },
     supervisorOptions() {
       const pool = this.specFilter ? this.students.filter((s) => String(s.spec) === String(this.specFilter)) : this.students
       return [...new Set(pool.map((s) => s.sup).filter(Boolean))].map((name) => ({ value: name, label: name }))
@@ -706,41 +698,31 @@ export default {
       return this.supervisors.map((s) => s.mail)
     },
 
-    filteredStudents() {
-      return this.students.filter((s) =>
-        (!this.deptSpecIdSet || this.deptSpecIdSet.has(s.spec)) &&
-        (!this.specFilter || String(s.spec) === String(this.specFilter)) &&
-        (!this.studentSupFilter || s.sup === this.studentSupFilter) &&
-        (!this.assignedFilter || (this.assignedFilter === 'yes') === !!s.grp)
-      )
-    },
-
     activeColumns() {
-      const actions = { key: 'actions', label: 'إجراءات', className: (this.isSuperAdmin ? 'w-[240px]' : 'w-[190px]') + ' !text-center' }
-      const tail = [{ key: 'contact', label: 'التواصل', className: 'w-[240px]' }, { key: 'pw', label: 'كلمة السر', className: 'w-[180px] !text-center' }, actions]
-      if (this.memberKind === 'student') {
-        return [
-          { key: 'name', label: 'الطالب / الرقم الجامعي', className: 'w-[260px]' },
-          { key: 'grp', label: 'المجموعة', className: 'w-[200px]' },
-          ...tail
-        ]
-      }
-      const name = { key: 'name', label: this.memberKind === 'committee' ? 'العضو / الرقم الوظيفي' : 'المشرف / الرقم الوظيفي', className: 'w-[260px]' }
-      if (this.memberKind === 'committee') return [name, { key: 'spec', label: 'التخصص', className: 'w-[200px]' }, ...tail]
-      if (!this.isSuperAdmin) return [name, ...tail]
+      const second = {
+        student: { key: 'grp', label: 'المجموعة', className: this.isSuperAdmin ? 'mb-second w-[98px]' : 'mb-second w-[124px]' },
+        supervisor: this.isSuperAdmin && { key: 'lastActive', label: 'آخر نشاط', className: 'mb-second w-[168px]' },
+        committee: { key: 'spec', label: 'التخصص', className: 'mb-second w-[290px]' }
+      }[this.memberKind]
+      const title = { student: 'الطالب / الرقم الجامعي', supervisor: 'المشرف / الرقم الوظيفي', committee: 'العضو / الرقم الوظيفي' }[this.memberKind]
+      const actionsWidth = { 5: 'w-[170px]', 6: 'w-[200px]', 7: 'w-[226px]' }[5 + (this.isSuperAdmin ? 1 : 0) + (this.canManagePerms && this.memberKind === 'supervisor' ? 1 : 0)]
       return [
-        name,
-        { key: 'lastActive', label: 'آخر نشاط', className: 'w-[110px]' },
-        ...tail
-      ]
+        { key: 'name', label: title },
+        second,
+        { key: 'contact', label: 'التواصل', className: this.memberKind === 'student' ? 'mb-contact w-[316px]' : 'mb-contact w-[240px]' },
+        { key: 'pw', label: 'كلمة السر', className: 'mb-pw w-[132px] !text-center' },
+        { key: 'actions', label: 'إجراءات', className: 'mb-acts !text-center ' + actionsWidth }
+      ].filter(Boolean)
     },
     activeFiltered() {
-      if (this.memberKind === 'student') return this.filteredStudents
-      const list = this.listOf(this.memberKind)
-      if (!this.deptSpecIdSet) return list
-      return list.filter((row) => {
-        const ids = (row.specs && row.specs.length) ? row.specs : (row.spec ? [row.spec] : [])
-        return ids.some((id) => this.deptSpecIdSet.has(id))
+      return this.listOf(this.memberKind).filter((row) => {
+        const ids = row.specs || (row.spec ? [row.spec] : [])
+        const open = row.kind === 'committee' && !ids.length && !row.depts.length
+        return (!this.deptFilter || open || row.depts?.includes(this.deptFilter) || ids.some((id) => this.deptSpecIdSet.has(id))) &&
+          (!this.specFilter || open || ids.includes(this.specFilter) || row.depts?.includes(this.specializations.find((s) => s.id === this.specFilter)?.department_id)) &&
+          (!this.studentSupFilter || row.sup === this.studentSupFilter) &&
+          (!this.genderFilter || row.gender === this.genderFilter) &&
+          (!this.regionFilter || row.region === this.regionFilter)
       })
     },
     activeLoading() {
@@ -798,38 +780,25 @@ export default {
 
   watch: {
     deptFilter() {
-      if (this.specFilter && !this.studentSpecOptions.some((o) => o.value === this.specFilter)) this.specFilter = ''
-      if (this.supSpecFilter && !this.specializationOptions.some((o) => o.value === this.supSpecFilter)) this.supSpecFilter = ''
-    },
-    genderFilter(v) {
-      if (v && this.regionFilter) this.regionFilter = ''
-      else this.loadStudents()
-    },
-    regionFilter(v) {
-      if (v && this.genderFilter) this.genderFilter = ''
-      else this.loadStudents()
-    },
-    supSpecFilter() {
-      this.loadSupervisors()
+      if (this.specFilter && !this.specializationOptions.some((o) => o.value === this.specFilter)) this.specFilter = ''
     },
     specFilter() {
       if (this.studentSupFilter && !this.supervisorOptions.some((o) => o.value === this.studentSupFilter)) this.studentSupFilter = ''
       if (this.regionFilter && !this.regionOptions.some((o) => o.value === this.regionFilter)) this.regionFilter = ''
     },
     studentSupFilter() {
-      if (this.specFilter && !this.studentSpecOptions.some((o) => o.value === this.specFilter)) this.specFilter = ''
       if (this.regionFilter && !this.regionOptions.some((o) => o.value === this.regionFilter)) this.regionFilter = ''
     },
     memberSearch() {
       clearTimeout(this.searchTimer)
-      this.searchTimer = setTimeout(() => this.reloadKind(this.memberKind), 350)
+      this.searchTimer = setTimeout(() => this.loadMembers().catch(reportFailure('تعذّر البحث في الأعضاء')), 350)
     },
     memberKind(v) {
-      this.memberSearch = ''
+      if (v !== 'student') Object.assign(this, { studentSupFilter: '', genderFilter: '', regionFilter: '' })
       if (this.$route?.query.kind !== v) this.$router.replace({ query: { ...this.$route.query, kind: v } }).catch(() => {})
     },
     '$route.query.kind'(v) {
-      if (['student', 'supervisor', 'committee'].includes(v) && this.memberKind !== v) this.memberKind = v
+      this.memberKind = this.memberKindOptions.some((o) => o.value === v) ? v : 'student'
     },
     '$route.query.add'(v) {
       if (v) this.$nextTick(() => this.autoAddFromQuery())
@@ -837,9 +806,8 @@ export default {
   },
 
   async created() {
-    const qk = this.$route?.query?.kind
-    if (['student', 'supervisor', 'committee'].includes(qk) && this.memberKind !== qk) this.memberKind = qk
-    await Promise.all([this.loadStudents(), this.loadSupervisors(), this.isSuperAdmin && this.loadCommittee(), this.fetchTeams()])
+    if (!this.memberKindOptions.some((o) => o.value === this.memberKind)) this.memberKind = 'student'
+    await Promise.all([this.loadMembers(), this.fetchTeams()])
     this.fetchSpecializations()
     this.fetchDepartments().catch(reportFailure('تعذّر تحميل الأقسام'))
     if (this.isSuperAdmin) {
@@ -850,6 +818,10 @@ export default {
   },
 
   methods: {
+    initial(name) {
+      return (name || '').replace(/^(د|أ|م)\s*\.\s*/, '').trim().charAt(0) || '؟'
+    },
+
     ...mapActions(useTeamsStore, ['fetchTeams', 'fetchSpecializations', 'fetchDepartments', 'specializationName']),
     ...mapActions(useUsersStore, [
       'fetchUsers', 'createUser', 'updateUser', 'updateUserStatus', 'reinviteUser',
@@ -862,7 +834,7 @@ export default {
       return this.teams.filter((t) => t.supervisor?.id === supId)
     },
 
-    openProfile(row, kind = this.memberKind) {
+    openProfile(row, kind = row?.kind) {
       if (!row?.id) return
       if (kind === 'committee') {
         this.profile = {
@@ -880,16 +852,17 @@ export default {
       this.profile = { open: true, kind: kind === 'student' ? 'student' : 'supervisor', id: row.id, name: row.name, preset: null }
     },
 
-    filterParams(kind) {
-      const p = { search: this.memberSearch.trim() }
-      if (kind === 'student') Object.assign(p, { gender: this.genderFilter, region: this.regionFilter })
-      if (kind === 'supervisor') p.specialization_id = this.supSpecFilter
-      return Object.fromEntries(Object.entries(p).filter(([, v]) => v !== '' && v != null))
+    searchParams() {
+      const search = this.memberSearch.trim()
+      return search ? { search } : {}
+    },
+    loadMembers() {
+      return Promise.all([this.loadStudents(), this.loadSupervisors(), this.isSuperAdmin && this.loadCommittee()])
     },
     async loadStudents() {
       this.studentsLoading = true
       try {
-        this.studentUsers = await this.fetchUsers('student', this.filterParams('student'))
+        this.studentUsers = await this.fetchUsers('student', this.searchParams())
       } finally {
         this.studentsLoading = false
       }
@@ -897,7 +870,7 @@ export default {
     async loadSupervisors() {
       this.supervisorsLoading = true
       try {
-        this.supervisorUsers = await this.fetchUsers('supervisor', this.filterParams('supervisor'))
+        this.supervisorUsers = await this.fetchUsers('supervisor', this.searchParams())
       } finally {
         this.supervisorsLoading = false
       }
@@ -908,7 +881,7 @@ export default {
     async loadCommittee() {
       this.committeeLoading = true
       try {
-        this.committeeUsers = await this.fetchUsers('committee', this.filterParams('committee'))
+        this.committeeUsers = await this.fetchUsers('committee', this.searchParams())
       } catch (err) {
         reportFailure('تعذّر تحميل أعضاء اللجنة')(err)
         this.committeeUsers = []
@@ -980,12 +953,9 @@ export default {
           this.specFilter = ''
           this.studentSupFilter = ''
           this.regionFilter = ''
-          this.assignedFilter = ''
           if (addedGender && this.genderFilter && this.genderFilter !== addedGender) this.genderFilter = addedGender
-          else await this.reloadKind(role)
-        } else {
-          await this.reloadKind(role)
         }
+        await this.reloadKind(role)
       } catch (err) {
         this.addError = err.normalized?.message || 'تعذّر إنشاء الحساب — راجع البيانات وحاول مجددًا'
       } finally {
@@ -1248,7 +1218,7 @@ export default {
       if (!whats) return
       const num = digitsOnly(whats)
       const full = num.startsWith('970') || num.startsWith('972') ? num : `970${num}`
-      window.open(`https://wa.me/${full}`, '_blank')
+      window.open(`https://wa.me/${full}`, '_blank', 'noopener')
     },
     sendMail(mail) {
       if (!mail) return
@@ -1382,11 +1352,18 @@ export default {
         this.retryingDeliveryId = null
       }
     },
+    specializationLines(row) {
+      const ids = row.specs?.length ? row.specs : [row.spec]
+      const byName = {}
+      ids.forEach((id) => {
+        const degree = DEGREES[this.specializations.find((s) => s.id === id)?.degree]
+        const degrees = (byName[this.specializationName(id)] ??= [])
+        if (degree && !degrees.includes(degree)) degrees.push(degree)
+      })
+      return Object.entries(byName).map(([name, degrees]) => ({ name, degrees }))
+    },
     statusLabel(status) {
       return STATUS_LABELS[status] || status
-    },
-    statusVariant(status) {
-      return STATUS_VARIANTS[status] || 'neutral'
     }
   }
 }
@@ -1398,11 +1375,6 @@ export default {
 .mb-rows-link :deep(tbody > tr.row-interactive) { cursor: pointer; }
 .mb-name { color: var(--portal-cyan, var(--color-primary-600)); text-align: start; }
 .mb-name:hover { text-decoration: underline; }
-.mb-head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.mb-tag { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; line-height: 1.7; }
-.mb-tag.is-m { background: color-mix(in srgb, var(--ucas-blue) 10%, transparent); color: var(--ucas-blue); }
-.mb-tag.is-f { background: color-mix(in srgb, #D6336C 12%, transparent); color: #C2255C; }
-.mb-tag.is-region { background: var(--color-bg); color: var(--color-text-600); box-shadow: inset 0 0 0 1px var(--color-border); }
-.mb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.mb-toolbar-search { flex: 1 1 240px; min-width: 200px; }
+.mb-head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.mb-toolbar-search { flex: 1 1 240px; min-width: 200px; max-width: none; }
 </style>

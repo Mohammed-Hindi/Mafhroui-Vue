@@ -10,13 +10,22 @@
       </header>
 
       <form class="cp-form" novalidate @submit.prevent="handleSubmit">
-        <p class="cp-hint"><Info :size="17" /> يجب ألا تقل عن ثمانية أحرف، وأن تحتوي على أرقام ورموز خاصة مثل <bdi dir="ltr">@ % #</bdi></p>
+        <p class="cp-hint"><Info :size="17" /> يجب ألا تقل عن ثمانية أحرف، وأن تحتوي على حرف كبير وحرف صغير ورقم</p>
+
+        <label class="cp-field">
+          <span>كلمة المرور الحالية</span>
+          <span :class="['cp-input', errors.current_password && 'is-invalid']">
+            <KeyRound :size="18" />
+            <input v-model="form.current_password" :type="show ? 'text' : 'password'" autocomplete="current-password" placeholder="••••••••" dir="ltr" @input="errors.current_password = ''" @blur="validateCurrent">
+          </span>
+          <small v-if="errors.current_password" class="cp-error">{{ errors.current_password }}</small>
+        </label>
 
         <label class="cp-field">
           <span>كلمة المرور الجديدة</span>
           <span :class="['cp-input', errors.password && 'is-invalid']">
             <Lock :size="18" />
-            <input v-model="form.password" :type="show ? 'text' : 'password'" autocomplete="new-password" placeholder="••••••••" dir="ltr" @blur="validatePassword">
+            <input v-model="form.password" :type="show ? 'text' : 'password'" autocomplete="new-password" placeholder="••••••••" dir="ltr" @input="errors.password = ''" @blur="validatePassword">
             <button type="button" :aria-label="show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'" @click="show = !show"><EyeOff v-if="show" :size="18" /><Eye v-else :size="18" /></button>
           </span>
           <PasswordStrengthMeter :password="form.password" />
@@ -27,7 +36,7 @@
           <span>تأكيد كلمة المرور</span>
           <span :class="['cp-input', errors.password_confirmation && 'is-invalid']">
             <ShieldCheck :size="18" />
-            <input v-model="form.password_confirmation" :type="show ? 'text' : 'password'" autocomplete="new-password" placeholder="••••••••" dir="ltr" @blur="validateConfirmation">
+            <input v-model="form.password_confirmation" :type="show ? 'text' : 'password'" autocomplete="new-password" placeholder="••••••••" dir="ltr" @input="errors.password_confirmation = ''" @blur="validateConfirmation">
           </span>
           <small v-if="errors.password_confirmation" class="cp-error">{{ errors.password_confirmation }}</small>
         </label>
@@ -57,7 +66,7 @@ import PasswordStrengthMeter from '@/components/shared/PasswordStrengthMeter.vue
 import { useAuthStore } from '@/stores/auth.store'
 import { required, matches, strongPassword } from '@/utils/validators'
 
-const emptyForm = () => ({ password: '', password_confirmation: '' })
+const emptyForm = () => ({ current_password: '', password: '', password_confirmation: '' })
 
 export default {
   name: 'SuperAdminChangePasswordPage',
@@ -68,7 +77,7 @@ export default {
     return {
       show: false,
       form: emptyForm(),
-      errors: { password: '', password_confirmation: '' }
+      errors: emptyForm()
     }
   },
 
@@ -78,6 +87,11 @@ export default {
 
   methods: {
     ...mapActions(useAuthStore, ['changePassword']),
+
+    validateCurrent() {
+      this.errors.current_password = required(this.form.current_password, 'كلمة المرور الحالية')
+      return !this.errors.current_password
+    },
 
     validatePassword() {
       this.errors.password = required(this.form.password, 'كلمة المرور') || strongPassword(this.form.password)
@@ -92,14 +106,15 @@ export default {
     },
 
     async handleSubmit() {
-      const ok = [this.validatePassword(), this.validateConfirmation()].every(Boolean)
+      const ok = [this.validateCurrent(), this.validatePassword(), this.validateConfirmation()].every(Boolean)
       if (!ok) return
 
       try {
         await this.changePassword({ ...this.form })
         this.form = emptyForm()
-        this.$toast?.success('تم تغيير كلمة المرور بنجاح')
+        this.$toast?.success('تم تغيير كلمة المرور، وأُنهيت جلساتك على الأجهزة الأخرى')
       } catch (err) {
+        this.errors.current_password = err.normalized?.errors?.current_password?.[0] || ''
         this.errors.password = err.normalized?.errors?.password?.[0] || ''
         this.$toast?.error(err.normalized?.message || 'تعذّر تغيير كلمة المرور')
       }

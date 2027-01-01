@@ -51,10 +51,10 @@
             <tr v-for="m in rows" :key="m.id" class="gr-row">
               <td class="pt-strong">
                 {{ m.title }}
-                <span v-if="m.notes" class="svm-note">{{ m.notes }}</span>
+                <span v-if="m.notes" class="cell-sub">{{ m.notes }}</span>
               </td>
               <td v-if="!group" class="pt-muted">
-                <button type="button" class="svm-team-link" @click="openTeam(m.teamId)">
+                <button type="button" class="cell-chip" :title="`أعضاء المجموعة: ${membersCount(m.teamId)}`" @click="openTeam(m.teamId)">
                   <Users :size="14" />
                   <span>{{ m.teamLabel }}</span>
                   <b>{{ membersCount(m.teamId) }}</b>
@@ -62,9 +62,9 @@
               </td>
               <td class="mono">
                 {{ m.date }}
-                <span class="svm-when">{{ m.time }}</span>
+                <span class="cell-sub">{{ m.time }}</span>
               </td>
-              <td><span :class="['svm-pill', m.past ? 'is-done' : 'is-next']">{{ m.past ? 'منتهٍ' : m.when }}</span></td>
+              <td><span :class="['cell-state', !m.past && 'is-active']">{{ m.past ? 'منتهٍ' : m.when }}</span></td>
               <td>
                 <span v-if="m.past" class="pt-muted">—</span>
                 <span v-else class="svm-acts">
@@ -142,8 +142,8 @@ import TeamDetailsModal from '@/components/shared/TeamDetailsModal.vue'
 import { useTeamsStore } from '@/stores/teams.store'
 import { useAuthStore } from '@/stores/auth.store'
 import api, { sendWhatsapp } from '@/services/api'
-
-const DAY = 864e5
+import { safeUrl } from '@/utils/safeUrl'
+import { dayLabel, daysUntil } from '@/utils/formatters'
 
 export default {
   name: 'SupervisorMeetingsPage',
@@ -220,16 +220,15 @@ export default {
         .flatMap((t) => (this.teamMeetings[t.id] || []).map((m) => ({ ...m, teamId: m.team_id ?? t.id, teamLabel: t.section ? `شعبة ${t.section}` : t.name })))
         .map((m) => {
           const at = new Date(m.scheduled_at)
-          const days = Math.ceil((at.getTime() - now) / DAY)
           return {
             ...m,
             at: at.getTime(),
             date: at.toLocaleDateString('en-CA'),
             time: at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
-            link: m.google_meet_link || '',
+            link: safeUrl(m.google_meet_link),
             notes: m.notes || '',
             past: at.getTime() < now,
-            when: days <= 0 ? 'اليوم' : days === 1 ? 'غدًا' : `بعد ${days} أيام`
+            when: dayLabel(daysUntil(at))
           }
         })
         .sort((a, b) => a.at - b.at)
@@ -283,6 +282,7 @@ export default {
   },
 
   async created() {
+    this.fetchSpecializations().catch(reportFailure('تعذّر تحميل التخصصات'))
     try {
       await this.fetchTeams()
     } catch (err) {
@@ -295,7 +295,7 @@ export default {
   },
 
   methods: {
-    ...mapActions(useTeamsStore, ['fetchTeams', 'createMeeting', 'deleteMeeting']),
+    ...mapActions(useTeamsStore, ['fetchTeams', 'fetchSpecializations', 'createMeeting', 'deleteMeeting']),
 
     syncFilters() {
       if (this.status && !this.statusOptions.some((o) => o.value === this.status)) this.status = ''

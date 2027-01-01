@@ -6,44 +6,32 @@
           <Search :size="16" />
           <input :value="f.q" type="search" :placeholder="isSup ? 'بحث بالمجموعة أو الطالب أو المشروع…' : 'بحث بالمجموعة أو الطالب أو المشرف أو المشروع…'" @input="onSearch($event.target.value)">
         </label>
-        <label v-if="!isSup" class="gr-pick">
-          <select :value="f.sup" class="gr-select" aria-label="المشرف" @change="setF('sup', $event.target.value)">
-            <option value="">كل المشرفين</option>
-            <option v-for="s in supOptions" :key="s.id" :value="s.id">{{ s.name }}</option>
-          </select>
-        </label>
-        <label class="gr-pick">
-          <select :value="f.spec" class="gr-select" aria-label="التخصص" @change="setF('spec', $event.target.value)">
-            <option value="">كل التخصصات</option>
-            <option v-for="s in specOptions" :key="s" :value="s">{{ s }}</option>
-          </select>
-        </label>
-        <label v-if="!isSup" class="gr-pick">
-          <select :value="f.degree" class="gr-select" aria-label="الدرجة" @change="setF('degree', $event.target.value)">
-            <option value="">كل الدرجات</option>
-            <option v-for="d in degreeOptions" :key="d.value" :value="d.value">{{ d.label }}</option>
-          </select>
-        </label>
-        <label class="gr-pick">
-          <select :value="f.gender" class="gr-select" aria-label="الفئة" @change="setF('gender', $event.target.value)">
-            <option v-for="g in genderOptions" :key="g.value" :value="g.value">{{ g.label }}</option>
-          </select>
-        </label>
-        <label class="gr-pick">
-          <select :value="f.level" class="gr-select" aria-label="مستوى الإنجاز" @change="setF('level', $event.target.value)">
-            <option value="">كل المستويات</option>
-            <option value="low">إنجاز منخفض (أقل من 35%)</option>
-            <option value="mid">متوسط (35–69%)</option>
-            <option value="high">مرتفع (70% فأكثر)</option>
-          </select>
-        </label>
-        <label class="gr-pick gr-pick-rows">
-          <select :value="pageSize" class="gr-select" aria-label="عدد الصفوف" @change="pageSize = Number($event.target.value)">
-            <option value="25">عرض 25</option>
-            <option value="50">عرض 50</option>
-            <option value="100">عرض 100</option>
-          </select>
-        </label>
+        <FilterSelect v-if="!isSup" :model-value="f.sup" aria-label="المشرف" @change="setF('sup', String($event))">
+          <option value="">كل المشرفين</option>
+          <option v-for="s in supOptions" :key="s.id" :value="s.id">{{ s.name }}</option>
+        </FilterSelect>
+        <FilterSelect :model-value="f.spec" aria-label="التخصص" @change="setF('spec', String($event))">
+          <option value="">كل التخصصات</option>
+          <option v-for="s in specOptions" :key="s" :value="s">{{ s }}</option>
+        </FilterSelect>
+        <FilterSelect v-if="!isSup" :model-value="f.degree" aria-label="الدرجة" @change="setF('degree', String($event))">
+          <option value="">كل الدرجات</option>
+          <option v-for="d in degreeOptions" :key="d.value" :value="d.value">{{ d.label }}</option>
+        </FilterSelect>
+        <FilterSelect :model-value="f.gender" aria-label="الفئة" @change="setF('gender', String($event))">
+          <option v-for="g in genderOptions" :key="g.value" :value="g.value">{{ g.label }}</option>
+        </FilterSelect>
+        <FilterSelect :model-value="f.level" aria-label="مستوى الإنجاز" @change="setF('level', String($event))">
+          <option value="">كل المستويات</option>
+          <option value="low">إنجاز منخفض (أقل من 35%)</option>
+          <option value="mid">متوسط (35–69%)</option>
+          <option value="high">مرتفع (70% فأكثر)</option>
+        </FilterSelect>
+        <FilterSelect :model-value="pageSize" aria-label="عدد الصفوف" @change="pageSize = Number($event)">
+          <option value="25">عرض 25</option>
+          <option value="50">عرض 50</option>
+          <option value="100">عرض 100</option>
+        </FilterSelect>
         <BaseButton class="pb-export" variant="outline" size="md" :icon="FileDown" :loading="exporting" :disabled="loading" @click="exportPdf">تصدير PDF</BaseButton>
       </div>
 
@@ -73,10 +61,10 @@
                 <tbody v-else>
                   <template v-for="g in shown" :key="g.id">
                     <tr :class="['gr-row', openGrp === g.id && 'is-open']" :aria-expanded="openGrp === g.id" @click="toggleGrp(g)">
-                      <td class="hm-center"><span class="ev-sec-chip">{{ g.section ? `شعبة ${g.section}` : '—' }}</span></td>
+                      <td class="hm-center"><span class="cell-chip">{{ g.section ? `شعبة ${g.section}` : '—' }}</span></td>
                       <td class="gr-name-cell">
                         <span class="gr-name">{{ g.name }}</span>
-                        <span class="gr-types">{{ g.project?.name || 'بلا مشروع' }}</span>
+                        <span class="cell-sub">{{ g.project?.name || 'بلا مشروع' }}</span>
                       </td>
                       <td v-if="!isSup">{{ g.sup.name || '—' }}</td>
                       <td class="hm-center">{{ g.members.length }}</td>
@@ -114,7 +102,7 @@
                           <p v-else-if="!tasks[g.id].length" class="pt-muted">لا توجد مهام لهذه المجموعة</p>
                           <ul v-else class="pb-tasks">
                             <li v-for="t in tasks[g.id]" :key="t.id" class="pb-task-li" role="button" tabindex="0" @click="openTask(t)" @keydown.enter="openTask(t)">
-                              <span :class="['rv-pill', t.status === 'done' ? 'is-approved' : isLate(t) ? 'is-rejected' : 'is-pending']">{{ isLate(t) ? 'متأخرة' : TASK_STATUS[t.status] || t.status }}</span>
+                              <span :class="['cell-state', taskTone(t.status, isLate(t))]">{{ isLate(t) ? 'متأخرة' : TASK_STATUS[t.status] || t.status }}</span>
                               <b>{{ t.title }}</b>
                               <span class="pt-muted">{{ (t.assignees || []).map((a) => a.name).join('، ') || 'كل الفريق' }}<template v-if="t.due_date"> · التسليم {{ formatDate(t.due_date) }}</template></span>
                               <ChevronLeft :size="16" class="pb-task-go" />
@@ -167,7 +155,7 @@
         <ul v-else class="pbm-tasks">
           <li v-for="t in studentTasks(stu.g.id, stu.m.id)" :key="t.id" :class="['pbm-task', stuTaskOpen === t.id && 'is-open']">
             <button type="button" class="pbm-task-head" @click="toggleStuTask(t)">
-              <span :class="['rv-pill', t.status === 'done' ? 'is-approved' : isLate(t) ? 'is-rejected' : 'is-pending']">{{ isLate(t) ? 'متأخرة' : TASK_STATUS[t.status] || t.status }}</span>
+              <span :class="['cell-state', taskTone(t.status, isLate(t))]">{{ isLate(t) ? 'متأخرة' : TASK_STATUS[t.status] || t.status }}</span>
               <b>{{ t.title }}</b>
               <span v-if="t.due_date" class="pt-muted">التسليم {{ formatDate(t.due_date) }}</span>
               <ChevronDown :size="16" class="pbm-task-caret" />
@@ -213,7 +201,7 @@
     <BaseModal :model-value="!!taskSel" :title="taskSel ? taskSel.title : ''" size="lg" @update:model-value="!$event && closeTask()">
       <div v-if="taskSel" class="pbm">
         <div class="pbm-taskhead">
-          <span :class="['rv-pill', taskSel.status === 'done' ? 'is-approved' : isLate(taskSel) ? 'is-rejected' : 'is-pending']">{{ isLate(taskSel) ? 'متأخرة' : TASK_STATUS[taskSel.status] || taskSel.status }}</span>
+          <span :class="['cell-state', taskTone(taskSel.status, isLate(taskSel))]">{{ isLate(taskSel) ? 'متأخرة' : TASK_STATUS[taskSel.status] || taskSel.status }}</span>
           <span v-if="taskSel.due_date" class="pt-muted">التسليم {{ formatDate(taskSel.due_date) }}</span>
         </div>
         <dl class="pbm-kv">
@@ -262,6 +250,7 @@
 </template>
 
 <script>
+import FilterSelect from '@/components/ui/FilterSelect.vue'
 import { reportFailure, reportRejected } from '@/utils/reportFailure'
 import SlideTable from '@/components/ui/SlideTable.vue'
 import SkeletonLoader from '@/components/ui/SkeletonLoader.vue'
@@ -273,7 +262,7 @@ import { ChevronDown, ChevronLeft, FileDown, FileText, ListTodo, Search, Users }
 import { escapeHtml } from '@/utils/exportReport'
 import { exportTablePdf } from '@/utils/ucasReports'
 import api from '@/services/api'
-import { completedBy, describeTaskEvent, fetchGroups, level, TASK_STATUS } from '@/utils/progressData'
+import { completedBy, describeTaskEvent, fetchGroups, level, TASK_STATUS, taskTone } from '@/utils/progressData'
 import { formatDate, formatDateTime, formatRelativeTime, initials } from '@/utils/formatters'
 import { useAuthStore } from '@/stores/auth.store'
 import { useTeamsStore } from '@/stores/teams.store'
@@ -285,7 +274,7 @@ const DEGREES = { diploma: 'دبلوم', bachelor: 'بكالوريوس' }
 export default {
   name: 'ProgressBoard',
 
-  components: { AttachmentList, SlideTable, SkeletonLoader, BaseButton, BaseModal, ChevronDown, ChevronLeft, FileText, Search, Users, ListTodo },
+  components: { FilterSelect, AttachmentList, SlideTable, SkeletonLoader, BaseButton, BaseModal, ChevronDown, ChevronLeft, FileText, Search, Users, ListTodo },
 
   data() {
     const isSup = useAuthStore().userRole === 'supervisor'
@@ -348,6 +337,7 @@ export default {
     degreeLabel: (d) => DEGREES[d] || '—',
     genderLabel: (g) => (g === 'female' ? 'طالبة' : g === 'male' ? 'طالب' : '—'),
     level,
+    taskTone,
 
     openStudent(g, m) {
       this.stu = { g, m }
@@ -403,7 +393,7 @@ export default {
     },
 
     passes(g, f) {
-      if (f.sup && g.sup?.id !== f.sup) return false
+      if (f.sup && String(g.sup?.id) !== f.sup) return false
       if (f.spec && g.spec !== f.spec) return false
       if (f.degree && g.degree !== f.degree) return false
       if (f.gender && groupGender(g) !== f.gender) return false
@@ -474,7 +464,7 @@ export default {
     },
 
     filterLabel() {
-      const sup = this.supOptions.find((s) => s.id === this.f.sup)?.name
+      const sup = this.supOptions.find((s) => String(s.id) === this.f.sup)?.name
       const lvl = { low: 'إنجاز منخفض', mid: 'إنجاز متوسط', high: 'إنجاز مرتفع' }[this.f.level]
       const gen = { male: 'طلاب', female: 'طالبات' }[this.f.gender]
       return [this.f.spec, DEGREES[this.f.degree], !this.isSup && sup, gen, lvl, this.f.q && `بحث: ${this.f.q}`].filter(Boolean).join(' · ')

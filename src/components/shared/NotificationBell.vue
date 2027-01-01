@@ -38,7 +38,7 @@
           </button>
         </div>
 
-        <div class="max-h-[360px] overflow-y-auto scrollbar-thin" @mouseenter="e => e.currentTarget.style.overscrollBehavior = e.currentTarget.scrollHeight > e.currentTarget.clientHeight ? 'contain' : ''">
+        <div class="max-h-[360px] overflow-y-auto" @mouseenter="e => e.currentTarget.style.overscrollBehavior = e.currentTarget.scrollHeight > e.currentTarget.clientHeight ? 'contain' : ''">
           <SkeletonLoader v-if="isLoading" :rows="4" height="36px" class="p-3" />
 
           <p v-else-if="error" class="px-4 py-6 text-center text-body-sm text-error">

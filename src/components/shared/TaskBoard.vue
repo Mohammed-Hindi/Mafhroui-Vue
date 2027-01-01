@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div v-if="canCreate || canDelete || $slots.actions" class="flex items-center justify-between gap-4 mb-5 flex-wrap">
+    <div v-if="!hideToolbar && (canCreate || canDelete || $slots.actions)" class="flex items-center justify-between gap-4 mb-5 flex-wrap">
       <p v-if="hint || canCreate" class="text-body-sm text-text-600" :title="hint || undefined">{{ hint || (canDrag ? 'اسحب البطاقات أو استخدم القائمة على البطاقة لتحديث الحالة' : 'الطلاب يحرّكون حالة المهام من لوحتهم') }}</p>
       <div class="flex items-center gap-2 ms-auto">
         <button v-if="canDelete" type="button" class="pbtn is-outline tb-archive" @click="openArchive"><ArchiveIcon :size="16" /> الأرشيف</button>
@@ -38,7 +38,7 @@
             >
               <b>{{ task.title }}</b>
               <span v-if="showSource && staffSource(task)" class="pt-muted">من {{ staffSource(task) }}</span>
-              <span class="tk-card-who"><Users :size="13" /> {{ whoNames(task) }}</span>
+              <span class="tk-card-who" :title="whoNames(task)"><Users :size="13" /> {{ briefNames(task.assignees, 'كل الفريق') }}</span>
               <footer>
                 <BaseSelect
                   v-if="canDrag && acts(task)"
@@ -49,7 +49,7 @@
                   @click.stop
                   @update:model-value="(val) => $emit('move', { id: task.id, status: val })"
                 />
-                <span v-else :class="['tk-status', `is-${task.status}`]">{{ columnLabel(task.status) }}</span>
+                <span v-else :class="['cell-state', taskTone(task.status)]">{{ columnLabel(task.status) }}</span>
                 <span v-if="canEditTask || canDelete" class="tk-card-acts" @click.stop>
                   <button v-if="canEditTask" type="button" aria-label="تعديل المهمة" title="تعديل المهمة" @click="openDetail(task)"><Pencil :size="13" /></button>
                   <button v-if="canDelete" type="button" aria-label="أرشفة المهمة" title="أرشفة المهمة" @click="$emit('archive', task.id)"><ArchiveIcon :size="13" /></button>
@@ -57,7 +57,7 @@
               </footer>
               <AttachmentList :files="filesOf(task)" compact class="tb-attach" />
               <label v-if="uploads && acts(task)" class="tb-upload-drop tb-attach" @click.stop @dragover.prevent @drop.prevent="addFiles(task.id, $event.dataTransfer.files)">
-                <input type="file" multiple class="sr-only" :disabled="uploading === task.id" @change="addFiles(task.id, $event.target.files); $event.target.value = ''">
+                <input type="file" multiple :accept="ACCEPT" class="sr-only" :disabled="uploading === task.id" @change="addFiles(task.id, $event.target.files); $event.target.value = ''">
                 <Paperclip :size="14" /> {{ uploading === task.id ? 'جارٍ الرفع…' : 'إرفاق ملف' }}
               </label>
               <button type="button" class="tk-card-more" :aria-expanded="!!openInfo[task.id]" @click.stop="toggleCardInfo(task)">
@@ -131,7 +131,7 @@
           </div>
 
           <div
-            class="flex-1 flex flex-col gap-2.5 p-3 overflow-y-auto scrollbar-thin transition-colors duration-fast"
+            class="flex-1 flex flex-col gap-2.5 p-3 overflow-y-auto transition-colors duration-fast"
             :class="dragOverColumn === column.id && 'bg-primary-50/40'"
             @mouseenter="e => e.currentTarget.style.overscrollBehavior = e.currentTarget.scrollHeight > e.currentTarget.clientHeight ? 'contain' : ''"
             @dragenter="dragOverColumn = column.id"
@@ -193,7 +193,7 @@
               <div v-if="filesOf(task).length || (uploads && acts(task))" class="tb-upload mt-2.5 pt-2.5 border-t border-border-soft" @click.stop>
                 <AttachmentList :files="filesOf(task)" compact />
                 <label v-if="uploads && acts(task)" class="tb-upload-drop tb-attach" @dragover.prevent @drop.prevent="addFiles(task.id, $event.dataTransfer.files)">
-                  <input type="file" multiple class="sr-only" :disabled="uploading === task.id" @change="addFiles(task.id, $event.target.files); $event.target.value = ''">
+                  <input type="file" multiple :accept="ACCEPT" class="sr-only" :disabled="uploading === task.id" @change="addFiles(task.id, $event.target.files); $event.target.value = ''">
                   <Paperclip :size="14" /> {{ uploading === task.id ? 'جارٍ الرفع…' : 'إرفاق ملف' }}
                 </label>
               </div>
@@ -362,7 +362,7 @@
     <BaseModal v-model="archiveModalOpen" title="أرشيف المهام" description="استرجعي أي مهمة تمت أرشفتها بالخطأ، أو احذفيها نهائيًا" size="lg">
       <SkeletonLoader v-if="trashedLoading" :rows="3" height="60px" />
       <EmptyState v-else-if="!trashedTasks.length" title="لا توجد مهام مؤرشفة" description="كل مهمة يتم أرشفتها ستظهر هنا وبإمكانك استرجاعها أو حذفها نهائيًا." />
-      <div v-else class="flex flex-col gap-2 max-h-96 overflow-y-auto scrollbar-thin">
+      <div v-else class="flex flex-col gap-2 max-h-96 overflow-y-auto">
         <div v-for="task in trashedTasks" :key="task.id" class="flex items-center justify-between gap-3 p-3 rounded-sm border border-border bg-bg flex-wrap">
           <div class="min-w-0 flex-1">
             <div class="font-bold text-text-900 truncate">{{ task.title }}</div>
@@ -385,7 +385,7 @@
 import { reportFailure } from '@/utils/reportFailure'
 import { Plus, Archive as ArchiveIcon, Check, RotateCcw, MessageSquare, ChevronDown, Pencil, Trash2, Paperclip, History, Users } from 'lucide-vue-next'
 import api from '@/services/api'
-import { describeTaskEvent } from '@/utils/progressData'
+import { describeTaskEvent, taskTone } from '@/utils/progressData'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
@@ -397,7 +397,8 @@ import { useAuthStore } from '@/stores/auth.store'
 import SkeletonLoader from '@/components/ui/SkeletonLoader.vue'
 import AttachmentList from '@/components/shared/AttachmentList.vue'
 import FileDropzone from '@/components/shared/FileDropzone.vue'
-import { formatRelativeTime, shortName } from '@/utils/formatters'
+import { briefNames, formatRelativeTime, shortName } from '@/utils/formatters'
+import { DOCUMENT_TYPES, acceptOf, fileProblem } from '@/utils/uploadRules'
 
 const COLUMNS = [
   { id: 'pending', label: 'قيد الانتظار', dot: 'bg-text-400', headBg: '' },
@@ -430,6 +431,7 @@ export default {
     canNote: { type: Boolean, default: true },
     members: { type: Array, default: () => [] },
     hint: { type: String, default: '' },
+    hideToolbar: { type: Boolean, default: false },
     variant: { type: String, default: 'kanban' }
   },
 
@@ -437,6 +439,7 @@ export default {
 
   data() {
     return {
+      ACCEPT: acceptOf(DOCUMENT_TYPES),
       uploaded: {},
       uploading: null,
       logs: {},
@@ -531,6 +534,11 @@ export default {
       if (id < 0) return
       this.uploading = id
       for (const file of [...list]) {
+        const problem = await fileProblem(file)
+        if (problem) {
+          this.$toast?.error(problem)
+          continue
+        }
         try {
           const form = new FormData()
           form.append('file', file)
@@ -543,6 +551,9 @@ export default {
       }
       this.uploading = null
     },
+
+    briefNames,
+    taskTone,
 
     whoNames(task) {
       return (task.assignees || []).map((a) => a.name).join('، ') || 'كل الفريق'

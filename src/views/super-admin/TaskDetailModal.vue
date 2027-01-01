@@ -65,7 +65,7 @@
       <aside class="tk-detail-side">
         <div class="pfield">
           <span>الحالة</span>
-          <span :class="['tk-status', `is-${task.status}`]">{{ statuses.find((s) => s.value === task.status)?.label || task.status }}</span>
+          <b :class="['cell-state', taskTone(task.status)]">{{ statuses.find((s) => s.value === task.status)?.label || task.status }}</b>
         </div>
         <div v-if="task.status === 'done'" class="pfield">
           <span>أنجزها</span>
@@ -112,10 +112,11 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import AttachmentList from '@/components/shared/AttachmentList.vue'
 import ProfileModal from '@/components/shared/ProfileModal.vue'
 import api from '@/services/api'
-import { completedBy, describeTaskEvent } from '@/utils/progressData'
+import { completedBy, describeTaskEvent, taskTone } from '@/utils/progressData'
 import { formatDate, formatDateTime, initials } from '@/utils/formatters'
+import { DOCUMENT_TYPES, acceptOf, fileProblem } from '@/utils/uploadRules'
 
-export const ACCEPT = '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.rar,.png,.jpg,.jpeg'
+export const ACCEPT = acceptOf(DOCUMENT_TYPES)
 
 export default {
   name: 'TaskDetailModal',
@@ -160,6 +161,7 @@ export default {
     formatDate,
     formatDateTime,
     initials,
+    taskTone,
 
     async load(id) {
       const [detail, log] = reportRejected('تعذّر تحميل تفاصيل المهمة', await Promise.allSettled([api.get(`/tasks/${id}`), api.get(`/tasks/${id}/activity`)]))
@@ -204,7 +206,8 @@ export default {
       const file = e.target.files[0]
       e.target.value = ''
       if (!file) return
-      if (file.size > 10 * 1024 * 1024) return this.$toast?.error('الحد الأقصى لحجم الملف 10MB')
+      const problem = await fileProblem(file)
+      if (problem) return this.$toast?.error(problem)
       this.uploading = true
       try {
         const fd = new FormData()

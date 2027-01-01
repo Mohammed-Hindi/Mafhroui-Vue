@@ -57,7 +57,7 @@
         <h4 class="portal-title hd-props-title sp-modal-sub">طلاب المجموعة</h4>
         <SkeletonLoader v-if="groupsLoading" :rows="3" height="40px" />
         <div v-else class="pt-wrap">
-          <table class="pt">
+          <table class="pt pp-members">
             <thead><tr><th>الطالب</th><th>الرقم الجامعي</th><th>الجنس</th><th>مكان التواجد</th><th>المهام</th><th>الإنجاز</th></tr></thead>
             <tbody>
               <tr v-for="m in detail?.members || []" :key="m.id">
@@ -145,8 +145,8 @@ export default {
       const u = this.user || {}
       return [
         { title: 'بيانات الحساب', fields: [
-          { label: 'الاسم', value: u.name, key: 'name', required: true },
-          { label: 'الرقم الوظيفي', value: u.employee_number, key: 'employee_number', mono: true, max: 30 }
+          { label: 'الاسم', value: u.name },
+          { label: 'الرقم الوظيفي', value: u.employee_number || '—', mono: true }
         ] },
         { title: 'بيانات التواصل', fields: [
           { label: 'البريد الإلكتروني', value: u.email, key: 'email', type: 'email', required: true, mono: true },

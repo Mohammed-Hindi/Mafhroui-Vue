@@ -1,0 +1,29 @@
+:root {
+  --scroll-thumb: color-mix(in srgb, var(--cell-active) 42%, var(--color-border));
+  --scroll-track: color-mix(in srgb, var(--color-border) 45%, var(--color-surface));
+}
+
+*::-webkit-scrollbar-corner { background: var(--scroll-track); }
+
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) var(--scroll-track); }
+  .tk-busy { scrollbar-color: transparent transparent; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  *::-webkit-scrollbar { width: 8px; height: 8px; }
+  *::-webkit-scrollbar-button { display: none; }
+  *::-webkit-scrollbar-track { border-radius: 0; background: var(--scroll-track); }
+  *::-webkit-scrollbar-thumb { min-width: 44px; min-height: 44px; border: 0; border-radius: 0; background: var(--scroll-thumb); }
+  *::-webkit-scrollbar-thumb:hover,
+  *::-webkit-scrollbar-thumb:active { background: var(--cell-active); }
+
+  [role="listbox"]::-webkit-scrollbar { width: 12px; }
+  [role="listbox"]::-webkit-scrollbar-track { margin-block: 4px; }
+  [role="listbox"]::-webkit-scrollbar-thumb { border: solid transparent; border-width: 0 4px; background-clip: padding-box; }
+  [role="listbox"]::-webkit-scrollbar-thumb:is(:hover, :active) { border-width: 0 3px; background-color: var(--cell-active); background-clip: padding-box; }
+  :is(#app-sidebar nav, [role="listbox"])::-webkit-scrollbar-track { background: transparent; }
+  #app-sidebar nav::-webkit-scrollbar { width: 4px; }
+  #app-sidebar nav::-webkit-scrollbar-thumb { background: var(--color-border); }
+  .tk-busy::-webkit-scrollbar-thumb { background: transparent; }
+}

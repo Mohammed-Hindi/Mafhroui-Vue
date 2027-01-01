@@ -20,7 +20,7 @@
           :class="['spk-opt', isPicked(s.id) && 'is-on']" @click="pick(s.id)"
         >
           <span class="spk-name">{{ s.name }}</span>
-          <span :class="['spk-degree', `is-${s.degree}`]">{{ DEGREE_LABELS[s.degree] || s.degree }}</span>
+          <span class="spk-degree">{{ DEGREE_LABELS[s.degree] || s.degree }}</span>
           <span class="spk-tick" aria-hidden="true"><Check :size="13" /></span>
         </button>
       </div>

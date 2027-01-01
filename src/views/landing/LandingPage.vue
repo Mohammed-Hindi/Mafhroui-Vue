@@ -1,7 +1,6 @@
 <template>
   <div>
     <HeroSection />
-    <DepartmentsSection />
     <FeaturedProjects :projects="featured" />
     <div id="features" class="scroll-mt-24">
       <RolesSection />
@@ -18,12 +17,11 @@ import HeroSection from '@/components/landing/HeroSection.vue'
 import FeaturedProjects from '@/components/landing/FeaturedProjects.vue'
 import RolesSection from '@/components/landing/RolesSection.vue'
 import HowItWorksSection from '@/components/landing/HowItWorksSection.vue'
-import DepartmentsSection from '@/components/landing/DepartmentsSection.vue'
 
 export default {
   name: 'LandingPage',
 
-  components: { HeroSection, FeaturedProjects, RolesSection, HowItWorksSection, DepartmentsSection },
+  components: { HeroSection, FeaturedProjects, RolesSection, HowItWorksSection },
 
   computed: {
     ...mapState(useLandingStore, ['featured'])

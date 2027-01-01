@@ -1,14 +1,20 @@
 <template>
   <div class="dash ads-page">
     <section class="dash-card ads-card">
-      <div class="gr-filters ads-filters">
+      <div class="dash-card-head">
+        <div class="wh-title">
+          <h3>الإعلانات والملفات الواردة</h3>
+          <p v-if="!loading">{{ items.length }} رسالة وصلتك</p>
+        </div>
+      </div>
+      <div class="gr-filters">
         <label class="gr-search">
           <Search :size="16" />
           <input v-model.trim="q" type="search" placeholder="بحث بالعنوان أو النص أو المرسل أو اسم الملف…">
         </label>
-        <BaseSelect v-model="kindFilter" class="ads-select" aria-label="النوع" placeholder="كل الأنواع" :options="typeOptions" />
-        <BaseSelect v-model="sender" class="ads-select" aria-label="المرسل" placeholder="كل المرسلين" include-placeholder-option :options="senders" />
-        <BaseSelect v-model="sort" class="ads-select" aria-label="الترتيب" :options="sortOptions" />
+        <FilterSelect v-model="kindFilter" aria-label="النوع" placeholder="كل الأنواع" :options="typeOptions" />
+        <FilterSelect v-model="sender" aria-label="المرسل" placeholder="كل المرسلين" include-placeholder-option :options="senders" />
+        <FilterSelect v-model="sort" aria-label="الترتيب" :options="sortOptions" />
       </div>
 
       <div class="ads-layout">
@@ -33,7 +39,7 @@
               <span class="ads-item-meta">
                 <span>{{ a.author?.name || '—' }}</span>
                 <span v-if="a.attachments?.length" class="ads-attach"><Paperclip :size="13" /> {{ a.attachments.length }}</span>
-                <span :class="['ads-state', TYPE[kind(a)].cls]">{{ TYPE[kind(a)].label }}</span>
+                <span class="ads-state cell-state">{{ TYPE[kind(a)].label }}</span>
               </span>
             </span>
           </button>
@@ -45,7 +51,7 @@
             <div class="ads-detail-title">
               <h3 class="portal-title">{{ titleOf(current) }}</h3>
               <span class="ads-detail-meta">
-                <span :class="['ads-state', TYPE[kind(current)].cls]">{{ TYPE[kind(current)].label }}</span>
+                <span class="ads-state cell-state">{{ TYPE[kind(current)].label }}</span>
                 <span class="dash-chip">من {{ current.author?.name || '—' }} · {{ when(current.created_at) }}</span>
               </span>
             </div>
@@ -100,23 +106,23 @@ import { markRaw } from 'vue'
 import { ArrowRight, FileText, Inbox, Megaphone, Paperclip, Search, Star } from 'lucide-vue-next'
 import UcasLogo from '@/components/icons/UcasLogo.vue'
 import AttachmentList from '@/components/shared/AttachmentList.vue'
-import BaseSelect from '@/components/ui/BaseSelect.vue'
+import FilterSelect from '@/components/ui/FilterSelect.vue'
 import api from '@/services/api'
 import { ROLE_LABELS } from '@/utils/constants'
 import { mapState } from 'pinia'
 import { useAuthStore } from '@/stores/auth.store'
 
 const TYPE = {
-  announcement: { label: 'إعلان', cls: 'is-answered', icon: markRaw(Megaphone) },
-  file: { label: 'ملف', cls: 'is-closed', icon: markRaw(FileText) },
-  rating: { label: 'تقييم', cls: 'is-awaiting', icon: markRaw(Star) }
+  announcement: { label: 'إعلان', icon: markRaw(Megaphone) },
+  file: { label: 'ملف', icon: markRaw(FileText) },
+  rating: { label: 'تقييم', icon: markRaw(Star) }
 }
 const rtf = new Intl.RelativeTimeFormat('ar-u-nu-latn', { numeric: 'auto' })
 
 export default {
   name: 'AnnouncementsDesk',
 
-  components: { ArrowRight, AttachmentList, BaseSelect, Inbox, Paperclip, Search, Star, UcasLogo },
+  components: { ArrowRight, AttachmentList, FilterSelect, Inbox, Paperclip, Search, Star, UcasLogo },
 
   data() {
     return {

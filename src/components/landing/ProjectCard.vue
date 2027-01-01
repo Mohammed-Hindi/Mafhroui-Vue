@@ -1,49 +1,26 @@
 <template>
-  <router-link :to="{ name: 'project-showcase', params: { id: project.id }, query: project.video_url ? { play: 1 } : {} }" class="us-pf">
-    <span class="us-pf-media">
-      <img v-if="project.cover" :src="project.cover" :alt="project.title" loading="lazy">
-      <span v-else class="us-pf-fallback" aria-hidden="true"><b>{{ project.title?.charAt(0) }}</b><UcasLogo :size="34" /></span>
-      <span v-if="project.program_name" class="us-pf-tag">{{ project.program_name }}</span>
-      <span class="us-pf-crown"><Crown :size="13" /> مرموق</span>
-      <span v-if="project.video_url" class="us-pf-play" aria-hidden="true"><Play :size="26" /></span>
-      <span class="us-pf-hover"><span>{{ project.video_url ? 'تشغيل الفيديو' : 'عرض المشروع' }} <ArrowLeft :size="16" /></span></span>
+  <router-link :to="{ name: 'project-showcase', params: { id: project.id }, query: project.video_url ? { play: 1 } : {} }" class="us-pick">
+    <span class="us-pick-media">
+      <img v-if="project.cover" :src="project.cover" alt="" loading="lazy">
+      <UcasLogo v-else :size="64" />
     </span>
-    <span class="us-pf-body">
-      <small class="us-pf-eyebrow">{{ [project.dept_name, project.degree, project.semester].filter(Boolean).join(' · ') }}</small>
-      <h3>{{ project.title }}</h3>
-      <p>{{ project.description || 'مشروع تخرج من مشاريع الكلية.' }}</p>
-      <span class="us-pf-meta">
-        <span v-if="project.members"><Users :size="15" /> {{ project.members }}</span>
-        <span><UserRound :size="15" /> {{ project.supervisor_name }}</span>
-      </span>
+    <span class="us-pick-body">
+      <small>{{ [project.program_name, project.degree, !compact && project.semester].filter(Boolean).join(' · ') }}</small>
+      <strong>{{ project.title }}</strong>
+      <span v-if="!compact && project.description" class="us-pick-desc">{{ project.description }}</span>
+      <span v-if="!compact && project.members">الفريق: {{ project.members }}</span>
+      <span>إشراف: {{ project.supervisor_name }}</span>
+      <span v-if="project.video_url" class="us-pick-video"><Play :size="14" /> مشاهدة الفيديو</span>
     </span>
   </router-link>
 </template>
 
 <script setup>
-import { ArrowLeft, Crown, Play, UserRound, Users } from 'lucide-vue-next'
+import { Play } from 'lucide-vue-next'
 import UcasLogo from '@/components/icons/UcasLogo.vue'
 
 defineProps({
-  project: { type: Object, required: true }
+  project: { type: Object, required: true },
+  compact: { type: Boolean, default: false }
 })
 </script>
-
-<style scoped>
-.us-pf-crown {
-  position: absolute;
-  top: 10px;
-  inset-inline-start: 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 9px;
-  border-radius: var(--radius-pill, 999px);
-  background: var(--color-warning-bg, #fff6e5);
-  color: var(--color-warning-text, #8a5a00);
-  font-size: 11.5px;
-  font-weight: 800;
-  box-shadow: inset 0 0 0 1px var(--color-warning, #e0a200);
-  z-index: 2;
-}
-</style>

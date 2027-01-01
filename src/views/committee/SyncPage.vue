@@ -24,14 +24,14 @@
           <div><h3>{{ plan.errors.length === 1 ? 'خطأ يمنع المزامنة' : `أخطاء تمنع المزامنة: ${plan.errors.length}` }}</h3><p>صحّحها في الملف وأعد رفعه، أو تجاوزها وزامن الباقي.</p></div>
           <label class="sy-switch"><input type="checkbox" :checked="options.skip_invalid" @change="setOption('skip_invalid', $event.target.checked)"><i /> <span>تجاوز الأخطاء ومزامنة الباقي</span></label>
         </header>
-        <ul class="sy-issues scrollbar-thin">
+        <ul class="sy-issues">
           <li v-for="e in plan.errors" :key="`${e.file}-${e.row}-${e.name}`"><b>{{ e.file }}<template v-if="e.row"> — صف {{ e.row }}</template></b> {{ e.name || e.number }}: {{ e.reasons.join(' ') }}</li>
         </ul>
       </section>
 
       <section v-if="plan.warnings.length" class="sy-card is-warning">
         <header class="sy-head"><div><h3>{{ plan.warnings.length === 1 ? 'تنبيه' : `${plan.warnings.length} تنبيهات` }}</h3><p>لا تمنع المزامنة، لكن راجعها.</p></div></header>
-        <ul class="sy-issues scrollbar-thin"><li v-for="w in plan.warnings" :key="w">{{ w }}</li></ul>
+        <ul class="sy-issues"><li v-for="w in plan.warnings" :key="w">{{ w }}</li></ul>
       </section>
 
       <section class="sy-card">
@@ -55,12 +55,14 @@
     <SyncHistory :items="history" @revert="toRevert = $event" />
 
     <BaseModal v-model="confirmOpen" title="اعتماد المزامنة" size="sm">
-      <ul class="sy-confirm">
+      <p class="sy-ask">هل تريد اعتماد المزامنة؟</p>
+      <p class="sy-text">{{ confirmLines.length ? 'عند الاعتماد يُنفَّذ التالي:' : 'لا توجد فروق بين الملفات والبيانات الحالية.' }}</p>
+      <ul v-if="confirmLines.length" class="sy-confirm">
         <li v-for="line in confirmLines" :key="line.text" :class="line.danger && 'is-danger'">{{ line.text }}</li>
       </ul>
       <template #footer>
-        <BaseButton variant="ghost" @click="confirmOpen = false">رجوع</BaseButton>
-        <BaseButton :icon="Check" :loading="saving" @click="apply">اعتماد</BaseButton>
+        <BaseButton variant="ghost" @click="confirmOpen = false">إلغاء</BaseButton>
+        <BaseButton :icon="Check" :loading="saving" @click="apply">نعم، اعتماد</BaseButton>
       </template>
     </BaseModal>
 
@@ -295,10 +297,6 @@ export default {
 .sy-members .is-leave { color: var(--color-error); }
 .sy-members .is-leave::before { content: "− "; }
 .sy-changes s { color: var(--color-text-400); }
-.sy-pill { display: inline-block; padding: 3px 10px; border-radius: 4px; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--color-text-600); background: var(--color-bg); }
-.sy-pill.is-added, .sy-pill.is-restored { color: var(--color-success); background: var(--color-success-bg); }
-.sy-pill.is-updated { color: var(--color-warning-text); background: var(--color-warning-bg); }
-.sy-pill.is-removed { color: var(--color-error); background: var(--color-error-bg); }
 
 .sy-bar { position: sticky; bottom: 0; z-index: 5; padding-inline-end: 84px !important; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 14px 20px; border-radius: 4px; background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-border), 0 -6px 16px color-mix(in srgb, var(--color-text-900) 6%, transparent); }
 .sy-bar p { font-size: 14px; font-weight: 700; color: var(--color-text-900); }

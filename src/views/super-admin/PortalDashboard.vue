@@ -28,7 +28,6 @@
 
     <section class="dash-kpis" aria-label="المؤشرات العامة">
       <router-link v-for="k in kpis" :key="k.label" :to="k.to" class="dash-kpi">
-        <span class="dash-kpi-ic"><component :is="k.icon" :size="18" /></span>
         <div class="dash-kpi-body">
           <b class="dash-kpi-val"><span v-if="loading" class="sk sa-stat-sk" /><CountUp v-else :value="k.value" /></b>
           <span class="dash-kpi-label">{{ k.label }}</span>
@@ -36,7 +35,6 @@
             <template v-for="(p, i) in k.split" :key="p.label"><span v-if="i" class="hm-sep">·</span>{{ p.label }} <b>{{ p.value }}</b></template>
           </span>
         </div>
-        <ArrowUpLeft :size="15" class="dash-kpi-go" aria-hidden="true" />
       </router-link>
     </section>
 
@@ -60,7 +58,7 @@
             <line class="ov-grid" x1="0" :x2="projectTrend.W" :y1="projectTrend.baseY" :y2="projectTrend.baseY" vector-effect="non-scaling-stroke" />
             <template v-if="!projectTrend.empty">
               <path class="ov-trend-area" :d="projectTrend.area" fill="url(#ovTrendFill)" />
-              <path class="ov-trend-line" :d="projectTrend.line" pathLength="1" vector-effect="non-scaling-stroke" />
+              <path class="ov-trend-line" :d="projectTrend.line" vector-effect="non-scaling-stroke" />
             </template>
           </svg>
           <ul class="ov-stats">
@@ -105,17 +103,17 @@
           <input v-model.trim="q" type="search" :placeholder="tab === 'sup' ? 'بحث باسم المشرف…' : 'بحث باسم المجموعة أو الطالب…'">
         </label>
         <template v-if="tab === 'sup'">
-          <BaseSelect v-model="specFilter" class="min-w-[170px]" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="specOptions" />
+          <BaseSelect v-model="specFilter" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="specOptions" />
           <button type="button" class="pbtn hm-report" :disabled="exporting || !supRows.length" @click="exportSupReport">
             <Printer :size="17" /> {{ exporting ? 'جارٍ التجهيز…' : 'تقرير المشرفين PDF' }}
           </button>
         </template>
         <template v-else>
-          <BaseSelect v-if="!isSup" v-model="fDept" class="min-w-[150px]" aria-label="القسم" placeholder="كل الأقسام" include-placeholder-option :options="statusDeptOptions" />
-          <BaseSelect v-if="!isSup" v-model="fSpec" class="min-w-[160px]" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="statusSpecOptions" />
-          <BaseSelect v-if="!isSup" v-model="fSup" class="min-w-[160px]" aria-label="المشرف" placeholder="كل المشرفين" include-placeholder-option value-key="id" label-key="name" :options="statusSupOptions" />
-          <BaseSelect v-model="genderFilter" class="min-w-[150px]" aria-label="طلاب / طالبات" placeholder="طلاب وطالبات" include-placeholder-option :options="genderOptions" />
-          <BaseSelect v-if="taskGroup" v-model="taskState" class="min-w-[140px]" aria-label="حالة المهمة" placeholder="كل الحالات" include-placeholder-option :options="taskStateOptions" />
+          <BaseSelect v-if="!isSup" v-model="fDept" aria-label="القسم" placeholder="كل الأقسام" include-placeholder-option :options="statusDeptOptions" />
+          <BaseSelect v-if="!isSup" v-model="fSpec" aria-label="التخصص" placeholder="كل التخصصات" include-placeholder-option :options="statusSpecOptions" />
+          <BaseSelect v-if="!isSup" v-model="fSup" aria-label="المشرف" placeholder="كل المشرفين" include-placeholder-option value-key="id" label-key="name" :options="statusSupOptions" />
+          <BaseSelect v-model="genderFilter" aria-label="طلاب / طالبات" placeholder="طلاب وطالبات" include-placeholder-option :options="genderOptions" />
+          <BaseSelect v-if="taskGroup" v-model="taskState" aria-label="حالة المهمة" placeholder="كل الحالات" include-placeholder-option :options="taskStateOptions" />
         </template>
       </div>
 
@@ -149,7 +147,7 @@
           <thead><tr><th>الشعبة</th><th data-rt-show>المشروع</th><th v-if="!isSup">المشرف</th><th class="hm-center">المهام</th><th>التقدّم</th><th class="hm-center">الحالة</th></tr></thead>
           <tbody>
             <tr v-for="g in statusGroups" :key="g.id" class="is-link" @click="taskGroup = g.id">
-              <td class="hm-strong">{{ g.name }} <span class="hm-muted">({{ shownMembers(g).length }})</span></td>
+              <td><span class="cell-chip" :title="`عدد الطلاب: ${shownMembers(g).length}`"><Users :size="14" />{{ g.name }} <b>{{ shownMembers(g).length }}</b></span></td>
               <td class="hm-muted" data-rt-show>{{ g.project || 'بدون مشروع' }}</td>
               <td v-if="!isSup" class="hm-muted">{{ supName(g.supId) }}</td>
               <td class="hm-center"><span class="mono">{{ g.done }}/{{ g.tasksTotal }}</span></td>
@@ -157,7 +155,7 @@
                 <span class="gr-progress is-flat"><span :class="levelClass(g.percentage)" :style="{ width: g.percentage + '%' }" /></span>
                 <span class="gr-pct">{{ g.percentage }}%</span>
               </td>
-              <td class="hm-center"><span :class="['ov-pill', groupStatus(g.percentage).cls]">{{ groupStatus(g.percentage).label }}</span></td>
+              <td class="hm-center"><span :class="['cell-state', groupStatus(g.percentage).tone]">{{ groupStatus(g.percentage).label }}</span></td>
             </tr>
             <SkeletonLoader v-if="loading" variant="table" :cols="isSup ? 5 : 6" :rows="6" />
             <tr v-else-if="!statusGroups.length"><td :colspan="isSup ? 5 : 6" class="gr-empty">لا توجد مجموعات مطابقة</td></tr>
@@ -218,12 +216,12 @@
                       <td class="hm-muted">{{ t.assignees }}</td>
                       <td><span class="mono">{{ t.issued }}</span></td>
                       <td><span class="mono">{{ t.due }}</span></td>
-                      <td><span :class="['rv-pill', STATE[t.state].pill]">{{ STATE[t.state].label }}</span></td>
+                      <td><span :class="['cell-state', STATE[t.state].tone]">{{ STATE[t.state].label }}</span></td>
                     </tr>
                     <tr v-if="openTask === t.id" class="hm-drop-row">
                       <td colspan="5">
                         <dl class="hm-task-detail">
-                          <div><dt>الحالة</dt><dd><span :class="['rv-pill', STATE[t.state].pill]">{{ STATE[t.state].label }}</span></dd></div>
+                          <div><dt>الحالة</dt><dd><span :class="['cell-state', STATE[t.state].tone]">{{ STATE[t.state].label }}</span></dd></div>
                           <div><dt>المكلّفون</dt><dd>{{ t.assignees }}</dd></div>
                           <div><dt>تاريخ الإصدار</dt><dd class="mono">{{ t.issued }}</dd></div>
                           <div><dt>موعد التسليم</dt><dd class="mono">{{ t.due }}</dd></div>
@@ -282,7 +280,7 @@
 import { reportFailure, reportRejected } from '@/utils/reportFailure'
 import { ref } from 'vue'
 import { mapState } from 'pinia'
-import { ChevronDown, Search, Printer, ArrowRight, ArrowUpLeft, Layers, GraduationCap, ListChecks, Gauge, UserCheck, Users } from 'lucide-vue-next'
+import { ChevronDown, Search, Printer, ArrowRight, Users } from 'lucide-vue-next'
 import CountUp from '@/components/ui/CountUp.vue'
 import { useAuthStore } from '@/stores/auth.store'
 import { useTeamsStore } from '@/stores/teams.store'
@@ -293,7 +291,6 @@ import api from '@/services/api'
 import { exportSupervisorsPdf } from '@/utils/ucasReports'
 import ProfileModal from '@/components/shared/ProfileModal.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
-import SlideTable from '@/components/ui/SlideTable.vue'
 
 const GENDER_OPTIONS = [{ value: 'male', label: 'طلاب' }, { value: 'female', label: 'طالبات' }]
 const TASK_STATE_OPTIONS = [{ value: 'done', label: 'مكتملة' }, { value: 'open', label: 'غير مكتملة' }, { value: 'late', label: 'متأخرة' }]
@@ -302,9 +299,9 @@ import { formatDateTime } from '@/utils/formatters'
 import { loadGroups, loadSupervisors, loadDashboardStats, normalizeTasks } from '@/services/adminData'
 
 const STATE = {
-  done: { label: 'مكتملة', pill: 'is-approved' },
-  open: { label: 'غير مكتملة', pill: 'is-pending' },
-  late: { label: 'متأخرة', pill: 'is-rejected' }
+  done: { label: 'مكتملة', tone: 'is-done' },
+  open: { label: 'غير مكتملة', tone: 'is-active' },
+  late: { label: 'متأخرة', tone: 'is-bad' }
 }
 
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0)
@@ -312,7 +309,7 @@ const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0)
 export default {
   name: 'PortalDashboard',
 
-  components: { ChevronDown, ArrowRight, ArrowUpLeft, CountUp, Search, Printer, ProfileModal, BaseSelect, SlideTable },
+  components: { ChevronDown, ArrowRight, CountUp, Search, Printer, ProfileModal, BaseSelect, Users },
 
   setup() {
     const root = ref(null)
@@ -389,11 +386,10 @@ export default {
 
     kpis() {
       const p = this.isSup ? '/supervisor' : '/committee'
-      const icons = this.isSup ? [Layers, GraduationCap, ListChecks, Gauge] : [Layers, GraduationCap, UserCheck, Users]
       const tos = this.isSup
         ? [`${p}/teams`, `${p}/teams`, `${p}/tasks`, `${p}/progress`]
         : [`${p}/teams`, `${p}/members`, `${p}/teams`, `${p}/members`]
-      return this.stats.map((s, i) => ({ ...s, icon: icons[i] || Layers, to: tos[i] || `${p}/teams` }))
+      return this.stats.map((s, i) => ({ ...s, to: tos[i] || `${p}/teams` }))
     },
 
     projectTrend() {
@@ -736,9 +732,9 @@ export default {
     },
 
     groupStatus(p) {
-      if (p >= 70) return { label: 'متقدّمة', cls: 'is-high' }
-      if (p >= 35) return { label: 'متوسّطة', cls: 'is-mid' }
-      return { label: 'متعثّرة', cls: 'is-low' }
+      if (p >= 70) return { label: 'متقدّمة', tone: 'is-done' }
+      if (p >= 35) return { label: 'متوسّطة', tone: 'is-active' }
+      return { label: 'متعثّرة', tone: 'is-bad' }
     },
 
     openProfile(kind, row) {

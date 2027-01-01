@@ -1,10 +1,10 @@
 import api from '@/services/api'
 
 export const REVIEW = {
-  pending_supervisor: { label: 'بانتظار موافقة المشرف', short: 'بانتظار المشرف', tone: 'is-pending' },
-  pending_committee: { label: 'بانتظار اعتماد لجنة الإشراف', short: 'بانتظار اللجنة', tone: 'is-pending' },
-  approved: { label: 'معتمد', short: 'معتمد', tone: 'is-approved' },
-  rejected: { label: 'مرفوض — يحتاج إعادة رفع', short: 'مرفوض', tone: 'is-rejected' },
+  pending_supervisor: { label: 'بانتظار موافقة المشرف', short: 'بانتظار المشرف', tone: 'is-active' },
+  pending_committee: { label: 'بانتظار اعتماد لجنة الإشراف', short: 'بانتظار اللجنة', tone: 'is-active' },
+  approved: { label: 'معتمد', short: 'معتمد', tone: 'is-done' },
+  rejected: { label: 'مرفوض — يحتاج إعادة رفع', short: 'مرفوض', tone: 'is-bad' },
   none: { label: 'لم يُرفع التقرير النهائي', short: 'لم يُرفع التقرير', tone: '' }
 }
 

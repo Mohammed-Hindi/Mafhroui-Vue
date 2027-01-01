@@ -5,44 +5,32 @@
         <Search :size="16" />
         <input :value="f.search" type="search" :placeholder="isSupervisor ? 'بحث بالمشروع أو الفريق أو الشعبة…' : 'بحث بالمشروع أو الفريق أو الشعبة أو المشرف…'" @input="onSearch($event.target.value)">
       </label>
-      <label class="gr-pick">
-        <select :value="f.status" class="gr-select" aria-label="الحالة" @change="setFilter('status', $event.target.value)">
-          <option v-for="t in tabs" :key="t.value" :value="t.value">{{ t.label }} ({{ count(t.value) }})</option>
-        </select>
-      </label>
-      <label v-if="isSupervisor" class="gr-pick">
-        <select :value="f.spec" class="gr-select" aria-label="التخصص" @change="setFilter('spec', $event.target.value)">
-          <option value="">كل التخصصات</option>
-          <option v-for="s in specs" :key="s" :value="s">{{ s }}</option>
-        </select>
-      </label>
-      <label v-if="!isSupervisor" class="gr-pick">
-        <select :value="f.degree" class="gr-select" aria-label="الدرجة" @change="setFilter('degree', $event.target.value)">
-          <option value="">دبلوم وبكالوريوس</option>
-          <option v-for="d in degreeOptions" :key="d.value" :value="d.value">{{ d.label }}</option>
-        </select>
-      </label>
-      <label class="gr-pick">
-        <select :value="f.gender" class="gr-select" aria-label="الفئة" @change="setFilter('gender', $event.target.value)">
-          <option v-for="g in genderOptions" :key="g.value" :value="g.value">{{ g.label }}</option>
-        </select>
-      </label>
-      <label v-if="!isSupervisor" class="gr-pick">
-        <select :value="f.supervisor_id" class="gr-select" aria-label="المشرف" @change="setFilter('supervisor_id', $event.target.value)">
-          <option value="">كل المشرفين</option>
-          <option v-for="s in supervisors" :key="s.id" :value="s.id">{{ s.name }}</option>
-        </select>
-      </label>
-      <label class="gr-pick gr-pick-rows">
-        <select :value="pageSize" class="gr-select" aria-label="عدد الصفوف" @change="pageSize = Number($event.target.value)">
-          <option value="25">عرض 25</option>
-          <option value="50">عرض 50</option>
-          <option value="100">عرض 100</option>
-        </select>
-      </label>
+      <FilterSelect :model-value="f.status" aria-label="الحالة" @change="setFilter('status', String($event))">
+        <option v-for="t in tabs" :key="t.value" :value="t.value">{{ t.label }} ({{ count(t.value) }})</option>
+      </FilterSelect>
+      <FilterSelect v-if="isSupervisor" :model-value="f.spec" aria-label="التخصص" @change="setFilter('spec', String($event))">
+        <option value="">كل التخصصات</option>
+        <option v-for="s in specs" :key="s" :value="s">{{ s }}</option>
+      </FilterSelect>
+      <FilterSelect v-if="!isSupervisor" :model-value="f.degree" aria-label="الدرجة" @change="setFilter('degree', String($event))">
+        <option value="">دبلوم وبكالوريوس</option>
+        <option v-for="d in degreeOptions" :key="d.value" :value="d.value">{{ d.label }}</option>
+      </FilterSelect>
+      <FilterSelect :model-value="f.gender" aria-label="الفئة" @change="setFilter('gender', String($event))">
+        <option v-for="g in genderOptions" :key="g.value" :value="g.value">{{ g.label }}</option>
+      </FilterSelect>
+      <FilterSelect v-if="!isSupervisor" :model-value="f.supervisor_id" aria-label="المشرف" @change="setFilter('supervisor_id', String($event))">
+        <option value="">كل المشرفين</option>
+        <option v-for="s in supervisors" :key="s.id" :value="s.id">{{ s.name }}</option>
+      </FilterSelect>
+      <FilterSelect :model-value="pageSize" aria-label="عدد الصفوف" @change="pageSize = Number($event)">
+        <option value="25">عرض 25</option>
+        <option value="50">عرض 50</option>
+        <option value="100">عرض 100</option>
+      </FilterSelect>
     </div>
 
-    <div :class="isSupervisor && 'sup-tall-slide'">
+    <div :class="['slide-table-host', isSupervisor && 'sup-tall-slide']">
       <SlideTable :rows="rows" :size="pageSize" label="المقترحات">
         <template #default="{ rows: slideRows }">
           <div class="gr-table-wrap">
@@ -55,15 +43,15 @@
               </thead>
               <tbody>
                 <tr v-for="p in slideRows" :key="p.id" class="gr-row" @click="open(p)">
-                  <td class="hm-center"><span class="ev-sec-chip">{{ p.team?.section ? `شعبة ${p.team.section}` : '—' }}</span></td>
+                  <td class="hm-center"><span class="cell-chip">{{ p.team?.section ? `شعبة ${p.team.section}` : '—' }}</span></td>
                   <td><span class="gr-name">{{ p.name }}</span></td>
-                  <td>{{ p.team?.name || '—' }}</td>
+                  <td class="cell-team">{{ p.team?.name || '—' }}</td>
                   <td v-if="!isSupervisor">{{ p.supervisor?.name || '—' }}</td>
                   <td>{{ DEGREES[p.degree] || '—' }}</td>
                   <td><span class="mono">{{ day(p.created_at) }}</span></td>
-                  <td><span :class="['rv-pill', STATUS[p.status].pill]">{{ STATUS[p.status].label }}</span></td>
-                  <td><span :class="['pr-count', rejectCount(p) && 'is-bad']">{{ rejectCount(p) }}</span></td>
-                  <td @click.stop><button type="button" class="pbtn is-cyan is-sm" @click="openFile(`/proposals/${p.id}/download`)"><Eye :size="15" /> عرض المقترح</button></td>
+                  <td><span :class="['cell-state', STATUS[p.status].tone]">{{ STATUS[p.status].label }}</span></td>
+                  <td><span :class="['cell-state', rejectCount(p) && 'is-bad']">{{ rejectCount(p) }}</span></td>
+                  <td @click.stop><button type="button" class="pbtn is-outline is-sm" @click="openFile(`/proposals/${p.id}/download`)"><Eye :size="15" /> عرض المقترح</button></td>
                 </tr>
                 <SkeletonLoader v-if="loading && !rows.length" variant="table" :cols="isSupervisor ? 8 : 9" :rows="5" />
                 <tr v-else-if="!rows.length"><td :colspan="isSupervisor ? 8 : 9" class="gr-empty">لا توجد مقترحات مطابقة</td></tr>
@@ -90,7 +78,7 @@
           <div class="prd-title">
             <span class="prd-hero-line">
               <b>{{ view.p.team?.name || '—' }}</b>
-              <span :class="['rv-pill', STATUS[view.p.status].pill]">{{ STATUS[view.p.status].label }}</span>
+              <span :class="['cell-state', STATUS[view.p.status].tone]">{{ STATUS[view.p.status].label }}</span>
             </span>
             <span class="prd-hero-chips">
               <button v-if="view.p.supervisor" type="button" class="prd-sup-link" :class="supOpen && 'is-open'" :aria-expanded="supOpen" @click="supOpen = !supOpen"><UserRound :size="13" /> {{ view.p.supervisor.name }}</button>
@@ -128,9 +116,9 @@
             </dl>
             <ul class="prd-sup-groups">
               <li v-for="g in supInfo.groups" :key="g.id" :class="g.id === view.p.id && 'is-current'">
-                <span class="ev-sec-chip">شعبة {{ g.section }}</span>
+                <span class="cell-chip">شعبة {{ g.section }}</span>
                 <span class="prd-sup-proj">{{ g.project }}</span>
-                <span :class="['rv-pill', STATUS[g.status].pill]">{{ STATUS[g.status].label }}</span>
+                <span :class="['cell-state', STATUS[g.status].tone]">{{ STATUS[g.status].label }}</span>
               </li>
             </ul>
           </section>
@@ -139,7 +127,7 @@
             <header>
               <span class="prd-verdict-ic"><component :is="view.p.status === 'approved' ? CheckCircle2 : view.p.status === 'pending' ? Hourglass : view.p.status === 'changes' ? PencilLine : XCircle" :size="20" /></span>
               <b>{{ { approved: 'تفاصيل الاعتماد', rejected: 'تفاصيل الرفض', changes: 'تفاصيل طلب التعديل', pending: 'قرار المقترح' }[view.p.status] }}</b>
-              <span :class="['rv-pill', STATUS[view.p.status].pill]">{{ STATUS[view.p.status].label }}</span>
+              <span :class="['cell-state', STATUS[view.p.status].tone]">{{ STATUS[view.p.status].label }}</span>
             </header>
             <dl v-if="view.p.status !== 'pending'">
               <div><dt>{{ view.p.status === 'approved' ? 'اعتمده' : 'راجعه' }}</dt><dd>{{ view.p.reviewed_by?.name || '—' }}</dd></div>
@@ -174,7 +162,7 @@
                 <header>
                   <span class="pr-attempt-no">{{ i + 1 }}</span>
                   <b>المحاولة {{ i + 1 }}</b>
-                  <span :class="['rv-pill', r.changes ? 'is-pending' : 'is-rejected']">{{ r.changes ? 'طلب تعديل' : 'رفض' }}</span>
+                  <span :class="['cell-state', r.changes ? 'is-active' : 'is-bad']">{{ r.changes ? 'طلب تعديل' : 'رفض' }}</span>
                   <time>{{ r.at }}</time>
                 </header>
                 <p class="pr-reject-reason">{{ r.reason || 'بدون سبب مذكور' }}</p>
@@ -192,7 +180,7 @@
                   <header>
                     <span class="pr-attempt-no">{{ r.no }}</span>
                     <b>التقرير — نسخة {{ r.no }}</b>
-                    <span class="rv-pill is-rejected">رفض {{ rejectedBy(r.info) }}</span>
+                    <span class="cell-state is-bad">رفض {{ rejectedBy(r.info) }}</span>
                     <time>{{ day(r.created_at) }}</time>
                   </header>
                   <p class="pr-reject-reason">{{ r.info.review_note || 'بدون سبب مذكور' }}</p>
@@ -215,7 +203,7 @@
                   <b>{{ r.status === 'approved' ? 'التقرير المعتمد' : 'بانتظار موافقتك' }} <small class="pt-muted">نسخة {{ r.no }}</small></b>
                   <span class="pt-muted">{{ day(r.created_at) }} · رفعه {{ r.uploaded_by || '—' }}</span>
                   <span v-if="reportInfo(r)" class="pr-review">
-                    <span :class="['rv-pill', REVIEW[reportInfo(r).review_status || 'pending_supervisor']?.tone]">{{ REVIEW[reportInfo(r).review_status || 'pending_supervisor']?.label }}</span>
+                    <span :class="['cell-state', REVIEW[reportInfo(r).review_status || 'pending_supervisor']?.tone]">{{ REVIEW[reportInfo(r).review_status || 'pending_supervisor']?.label }}</span>
                     <span v-if="reportInfo(r).supervisor_reviewer" class="pt-muted">اعتماد المشرف: {{ reportInfo(r).supervisor_reviewer.name }}</span>
                     <span v-if="reportInfo(r).committee_reviewer" class="pt-muted">اعتماد اللجنة: {{ reportInfo(r).committee_reviewer.name }}</span>
                     <span v-if="reportInfo(r).review_note" class="pt-muted">الملاحظة: {{ reportInfo(r).review_note }}</span>
@@ -246,6 +234,7 @@
 </template>
 
 <script>
+import FilterSelect from '@/components/ui/FilterSelect.vue'
 import { reportFailure } from '@/utils/reportFailure'
 import { markRaw } from 'vue'
 import { Search, X, Check, Eye, FileText, PencilLine, ChevronLeft, ChevronRight, Layers, Hourglass, CheckCircle2, XCircle, UserRound, GraduationCap } from 'lucide-vue-next'
@@ -261,10 +250,10 @@ import { mapState } from 'pinia'
 import { useAuthStore } from '@/stores/auth.store'
 
 const STATUS = {
-  pending: { label: 'قيد المراجعة', pill: 'is-pending' },
-  approved: { label: 'معتمد', pill: 'is-approved' },
-  changes: { label: 'يحتاج تعديل', pill: 'is-changes' },
-  rejected: { label: 'مرفوض', pill: 'is-rejected' }
+  pending: { label: 'قيد المراجعة', tone: 'is-active' },
+  approved: { label: 'معتمد', tone: 'is-done' },
+  changes: { label: 'يحتاج تعديل', tone: 'is-bad' },
+  rejected: { label: 'مرفوض', tone: 'is-bad' }
 }
 const CHANGES_PREFIX = PROPOSAL_CHANGES_PREFIX
 const MAX_ATTEMPTS = 3
@@ -276,7 +265,7 @@ const fmt = (v) => (v ? new Date(v).toLocaleString('ar-EG-u-nu-latn', { dateStyl
 export default {
   name: 'ProposalsReview',
 
-  components: { Search, X, Check, Eye, FileText, PencilLine, ChevronLeft, ChevronRight, XCircle, UserRound, GraduationCap, BaseModal, SlideTable },
+  components: { FilterSelect, Search, X, Check, Eye, FileText, PencilLine, ChevronLeft, ChevronRight, XCircle, UserRound, GraduationCap, BaseModal, SlideTable },
 
   data() {
     return {

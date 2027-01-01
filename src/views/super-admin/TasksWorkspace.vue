@@ -1,36 +1,31 @@
 <template>
   <div class="tk">
     <section class="dash-card">
-      <div v-if="!isSupervisor" class="dash-card-head">
-        <h3>المهام</h3>
-        <div class="tk-head-tools">
+      <div class="dash-card-head">
+        <div class="wh-title">
+          <h3>{{ isSupervisor ? 'مهام كل المجموعات' : 'كل المهام' }}</h3>
+          <p>{{ counts.all ?? 0 }} مهمة، منها {{ counts.done ?? 0 }} مكتملة و{{ counts.late ?? 0 }} متأخرة</p>
+        </div>
+        <div class="wh-actions">
           <button type="button" class="pbtn is-green" @click="openComposer"><Plus :size="16" /> مهمة جديدة</button>
         </div>
       </div>
 
-      <div :class="isSupervisor && 'tk-toolbar'">
-      <div class="gr-filters tk-filters">
+      <div class="gr-filters">
         <label class="gr-search">
           <Search :size="16" />
           <input v-model.trim="q" type="search" placeholder="بحث بعنوان المهمة أو المكلّف…">
         </label>
-        <div class="ab-viewtog" role="group" aria-label="طريقة العرض">
-          <button type="button" :class="['ab-viewtog-btn', view === 'board' && 'is-active']" :aria-pressed="view === 'board'" title="لوحة" @click="view = 'board'"><Columns3 :size="17" /></button>
-          <button type="button" :class="['ab-viewtog-btn', view === 'list' && 'is-active']" :aria-pressed="view === 'list'" title="قائمة" @click="view = 'list'"><List :size="17" /></button>
-        </div>
-        <BaseSelect v-model="fStatus" class="tk-filter" placeholder="الحالة" :options="statusOptions" />
-        <BaseSelect v-if="isAdmin" v-model="fCommittee" class="tk-filter" placeholder="لجنة الإشراف" include-placeholder-option :options="committeeOptions" />
-        <BaseSelect v-if="!isStaff && !isSupervisor" v-model="fSup" class="tk-filter" placeholder="كل المشرفين" include-placeholder-option :options="supervisorOptions" />
-        <BaseSelect v-if="!isStaff" v-model="fGroup" class="tk-filter" placeholder="كل المجموعات" include-placeholder-option value-key="id" label-key="label" :options="groupOptions" />
-        <BaseSelect v-if="!isStaff && !isSupervisor" v-model="fDegree" class="tk-filter" placeholder="كل الدرجات" include-placeholder-option :options="degreeOptions" />
-        <BaseSelect v-if="!isStaff" v-model="fDept" class="tk-filter" placeholder="كل الأقسام" include-placeholder-option :options="deptOptions" />
-        <BaseSelect v-if="!isStaff" v-model="fSpec" class="tk-filter" placeholder="كل التخصصات" include-placeholder-option value-key="id" label-key="name" :options="specOptions" />
-        <BaseSelect v-if="isSupervisor" v-model="fGender" class="tk-filter" placeholder="طلاب وطالبات" include-placeholder-option :options="[{ value: 'male', label: 'طلاب' }, { value: 'female', label: 'طالبات' }]" />
-        <BaseSelect v-if="view === 'list'" v-model="pageSize" class="tk-filter tk-filter-size" aria-label="عدد الصفوف" :options="pageSizeOptions" />
-      </div>
-      <div v-if="isSupervisor" class="tk-filters-actions">
-        <button type="button" class="pbtn is-green" @click="openComposer"><Plus :size="16" /> مهمة جديدة</button>
-      </div>
+        <FilterSelect v-model="fStatus" placeholder="الحالة" :options="statusOptions" />
+        <FilterSelect v-if="isAdmin" v-model="fCommittee" placeholder="لجنة الإشراف" include-placeholder-option :options="committeeOptions" />
+        <FilterSelect v-if="!isStaff && !isSupervisor" v-model="fSup" placeholder="كل المشرفين" include-placeholder-option :options="supervisorOptions" />
+        <FilterSelect v-if="!isStaff" v-model="fGroup" placeholder="كل المجموعات" include-placeholder-option value-key="id" label-key="label" :options="groupOptions" />
+        <FilterSelect v-if="!isStaff && !isSupervisor" v-model="fDegree" placeholder="كل الدرجات" include-placeholder-option :options="degreeOptions" />
+        <FilterSelect v-if="!isStaff" v-model="fDept" placeholder="كل الأقسام" include-placeholder-option :options="deptOptions" />
+        <FilterSelect v-if="!isStaff" v-model="fSpec" placeholder="كل التخصصات" include-placeholder-option value-key="id" label-key="name" :options="specOptions" />
+        <FilterSelect v-if="isSupervisor" v-model="fGender" placeholder="طلاب وطالبات" include-placeholder-option :options="[{ value: 'male', label: 'طلاب' }, { value: 'female', label: 'طالبات' }]" />
+        <FilterSelect v-model="view" aria-label="طريقة العرض" :options="viewOptions" />
+        <FilterSelect v-if="view === 'list'" v-model="pageSize" aria-label="عدد الصفوف" :options="pageSizeOptions" />
       </div>
 
       <SkeletonLoader v-if="!loaded" variant="cards" :rows="6" />
@@ -57,15 +52,15 @@
                   </td>
                   <td v-if="isStaff" class="hm-center">{{ t.sup }}</td>
                   <td v-else class="hm-center">
-                    <div>{{ t.group }}</div>
-                    <div class="pt-muted">{{ t.sup }}</div>
+                    <span class="cell-chip">{{ t.group }}</span>
+                    <span class="cell-sub">{{ t.sup }}</span>
                   </td>
                   <td v-if="!isStaff" class="hm-center"><span class="tk-people" :title="names(t)"><span v-for="a in t.assignees.slice(0, 3)" :key="a.id" class="tk-avatar">{{ initials(a.name) }}</span><span v-if="t.assignees.length > 3" class="tk-avatar is-more">+{{ t.assignees.length - 3 }}</span><span v-if="!t.assignees.length" class="pt-muted">كل الفريق</span></span></td>
                   <td class="hm-center tk-nowrap">
                     <div class="mono">{{ t.due ? formatDate(t.due) : '—' }}</div>
                     <div :class="['tk-due', dueTone(t)]">{{ dueLabel(t) }}</div>
                   </td>
-                  <td class="hm-center"><span :class="['tk-status', `is-${state(t)}`]">{{ stateLabel(t) }}</span></td>
+                  <td class="hm-center"><span :class="['cell-state', taskTone(t.status, state(t) === 'late')]">{{ stateLabel(t) }}</span></td>
                 </tr>
                 <tr v-if="!rows.length"><td :colspan="isStaff ? 4 : 5" class="gr-empty">{{ hasFilters ? 'لا توجد مهام مطابقة للفلاتر' : 'لا توجد مهام بعد — ابدأ بإنشاء مهمة جديدة' }}</td></tr>
               </tbody>
@@ -87,10 +82,10 @@
               <article v-for="t in col.items" :key="t.id" class="tk-card" tabindex="0" @click="detail = t" @keydown.enter="detail = t">
                 <b>{{ t.title }}</b>
                 <span class="pt-muted">{{ isStaff ? t.sup : `${t.group} · ${t.sup}` }}</span>
-                <span class="tk-card-who"><Users :size="13" /> {{ names(t) }}</span>
+                <span class="tk-card-who" :title="names(t)"><Users :size="13" /> {{ briefNames(t.assignees, 'كل أعضاء المجموعة') }}</span>
                 <footer>
                   <span :class="['tk-due', dueTone(t)]"><CalendarDays :size="13" /> {{ t.due ? dueLabel(t) : 'بلا موعد' }}</span>
-                  <span :class="['tk-status', `is-${state(t)}`]">{{ stateLabel(t) }}</span>
+                  <span :class="['cell-state', taskTone(t.status, state(t) === 'late')]">{{ stateLabel(t) }}</span>
                 </footer>
                 <AttachmentList :files="t.files" compact class="tk-attach" />
                 <button v-if="canSeeLog(t)" type="button" class="tk-card-more" :aria-expanded="!!info[t.id]" @click.stop="toggleInfo(t)">
@@ -246,9 +241,9 @@
 
 <script>
 import { reportFailure, reportRejected } from '@/utils/reportFailure'
-import { Check, Paperclip, CalendarDays, ChevronDown, Columns3, History, List, Plus, Search, Send, Users, X } from 'lucide-vue-next'
+import { Check, Paperclip, CalendarDays, ChevronDown, History, Plus, Search, Send, Users, X } from 'lucide-vue-next'
 import BaseModal from '@/components/ui/BaseModal.vue'
-import BaseSelect from '@/components/ui/BaseSelect.vue'
+import FilterSelect from '@/components/ui/FilterSelect.vue'
 import ChannelPicker from '@/components/shared/ChannelPicker.vue'
 import AttachmentList from '@/components/shared/AttachmentList.vue'
 import FileDropzone from '@/components/shared/FileDropzone.vue'
@@ -263,8 +258,8 @@ import { useAuthStore } from '@/stores/auth.store'
 import { useTeamsStore } from '@/stores/teams.store'
 import { notifyExternal } from '@/services/announcements'
 import { toFormData } from '@/services/files'
-import { formatDate, initials } from '@/utils/formatters'
-import { DEGREES, completedBy, describeTaskEvent } from '@/utils/progressData'
+import { briefNames, dayLabel, daysCount, formatDate, initials } from '@/utils/formatters'
+import { DEGREES, completedBy, describeTaskEvent, taskTone } from '@/utils/progressData'
 
 const STATUSES = [
   { value: 'pending', label: 'لم تبدأ' },
@@ -278,7 +273,7 @@ const emptyForm = () => ({ title: '', description: '', due: '', files: [], assig
 export default {
   name: 'TasksWorkspace',
 
-  components: { AttachmentList, BaseModal, BaseSelect, ChannelPicker, FileDropzone, GroupPicker, SlideTable, TaskDetailModal, TemplatePicker, Check, Paperclip, CalendarDays, ChevronDown, Columns3, History, List, Plus, Search, Send, Users, X },
+  components: { AttachmentList, BaseModal, ChannelPicker, FileDropzone, FilterSelect, GroupPicker, SlideTable, TaskDetailModal, TemplatePicker, Check, Paperclip, CalendarDays, ChevronDown, History, Plus, Search, Send, Users, X },
 
   props: {
     groups: { type: Array, default: () => [] }
@@ -296,6 +291,7 @@ export default {
       counts: {},
       reqId: 0,
       view: 'board',
+      viewOptions: [{ value: 'board', label: 'عرض لوحة' }, { value: 'list', label: 'عرض قائمة' }],
       pageSize: 25,
       pageSizeOptions: [
         { value: 25, label: 'عرض 25' },
@@ -632,8 +628,8 @@ export default {
       if (!t.due) return 'بلا موعد'
       if (t.status === 'done') return 'مكتملة'
       const d = this.dueDays(t)
-      if (d < 0) return `متأخرة ${-d} يوم`
-      return d === 0 ? 'اليوم' : d === 1 ? 'غدًا' : `بعد ${d} أيام`
+      if (d < 0) return `متأخرة ${daysCount(-d)}`
+      return dayLabel(d)
     },
 
     dueTone(t) {
@@ -641,6 +637,9 @@ export default {
       const d = this.dueDays(t)
       return d < 0 ? 'is-late' : d <= 2 ? 'is-soon' : ''
     },
+
+    briefNames,
+    taskTone,
 
     names(t) {
       return t.assignees.map((a) => a.name).join('، ') || 'كل أعضاء المجموعة'

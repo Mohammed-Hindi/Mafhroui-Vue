@@ -32,7 +32,7 @@
       <BaseSelect v-model="specFilter" class="min-w-[170px]" placeholder="جميع التخصصات" include-placeholder-option :options="specializationOptions" />
     </div>
 
-    <GroupsRegister v-if="isSuperAdmin" @open-trashed="openTrashed">
+    <GroupsRegister v-if="isSuperAdmin" ref="register" @open-trashed="openTrashed">
       <template v-if="userRole === 'super_admin'" #actions>
         <BaseButton :icon="UserPlus" @click="openAddStudent">إضافة طالب</BaseButton>
         <BaseButton variant="outline" :icon="UserPlus" @click="openAddSupervisor">إضافة مشرف</BaseButton>
@@ -103,7 +103,7 @@
 
         <div class="sm:col-span-2 pt-2 mt-1 border-t border-dashed border-border">
           <label class="flex items-center gap-2 text-body-sm font-bold text-text-900 cursor-pointer">
-            <input v-model="addStudentForm.createTeam" type="checkbox" class="mf-chk">
+            <input v-model="addStudentForm.createTeam" type="checkbox">
             إنشاء فريق جديد لهذا الطالب
           </label>
         </div>
@@ -113,7 +113,7 @@
           <BaseSelect v-model="addStudentForm.supervisor_id" label="المشرف" placeholder="اختاري المشرف" :options="supervisorOptions" class="sm:col-span-2" />
           <div class="sm:col-span-2">
             <label class="block mb-1.5 text-label font-semibold text-text-700">ضمّ طلاب غير منتسبين للفريق (اختياري — حتى 3)</label>
-            <div v-if="unassignedStudents.length" class="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-1 scrollbar-thin">
+            <div v-if="unassignedStudents.length" class="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-1">
               <button
                 v-for="s in unassignedStudents" :key="s.id" type="button"
                 class="px-3 h-8 rounded-sm border text-caption font-bold transition-colors duration-fast"
@@ -222,10 +222,10 @@
       </template>
     </BaseModal>
 
-    <BaseModal v-model="trashedModal" title="المجموعات المحذوفة" description="استرجعي أي مجموعة حُذفت بالخطأ" size="lg">
+    <BaseModal v-model="trashedModal" title="المجموعات المحذوفة" description="يمكن استرجاع أي مجموعة حُذفت بالخطأ" size="lg">
       <SkeletonLoader v-if="trashedTeamsLoading" :rows="3" height="60px" />
       <EmptyState v-else-if="!trashedTeamsForDisplay.length" title="لا توجد مجموعات محذوفة" description="كل المجموعات المحذوفة ستظهر هنا وبإمكانك استرجاعها." />
-      <div v-else class="flex flex-col gap-2 max-h-96 overflow-y-auto scrollbar-thin">
+      <div v-else class="flex flex-col gap-2 max-h-96 overflow-y-auto">
         <div v-for="group in trashedTeamsForDisplay" :key="group.id" class="flex items-center justify-between gap-3 p-3 rounded-sm border border-border bg-bg">
           <div class="min-w-0">
             <div class="font-bold text-text-900 truncate">{{ group.name }}</div>
@@ -279,7 +279,7 @@ const emptySupervisorForm = () => ({ name: '', employee_number: '', email: '', w
 export default {
   name: 'CommitteeTeamsPage',
 
-  components: { Search, ChevronLeft, MessageCircle, Mail, Pencil, Trash2, BaseButton, BaseSelect, BaseInput, BaseBadge, BaseModal, EmptyState, SkeletonLoader, Pagination, EmailComposeModal, TeamMembersPanel, GroupsRegister, ProjectTypes },
+  components: { Search, ChevronLeft, MessageCircle, Mail, Pencil, Trash2, BaseButton, BaseSelect, BaseInput, BaseBadge, BaseModal, EmptyState, SkeletonLoader, Pagination, EmailComposeModal, TeamMembersPanel, GroupsRegister, ProjectTypes, AlertCircle },
 
   data() {
     return {
@@ -446,6 +446,28 @@ export default {
   methods: {
     ...mapActions(useTeamsStore, ['fetchTeams', 'fetchSpecializations', 'specializationName', 'createTeam', 'updateTeam', 'deleteTeam', 'addTeamMember', 'removeTeamMember', 'updateTeamLeader', 'fetchTrashedTeams', 'restoreTeam']),
     ...mapActions(useUsersStore, ['fetchUsers', 'createUser', 'updateUser', 'setUserPassword']),
+
+    async openTrashed() {
+      this.trashedModal = true
+      try {
+        await this.fetchTrashedTeams()
+      } catch (err) {
+        reportFailure('تعذّر تحميل المجموعات المحذوفة')(err)
+      }
+    },
+
+    async confirmRestore(group) {
+      this.restoringId = group.id
+      try {
+        await this.restoreTeam(group.id)
+        this.$toast?.success(`تم استرجاع ${group.name}`)
+        await this.$refs.register?.refresh()
+      } catch (err) {
+        reportFailure('تعذّر استرجاع المجموعة')(err)
+      } finally {
+        this.restoringId = null
+      }
+    },
 
     focusFromQuery() {
       const id = Number(this.$route.query.focus)
@@ -626,7 +648,7 @@ export default {
     sendMailAll() {
       const emails = this.groups.flatMap((g) => g.members.map((m) => m.mail))
       const url = `https://mail.google.com/mail/?view=cm&fs=1&bcc=${encodeURIComponent(emails.join(','))}&su=${encodeURIComponent('تعميم لطلاب مشاريع التخرج')}`
-      window.open(url, '_blank')
+      window.open(url, '_blank', 'noopener')
     },
 
     async exportExcel() {
@@ -692,30 +714,4 @@ export default {
 
 .mf-import svg { color: var(--ucas-blue); }
 
-.mf-chk {
-  appearance: none;
-  position: relative;
-  flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  background: var(--color-surface);
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-.mf-chk:hover { border-color: var(--ucas-blue); }
-.mf-chk:checked { background: var(--ucas-blue); border-color: var(--ucas-blue); }
-.mf-chk:checked::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 4px;
-  height: 8px;
-  margin: -6px 0 0 -2px;
-  border: solid #fff;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
 </style>

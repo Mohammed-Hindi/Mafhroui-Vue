@@ -5,6 +5,9 @@ export const DEGREES = { diploma: 'دبلوم', bachelor: 'بكالوريوس' }
 export const GENDERS = { male: 'طالب', female: 'طالبة' }
 export const REGIONS = { gaza: 'غزة', middle: 'وسط غزة', south: 'الجنوب' }
 export const PROJECT_STATUS = { proposed: 'مقترح', in_progress: 'قيد التنفيذ', completed: 'مكتمل' }
+const TASK_TONE = { in_progress: 'is-active', review: 'is-active', done: 'is-done' }
+export const taskTone = (status, late = false) => (late ? 'is-bad' : TASK_TONE[status] || '')
+
 export const TASK_STATUS = { todo: 'لم تبدأ', pending: 'لم تبدأ', in_progress: 'قيد التنفيذ', review: 'قيد المراجعة', done: 'مكتملة' }
 const TASK_ACTIONS = { create: 'أنشأ المهمة', delete: 'حذف المهمة', restore: 'استرجع المهمة', force_delete: 'حذف المهمة نهائيًا', update: 'عدّل المهمة' }
 
@@ -60,7 +63,6 @@ async function loadProgressGroups() {
           total: p.total ?? 0,
           done: p.done ?? 0,
           percentage: Math.round(p.percentage ?? 0),
-          evaluation: p.evaluation ?? null,
           archived: !!s.deleted_at,
           lastActive: s.tokens_max_last_used_at || null
         }

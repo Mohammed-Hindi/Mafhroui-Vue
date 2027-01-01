@@ -5,7 +5,7 @@
     <section v-else-if="!proposalApproved" class="dash-card sp-card">
       <div class="dash-card-head">
         <h3 class="portal-title">المقترح المشروع</h3>
-        <span :class="['rv-pill', proposalState.pill]">{{ proposalState.label }}</span>
+        <span :class="['cell-state', proposalState.tone]">{{ proposalState.label }}</span>
       </div>
 
       <p v-if="proposal?.status === 'rejected'" :class="['palert', changesRequested ? 'is-info' : 'is-error']">
@@ -104,7 +104,7 @@
               <dt>اسم المشروع</dt><dd>{{ proposal.name || '—' }}</dd>
               <dt>نوع المشروع</dt><dd>{{ projectTypes.join('، ') || '—' }}</dd>
               <dt>آخر تحديث</dt><dd class="mono">{{ day(proposal.updated_at) }}</dd>
-              <dt>المحاولات المتبقية</dt><dd><span :class="['pr-count', !attemptsLeft && 'is-bad']">{{ attemptsLeft }}</span> من {{ MAX_ATTEMPTS }}</dd>
+              <dt>المحاولات المتبقية</dt><dd><span :class="['cell-state', attemptsLeft ? 'is-done' : 'is-bad']">{{ attemptsLeft }}</span> من {{ MAX_ATTEMPTS }}</dd>
             </dl>
           </div>
         </section>
@@ -128,7 +128,7 @@
     <section v-else class="dash-card sp-card">
       <div class="dash-card-head">
         <h3 class="portal-title">التقرير النهائي للمشروع</h3>
-        <span class="rv-pill is-approved">المقترح معتمد</span>
+        <span class="cell-state is-done">المقترح معتمد</span>
       </div>
 
       <section class="tk-sec sp-approved">
@@ -212,7 +212,7 @@
             <li v-if="finalReport.video_url">
               <PlayCircle :size="20" />
               <span><b>فيديو العرض</b><small class="pt-muted mono sp-link">{{ finalReport.video_url }}</small></span>
-              <a :href="finalReport.video_url" target="_blank" rel="noopener" class="pbtn is-outline is-sm">مشاهدة</a>
+              <a :href="safeUrl(finalReport.video_url) || undefined" target="_blank" rel="noopener" class="pbtn is-outline is-sm">مشاهدة</a>
             </li>
             <li>
               <FileArchive :size="20" />
@@ -240,15 +240,17 @@ import { PROJECT_TYPES, PROPOSAL_CHANGES_PREFIX, isOtherType } from '@/utils/con
 import { proposalPdfFile } from '@/utils/ucasReports'
 import { useTeamsStore } from '@/stores/teams.store'
 import { useAuthStore } from '@/stores/auth.store'
+import { IMAGE_TYPES, fileProblem } from '@/utils/uploadRules'
+import { safeUrl } from '@/utils/safeUrl'
 
 const MAX_ATTEMPTS = 3
 
 const PROPOSAL_STATE = {
-  none: { label: 'لم يُرسل بعد', pill: '' },
-  pending: { label: 'قيد المراجعة', pill: 'is-pending' },
-  approved: { label: 'معتمد', pill: 'is-approved' },
-  changes: { label: 'يحتاج تعديل', pill: 'is-changes' },
-  rejected: { label: 'مرفوض', pill: 'is-rejected' }
+  none: { label: 'لم يُرسل بعد' },
+  pending: { label: 'قيد المراجعة', tone: 'is-active' },
+  approved: { label: 'معتمد', tone: 'is-done' },
+  changes: { label: 'يحتاج تعديل', tone: 'is-bad' },
+  rejected: { label: 'مرفوض', tone: 'is-bad' }
 }
 
 export default {
@@ -393,23 +395,24 @@ export default {
   },
 
   methods: {
-    pickCover(e) {
+    async pickCover(e) {
       const file = e.target.files?.[0]
       e.target.value = ''
       if (!file) return
-      this.coverError = !/^image\/(png|jpeg|webp)$/.test(file.type) ? 'اختر صورة PNG أو JPG أو WEBP' : file.size > 5 * 1024 * 1024 ? 'حجم الصورة أكبر من 5MB' : ''
+      this.coverError = await fileProblem(file, IMAGE_TYPES, 5)
       if (!this.coverError) this.reportForm.cover = file
     },
 
     ...mapActions(useTeamsStore, ['fetchTeams', 'openProtectedFile', 'submitProposal', 'updateProposal', 'submitFinalReport', 'submitReportSource']),
     rejectedBy,
+    safeUrl,
 
     day(v) {
       return v ? new Date(v).toLocaleDateString('en-CA') : '—'
     },
 
     openProposal() {
-      const ext = this.proposal.pdf_path?.split('.').pop() || 'pdf'
+      const ext = this.proposal.file_extension || 'pdf'
       this.openProtectedFile(`/proposals/${this.proposal.id}/download`, `مقترح-${this.proposal.name}.${ext}`).catch(() => {})
     },
 
@@ -447,10 +450,8 @@ export default {
       const file = e.target.files?.[0]
       e.target.value = ''
       if (!file) return
-      if (file.size > 90 * 1024 * 1024) {
-        this.$toast?.error('حجم الملف أكبر من 90MB')
-        return
-      }
+      const problem = await fileProblem(file, ['zip', 'rar'], 90)
+      if (problem) return this.$toast?.error(problem)
       this.uploading = true
       await this.sendSource(this.finalReport.id, file)
       await this.fetchTeams().catch(reportFailure('تعذّر تحميل بيانات فريقك'))

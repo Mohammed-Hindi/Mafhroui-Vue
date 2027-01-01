@@ -1,45 +1,44 @@
 <template>
   <div class="tk">
-    <section class="hm-stats tk-stats bc-stats" aria-label="ملخص المرسَلة">
-      <button v-for="s in stats" :key="s.value" type="button" :class="['hm-stat', fAudience === s.value && 'is-active']" @click="fAudience = fAudience === s.value ? '' : s.value">
-        <span class="hm-stat-label"><i :class="['tk-dot', `is-${s.dot}`]" />{{ s.label }}</span>
-        <span class="hm-stat-value">{{ s.count }}</span>
-      </button>
-    </section>
-
     <section class="dash-card">
       <div class="dash-card-head">
-        <h3>{{ isFile ? 'الملفات المرسَلة' : (isAdmin ? 'كل الإعلانات والملفات المرسلة' : isSupervisor ? 'ما أرسلته لمجموعاتك' : 'الإعلانات والملفات المرسلة') }}</h3>
+        <div class="wh-title">
+          <h3>{{ isFile ? 'الملفات المرسَلة' : (isAdmin ? 'كل الإعلانات والملفات المرسلة' : isSupervisor ? 'ما أرسلته لمجموعاتك' : 'الإعلانات والملفات المرسلة') }}</h3>
+          <p>{{ counts.all ?? 0 }} {{ isFile ? 'ملف' : 'رسالة' }} مرسلة</p>
+        </div>
         <button type="button" class="pbtn is-green" @click="openComposer"><Plus :size="16" /> {{ isFile ? 'إرسال ملف' : 'إعلان جديد' }}</button>
       </div>
 
-      <div class="gr-filters tk-filters">
+      <div class="gr-filters">
         <label class="gr-search">
           <Search :size="16" />
           <input v-model.trim="q" type="search" :placeholder="isFile ? 'بحث بعنوان الملف أو وصفه…' : 'بحث بعنوان الإعلان أو نصه…'">
         </label>
-        <select v-if="isAdmin" v-model="fMember" class="gr-select" aria-label="لجنة الإشراف">
+        <FilterSelect v-model="fAudience" aria-label="الجهة">
+          <option v-for="s in stats" :key="s.value" :value="s.value">{{ s.label }} ({{ s.count }})</option>
+        </FilterSelect>
+        <FilterSelect v-if="isAdmin" v-model="fMember" aria-label="لجنة الإشراف">
           <option value="">لجنة الإشراف</option>
           <option v-for="m in committee" :key="m.id" :value="m.id">{{ m.name }}</option>
-        </select>
-        <select v-if="!isSupervisor" v-model="fSup" class="gr-select" aria-label="المشرف">
+        </FilterSelect>
+        <FilterSelect v-if="!isSupervisor" v-model="fSup" aria-label="المشرف">
           <option value="">كل المشرفين</option>
           <option v-for="s in supOptions" :key="s.id" :value="s.id">{{ s.name }}</option>
-        </select>
-        <select v-model="fGroup" class="gr-select" aria-label="المجموعة">
+        </FilterSelect>
+        <FilterSelect v-model="fGroup" aria-label="المجموعة">
           <option value="">كل المجموعات</option>
           <option v-for="g in groupOptions" :key="g.id" :value="g.id">{{ g.label }}</option>
-        </select>
+        </FilterSelect>
         <template v-if="isSupervisor">
-          <select v-model="fSpec" class="gr-select" aria-label="التخصص">
+          <FilterSelect v-model="fSpec" aria-label="التخصص">
             <option value="">كل التخصصات</option>
             <option v-for="s in specNames" :key="s" :value="s">{{ s }}</option>
-          </select>
-          <select v-model="fGender" class="gr-select" aria-label="الفئة">
+          </FilterSelect>
+          <FilterSelect v-model="fGender" aria-label="الفئة">
             <option value="">طلاب وطالبات</option>
             <option value="male">طلاب</option>
             <option value="female">طالبات</option>
-          </select>
+          </FilterSelect>
         </template>
       </div>
 
@@ -58,12 +57,12 @@
                     <div v-if="b.attachments.length" class="bc-att-count"><Paperclip :size="13" /> {{ b.attachments.length }} مرفق</div>
                   </td>
                   <td>
-                    <span :class="['bc-aud', `is-${b.audience}`]">{{ AUDIENCE[b.audience] }}</span>
-                    <div class="pt-muted bc-recips">{{ recipientsLine(b) }}</div>
+                    <span class="cell-state is-done">{{ AUDIENCE[b.audience] }}</span>
+                    <div class="cell-sub bc-recips">{{ recipientsLine(b) }}</div>
                   </td>
                   <td>{{ b.author?.name || '—' }}</td>
-                  <td>{{ formatDateTime(b.created_at) }}</td>
-                  <td><span class="bc-channels"><span v-for="c in b.channels" :key="c" :class="['bc-ch', `is-${c}`]">{{ CHANNELS[c] }}</span></span></td>
+                  <td class="ad-nowrap">{{ formatDateTime(b.created_at) }}</td>
+                  <td><span class="cell-state">{{ channelNames(b) }}</span></td>
                 </tr>
                 <tr v-if="!items.length"><td colspan="5" class="gr-empty">{{ hasFilters ? 'لا توجد نتائج مطابقة للفلاتر' : (isFile ? 'لم تُرسل ملفات بعد' : 'لم تُرسل إعلانات بعد') }}</td></tr>
               </tbody>
@@ -86,7 +85,7 @@
           <div><dt>المرسِل</dt><dd>{{ detail.author?.name || '—' }}</dd></div>
           <div><dt>تاريخ الإرسال</dt><dd>{{ formatDateTime(detail.created_at) }}</dd></div>
           <div><dt>الجهة</dt><dd>{{ AUDIENCE[detail.audience] }} ({{ detail.recipients.length }})</dd></div>
-          <div><dt>القنوات</dt><dd><span class="bc-channels"><span v-for="c in detail.channels" :key="c" :class="['bc-ch', `is-${c}`]">{{ CHANNELS[c] }}</span></span></dd></div>
+          <div><dt>القنوات</dt><dd>{{ channelNames(detail) }}</dd></div>
         </dl>
         <p v-if="detail.body" class="tl-desc bc-body">{{ detail.body }}</p>
         <section v-if="detail.attachments.length" class="tk-detail-block">
@@ -197,6 +196,7 @@
 </template>
 
 <script>
+import FilterSelect from '@/components/ui/FilterSelect.vue'
 import { reportFailure } from '@/utils/reportFailure'
 import { ChevronDown, Paperclip, Plus, Search, Send, Trash2, X } from 'lucide-vue-next'
 import BaseModal from '@/components/ui/BaseModal.vue'
@@ -220,7 +220,7 @@ const emptyForm = () => ({ title: '', body: '', files: [], channels: ['platform'
 export default {
   name: 'BroadcastsWorkspace',
 
-  components: { AttachmentList, BaseModal, SlideTable, ChannelPicker, FileDropzone, GroupPicker, TemplatePicker, ChevronDown, Paperclip, Plus, Search, Send, Trash2, X },
+  components: { FilterSelect, AttachmentList, BaseModal, SlideTable, ChannelPicker, FileDropzone, GroupPicker, TemplatePicker, ChevronDown, Paperclip, Plus, Search, Send, Trash2, X },
 
   props: {
     type: { type: String, required: true },
@@ -231,7 +231,6 @@ export default {
     return {
       filled: false,
       AUDIENCE,
-      CHANNELS,
       items: [],
       counts: {},
       loaded: false,
@@ -288,10 +287,10 @@ export default {
     },
     stats() {
       return [
-        { value: '', dot: 'all', label: this.isFile ? 'كل الملفات' : 'كل الإعلانات', count: this.counts.all ?? 0 },
-        { value: 'groups', dot: 'in_progress', label: 'للمجموعات', count: this.counts.groups ?? 0 },
-        ...(this.isAdmin ? [{ value: 'committee', dot: 'review', label: 'للجنة الإشراف', count: this.counts.committee ?? 0 }] : []),
-        ...(this.isSupervisor ? [] : [{ value: 'supervisors', dot: 'done', label: 'للمشرفين', count: this.counts.supervisors ?? 0 }])
+        { value: '', label: this.isFile ? 'كل الملفات' : 'كل الإعلانات', count: this.counts.all ?? 0 },
+        { value: 'groups', label: 'للمجموعات', count: this.counts.groups ?? 0 },
+        ...(this.isAdmin ? [{ value: 'committee', label: 'للجنة الإشراف', count: this.counts.committee ?? 0 }] : []),
+        ...(this.isSupervisor ? [] : [{ value: 'supervisors', label: 'للمشرفين', count: this.counts.supervisors ?? 0 }])
       ]
     },
     hasFilters() {
@@ -411,6 +410,10 @@ export default {
           this.loaded = true
         }
       }
+    },
+
+    channelNames(b) {
+      return b.channels.map((c) => CHANNELS[c]).join('، ')
     },
 
     recipientsLine(b) {

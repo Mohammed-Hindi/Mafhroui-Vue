@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" class="relative">
+  <div ref="root" class="base-select relative">
     <label v-if="label" :for="selectId" class="block mb-2 text-label font-semibold text-text-700">
       {{ label }}
       <span v-if="required" class="text-error">*</span>
@@ -18,7 +18,7 @@
       aria-haspopup="listbox"
       @click="toggleOpen"
     >
-      <span :class="['truncate font-medium', selectedLabel ? 'text-text-900' : 'text-text-400']">
+      <span :class="['truncate font-medium', selectedLabel && !isDefault ? 'text-text-900' : 'text-text-400']">
         {{ selectedLabel || placeholder }}
       </span>
       <ChevronDown :size="16" :class="['shrink-0 text-text-400 transition-transform duration-fast', isOpen && 'rotate-180']" />
@@ -38,20 +38,21 @@
           v-if="isOpen"
           ref="list"
           role="listbox"
-          class="fixed max-h-72 overflow-y-auto scrollbar-thin rounded-md border border-border bg-surface shadow-dropdown p-1.5"
+          class="fixed max-h-72 overflow-y-auto rounded-md border border-border bg-surface shadow-dropdown p-1.5"
           :style="[listStyle, { zIndex: panelZ }]"
         >
-          <li v-for="option in fullOptions" :key="option.value">
+          <li v-for="(option, i) in fullOptions" :key="option.value">
+            <div v-if="option.group && option.group !== fullOptions[i - 1]?.group" class="select-group">{{ option.group }}</div>
             <button
               type="button"
               role="option"
-              :aria-selected="option.value === modelValue"
+              :aria-selected="isSelected(option)"
               class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-sm text-body-sm text-start transition-colors duration-fast"
-              :class="option.value === modelValue ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-text-700 hover:bg-border-soft'"
+              :class="isSelected(option) ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-text-700 hover:bg-border-soft'"
               @click="select(option.value)"
             >
               <span class="truncate">{{ option.label }}</span>
-              <Check v-if="option.value === modelValue" :size="15" class="shrink-0 text-primary-600" />
+              <Check v-if="isSelected(option)" :size="15" class="shrink-0 text-primary-600" />
             </button>
           </li>
         </ul>
@@ -68,7 +69,7 @@ import { useUiStore } from '@/stores/ui.store'
 let uid = 0
 
 const props = defineProps({
-  modelValue: { type: [String, Number], default: '' },
+  modelValue: { type: [String, Number, Boolean], default: '' },
   options: { type: Array, default: () => [] },
   label: { type: String, default: '' },
   placeholder: { type: String, default: 'اختاري' },
@@ -93,10 +94,14 @@ const panelZ = ref(39)
 const normalizedOptions = computed(() => {
   return props.options.map((option) =>
     typeof option === 'object'
-      ? { value: option[props.valueKey], label: option[props.labelKey] }
+      ? { value: option[props.valueKey], label: option[props.labelKey], group: option.group }
       : { value: option, label: option }
   )
 })
+
+const isSelected = (option) => String(option.value) === String(props.modelValue ?? '')
+
+const isDefault = computed(() => ['', 'all', 'false'].includes(String(props.modelValue ?? '')))
 
 const fullOptions = computed(() => {
   if (!props.includePlaceholderOption || !props.placeholder) return normalizedOptions.value
@@ -123,16 +128,19 @@ const updatePosition = () => {
     return
   }
 
+  const panelTop = document.querySelector('.portal-topbar')?.getBoundingClientRect().bottom || 0
   const spaceBelow = window.innerHeight - rect.bottom - gap * 2
   const spaceAbove = rect.top - gap * 2 - Math.max(headerBottom, 0)
   const openUp = spaceBelow < 200 && spaceAbove > spaceBelow
+  const longest = Math.max(0, ...fullOptions.value.map((option) => String(option.label || '').length))
+  const width = Math.min(Math.max(rect.width, longest > 14 ? 250 : 0), window.innerWidth - 16)
 
   listStyle.value = {
-    left: `${rect.left}px`,
-    width: `${rect.width}px`,
+    left: `${Math.max(rect.right - width, 8)}px`,
+    width: `${width}px`,
     ...(openUp
       ? { bottom: `${window.innerHeight - rect.top + gap}px`, maxHeight: `${Math.max(Math.min(spaceAbove, 288), 140)}px` }
-      : { top: `${Math.max(rect.bottom + gap, headerBottom + gap)}px`, maxHeight: `${Math.max(Math.min(spaceBelow, 288), 140)}px` })
+      : { top: `${Math.max(rect.bottom + gap, panelTop + 4)}px`, maxHeight: `${Math.max(Math.min(spaceBelow, 288), 140)}px` })
   }
 }
 
@@ -148,7 +156,8 @@ const openDropdown = () => {
   const layerZ = layer ? parseInt(getComputedStyle(layer).zIndex, 10) : 0
   panelZ.value = layer ? (Number.isFinite(layerZ) ? layerZ : 110) + 10 : 39
   const button = root.value?.querySelector('button')
-  if (button && window.innerHeight - button.getBoundingClientRect().bottom < 200) button.scrollIntoView({ block: 'center' })
+  const rect = button?.getBoundingClientRect()
+  if (rect && window.innerHeight - rect.bottom < 200 && rect.top < 290) button.scrollIntoView({ block: 'center', behavior: 'instant' })
   isOpen.value = true
   nextTick(updatePosition)
   document.addEventListener('mousedown', handleOutsideClick)

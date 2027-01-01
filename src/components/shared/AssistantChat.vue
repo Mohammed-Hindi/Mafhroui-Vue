@@ -4,7 +4,7 @@
       <h3 class="portal-title font-cairo font-bold text-h4 text-text-900">{{ title }}</h3>
     </header>
 
-    <div ref="body" class="flex-1 overflow-y-auto scrollbar-thin px-5 py-6 flex flex-col">
+    <div ref="body" class="flex-1 overflow-y-auto px-5 py-6 flex flex-col">
       <div class="ac-stream w-full flex-1 flex flex-col gap-4">
         <div v-if="!messages.length" class="ac-empty m-auto text-center">
           <span class="ac-empty-icon"><Bot :size="30" /></span>

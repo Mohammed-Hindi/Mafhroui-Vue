@@ -56,7 +56,7 @@
             <ul v-if="d.specs.length" class="st-specs">
               <li v-for="s in d.specs" :key="s.id" class="st-spec">
                 <span class="st-spec-name">{{ s.name }}</span>
-                <span :class="['spk-degree', `is-${s.degree}`]">{{ DEGREE_LABELS[s.degree] || s.degree }}</span>
+                <span class="spk-degree">{{ DEGREE_LABELS[s.degree] || s.degree }}</span>
                 <div class="st-acts">
                   <button type="button" class="st-act" title="تعديل التخصص" @click="openSpecializationForm(s)"><Pencil :size="14" /></button>
                   <button type="button" class="st-act is-danger" title="حذف التخصص" @click="openDelete('specialization', s)"><Trash2 :size="14" /></button>
@@ -80,7 +80,7 @@
             <span class="st-term-dot" aria-hidden="true" />
             <div class="st-term-body">
               <b>{{ t.name }}</b>
-              <span v-if="t.is_current" class="st-term-badge"><Star :size="11" /> الحالي</span>
+              <span v-if="t.is_current" class="cell-state is-active">الحالي</span>
               <button v-else type="button" class="st-term-make" @click="setCurrentTerm(t)">تعيين كالحالي</button>
             </div>
             <div class="st-acts">
@@ -176,7 +176,7 @@
 <script>
 import { reportFailure } from '@/utils/reportFailure'
 import { mapState, mapActions } from 'pinia'
-import { Building2, Plus, Pencil, Trash2, Star, Search, CalendarDays, GraduationCap, Check } from 'lucide-vue-next'
+import { Building2, Plus, Pencil, Trash2, Search, CalendarDays, GraduationCap, Check } from 'lucide-vue-next'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -194,7 +194,7 @@ const emptyTermForm = () => ({ name: '', is_current: false })
 export default {
   name: 'SuperAdminOrgStructurePage',
 
-  components: { Building2, Plus, Pencil, Star, Trash2, Search, CalendarDays, GraduationCap, BaseInput, BaseSelect, BaseButton, BaseModal, SkeletonLoader, EmptyState },
+  components: { Building2, Plus, Pencil, Trash2, Search, CalendarDays, GraduationCap, BaseInput, BaseSelect, BaseButton, BaseModal, SkeletonLoader, EmptyState },
 
   data() {
     return {
@@ -476,7 +476,6 @@ export default {
 .st-term.is-current .st-term-dot { background: var(--ucas-blue); }
 .st-term-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .st-term-body b { font-size: 14px; font-weight: 700; color: var(--color-text-900); }
-.st-term-badge { display: inline-flex; align-items: center; gap: 4px; width: fit-content; padding: 1px 8px; border-radius: 4px; background: color-mix(in srgb, var(--ucas-blue) 12%, var(--color-surface)); color: var(--ucas-blue); font-size: 11px; font-weight: 800; }
 .st-term-make { width: fit-content; font-size: 12px; font-weight: 700; color: var(--ucas-green); }
 .st-term-make:hover { text-decoration: underline; }
 

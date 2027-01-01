@@ -35,7 +35,7 @@ export default [
         path: 'activity-log',
         name: 'super-admin-activity-log',
         component: () => import('@/views/super-admin/AuditLogPage.vue'),
-        meta: { title: 'سجلّ الحركات' }
+        meta: { fit: 760, title: 'سجلّ الحركات' }
       },
       {
         path: 'profile',

@@ -5,7 +5,7 @@
     <ul v-else class="tl">
       <li v-for="t in tasks" :key="t.id" :class="['tl-task', openId === t.id && 'is-open']">
         <button type="button" class="tl-head" :aria-expanded="openId === t.id" @click="toggle(t)">
-          <span :class="['rv-pill', t.status === 'done' ? 'is-approved' : isLate(t) ? 'is-rejected' : 'is-pending']">{{ isLate(t) ? 'متأخرة' : TASK_STATUS[t.status] || t.status }}</span>
+          <span :class="['cell-state', taskTone(t.status, isLate(t))]">{{ isLate(t) ? 'متأخرة' : TASK_STATUS[t.status] || t.status }}</span>
           <b>{{ t.title }}</b>
           <span class="pf-muted">
             {{ (t.assignees || []).map((a) => a.name).join('، ') || 'كل الفريق' }}
@@ -32,7 +32,7 @@
 import { reportFailure } from '@/utils/reportFailure'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import api from '@/services/api'
-import { TASK_STATUS } from '@/utils/progressData'
+import { TASK_STATUS, taskTone } from '@/utils/progressData'
 import { formatDate } from '@/utils/formatters'
 
 const ACTIONS = { create: 'أنشأ المهمة', delete: 'حذف المهمة', restore: 'استرجع المهمة', force_delete: 'حذف المهمة نهائيًا', update: 'عدّل المهمة' }
@@ -62,6 +62,7 @@ export default {
 
   methods: {
     formatDate,
+    taskTone,
 
     async load() {
       this.loading = true

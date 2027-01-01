@@ -60,124 +60,32 @@
     <section v-else :class="['gr', 'gr-card', 'evp-card', isSup && 'sup-tall-card']">
       <div class="gr-filters" aria-label="تصفية المشاريع">
         <label class="gr-search"><Search :size="16" /><input v-model.trim="q" type="search" placeholder="بحث بالمشروع أو الشعبة أو المشرف أو الطالب…"></label>
-        <div class="ab-viewtog" role="group" aria-label="طريقة العرض">
-          <button type="button" :class="['ab-viewtog-btn', layout === 'gallery' && 'is-active']" :aria-pressed="layout === 'gallery'" title="معرض الأعمال" @click="layout = 'gallery'"><LayoutGrid :size="17" /></button>
-          <button type="button" :class="['ab-viewtog-btn', layout === 'table' && 'is-active']" :aria-pressed="layout === 'table'" title="جدول" @click="layout = 'table'"><List :size="17" /></button>
-        </div>
-        <label class="gr-pick">
-          <select v-model="view" class="gr-select" aria-label="العرض">
-            <option v-for="v in views" :key="v.key" :value="v.key">{{ v.label }} ({{ v.count }})</option>
-          </select>
-        </label>
-        <label class="gr-pick">
-          <select v-model="f.spec" class="gr-select" aria-label="التخصص">
-            <option value="">كل التخصصات</option>
-            <option v-for="sp in specs" :key="sp" :value="sp">{{ sp }} ({{ inView.filter((x) => x.spec === sp).length }})</option>
-          </select>
-        </label>
-        <label v-if="!isSup" class="gr-pick">
-          <select v-model="f.degree" class="gr-select" aria-label="الدرجة">
-            <option value="">دبلوم وبكالوريوس</option>
-            <option v-for="(l, k) in DEGREES" :key="k" :value="k">{{ l }}</option>
-          </select>
-        </label>
-        <label v-else class="gr-pick">
-          <select v-model="f.gender" class="gr-select" aria-label="الفئة">
-            <option value="">طلاب وطالبات</option>
-            <option value="male">طلاب</option>
-            <option value="female">طالبات</option>
-          </select>
-        </label>
-        <label class="gr-pick gr-pick-rows">
-          <select v-model.number="pageSize" class="gr-select" aria-label="عدد الصفوف">
-            <option :value="25">25</option>
-            <option :value="50">50</option>
-            <option :value="100">100</option>
-          </select>
-        </label>
+        <FilterSelect v-model="view" aria-label="العرض">
+          <option v-for="v in views" :key="v.key" :value="v.key">{{ v.label }} ({{ v.count }})</option>
+        </FilterSelect>
+        <FilterSelect v-model="f.spec" aria-label="التخصص">
+          <option value="">كل التخصصات</option>
+          <option v-for="sp in specs" :key="sp" :value="sp">{{ sp }} ({{ inView.filter((x) => x.spec === sp).length }})</option>
+        </FilterSelect>
+        <FilterSelect v-if="!isSup" v-model="f.degree" aria-label="الدرجة">
+          <option value="">دبلوم وبكالوريوس</option>
+          <option v-for="(l, k) in DEGREES" :key="k" :value="k">{{ l }}</option>
+        </FilterSelect>
+        <FilterSelect v-else v-model="f.gender" aria-label="الفئة">
+          <option value="">طلاب وطالبات</option>
+          <option value="male">طلاب</option>
+          <option value="female">طالبات</option>
+        </FilterSelect>
+        <FilterSelect v-model="pageSize" aria-label="عدد الصفوف">
+          <option :value="25">عرض 25</option>
+          <option :value="50">عرض 50</option>
+          <option :value="100">عرض 100</option>
+        </FilterSelect>
         <router-link :to="{ name: isSup ? 'supervisor-archive-queue' : 'committee-archive-queue' }" class="pbtn is-outline is-sm ab-queue"><FolderClock :size="15" /> مشاريع بانتظار الأرشفة</router-link>
       </div>
 
         <SkeletonLoader v-if="loading" :rows="5" height="44px" />
-      <template v-else-if="layout === 'gallery'">
-        <div class="sup-tall-slide">
-          <template v-if="!f.spec && !q">
-            <p v-if="!folders.length" class="gr-empty">{{ projects.length ? 'لا توجد مشاريع مطابقة' : 'الأرشيف فارغ. يدخله المشروع بعد موافقة أعضاء لجنة المناقشة.' }}</p>
-            <SlideTable v-else :rows="folders" :size="pageSize" label="التخصصات" v-slot="{ rows: shownFolders }">
-            <div class="ab-folders">
-              <div v-for="fd in shownFolders" :key="fd.spec" class="ab-folder" role="button" tabindex="0" @click="f.spec = fd.spec" @keydown.enter="f.spec = fd.spec">
-                <span class="ab-fan" aria-hidden="true">
-                  <span v-for="(it, i) in fd.items" :key="it.id" class="ab-fan-card" :style="{ '--i': i, '--n': fd.items.length }">
-                    <img v-if="it.cover" :src="it.cover" alt="" loading="lazy">
-                    <span v-else class="ab-fan-ph"><UcasLogo :size="26" /><b>{{ it.title }}</b></span>
-                  </span>
-                </span>
-                <span class="ab-folder-ic"><Folder :size="30" /><b>{{ fd.count }}</b></span>
-                <span class="ab-folder-body">
-                  <strong>{{ fd.spec }}</strong>
-                  <small>{{ fd.degrees }}</small>
-                  <span class="ab-folder-stats">
-                    <span v-if="fd.featured"><Crown :size="13" /> {{ fd.featured }} مرموق</span>
-                  </span>
-                </span>
-                <span class="ab-break" aria-hidden="true" />
-                <button type="button" class="ab-newtab" title="فتح في نافذة جديدة" @click.stop="openInNewTab({ spec: fd.spec })"><ExternalLink :size="15" /> فتح في نافذة جديدة</button>
-              </div>
-            </div>
-            </SlideTable>
-          </template>
-
-          <template v-else>
-            <nav class="ab-crumbs" aria-label="مسار التصفح">
-              <button type="button" @click="f.spec = ''; q = ''"><FolderOpen :size="15" /> كل التخصصات</button>
-              <span>/</span>
-              <b>{{ f.spec || `نتائج البحث «${q}»` }}</b>
-              <span class="dash-chip">{{ visible.length }} مشروع</span>
-            </nav>
-            <p v-if="!visible.length" class="gr-empty">لا توجد مشاريع مطابقة</p>
-            <SlideTable v-else :rows="visible" :size="pageSize" label="المشاريع">
-              <template #default="{ rows: pageRows }">
-                <div class="ab-gallery">
-                  <article v-for="p in pageRows" :key="p.id" class="ab-card ab-pf" tabindex="0" @click="openProject(p)" @keydown.enter="openProject(p)">
-                    <div class="ab-card-media">
-                      <img v-if="p.report?.cover_url" :src="p.report.cover_url" alt="" class="ab-card-cover" loading="lazy">
-                      <span v-else class="ab-card-mark" aria-hidden="true"><UcasLogo :size="40" /></span>
-                      <span class="ab-card-sec">شعبة {{ p.section }}</span>
-                      <span v-if="p.featured" class="ab-card-star ab-pf-star" title="مشروع مرموق يظهر في المعرض"><Crown :size="14" /> مرموق</span>
-                      <span v-if="p.report?.video_url" class="ab-pf-play" aria-hidden="true"><PlayCircle :size="20" /></span>
-                      <span class="ab-pf-hover"><span>عرض المشروع <ChevronLeft :size="15" /></span></span>
-                    </div>
-                    <div class="ab-card-body">
-                      <small>{{ p.spec }} · {{ DEGREES[p.degree] }}</small>
-                      <h4>{{ p.project }}</h4>
-                      <span class="ab-pf-sup"><UserRound :size="14" /> {{ p.supName }}</span>
-                      <ul class="ab-pf-names" aria-label="فريق المشروع">
-                        <li v-for="m in p.members" :key="m.id || m.name">{{ m.name }}</li>
-                        <li v-if="!p.members.length" class="is-empty">لا يوجد طلاب</li>
-                      </ul>
-                      <ProjectRating :stars="p.stars" :featured="p.featured" :featured-by="p.featuredBy" :featured-at="p.featuredAt" :size="13" />
-                    </div>
-                    <footer class="ab-card-foot" @click.stop>
-                      <span class="ab-date">أُرشف {{ formatDate(p.archivedAt) }}</span>
-                      <span class="ab-pf-icons">
-                        <button v-if="canFeature" type="button" :class="['ab-pf-ic', p.featured && 'is-on']" :aria-pressed="p.featured" :title="featuredTitle(p)" @click="toggleFeatured(p)">
-                          <Crown :size="15" />
-                        </button>
-                        <button type="button" class="ab-pf-ic" title="فتح في نافذة جديدة" aria-label="فتح في نافذة جديدة" @click="openInNewTab({ project: p.id })"><ExternalLink :size="15" /></button>
-                      </span>
-                    </footer>
-                  </article>
-                </div>
-              </template>
-            </SlideTable>
-          </template>
-        </div>
-        <div class="gr-sumbar">
-          <span>عدد المشاريع: {{ visible.length }}</span>
-          <span>المرموقة: {{ visible.filter((p) => p.featured).length }}</span>
-        </div>
-      </template>
-
+      <p v-else-if="!visible.length" class="gr-empty">{{ projects.length ? 'لا توجد مشاريع مطابقة' : 'الأرشيف فارغ. يدخله المشروع بعد موافقة أعضاء لجنة المناقشة.' }}</p>
       <div v-else class="sup-tall-slide">
         <SlideTable :rows="visible" :size="pageSize" label="المشاريع">
           <template #default="{ rows: pageRows }">
@@ -186,7 +94,7 @@
                 <thead>
                   <tr>
                     <th class="hm-center">الشعبة</th>
-                    <th>المشروع والطلبة</th>
+                    <th data-rt-show>المشروع والطلبة</th>
                     <th class="hm-center">المشرف</th>
                     <th class="hm-center">تسليم التقرير</th>
                     <th class="hm-center">تاريخ الأرشفة</th>
@@ -195,12 +103,11 @@
                 </thead>
                 <tbody>
                   <tr v-for="p in pageRows" :key="p.id" class="gr-row" @click="openProject(p)">
-                    <td class="hm-center ad-nowrap"><span class="ad-sec-cell"><span class="ev-sec-chip">شعبة {{ p.section }}</span><Crown v-if="p.featured" :size="13" class="ad-row-star" /></span></td>
+                    <td class="hm-center ad-nowrap"><span class="ad-sec-cell"><span class="cell-chip">شعبة {{ p.section }}</span><Crown v-if="p.featured" :size="13" class="ad-row-star" /></span></td>
                     <td class="ad-proj-cell">
                       <b>{{ p.project }}</b>
-                      <span class="ad-proj-spec">{{ p.spec }} · {{ DEGREES[p.degree] }}</span>
+                      <span class="cell-sub">{{ p.spec }} · {{ DEGREES[p.degree] }}</span>
                       <span class="pt-muted"><Users :size="13" /> {{ p.members.map((m) => m.name).join('، ') || '—' }}</span>
-                      <ProjectRating :stars="p.stars" :featured="p.featured" :featured-by="p.featuredBy" :featured-at="p.featuredAt" :size="13" />
                     </td>
                     <td class="hm-center ad-nowrap">{{ p.supName }}</td>
                     <td class="hm-center ad-nowrap">{{ p.report ? formatDate(p.report.created_at) : '—' }}</td>
@@ -209,9 +116,9 @@
                       <button type="button" :class="['pbtn is-sm ar-feature', p.featured ? 'is-green' : 'is-outline']" :aria-pressed="p.featured" :title="featuredTitle(p)" @click.stop="toggleFeatured(p)">
                         <Crown :size="14" /> {{ p.featured ? 'مرموق' : 'تصنيف كمرموق' }}
                       </button>
+                      <small v-if="p.stars?.discussants" class="ad-votes" title="ترشيح المناقشين">{{ p.stars.nominations }} من {{ p.stars.discussants }}</small>
                     </td>
                   </tr>
-                  <tr v-if="!visible.length"><td :colspan="canFeature ? 6 : 5" class="gr-empty">لا توجد مشاريع مطابقة</td></tr>
                 </tbody>
               </table>
             </div>
@@ -231,11 +138,12 @@
 </template>
 
 <script>
+import FilterSelect from '@/components/ui/FilterSelect.vue'
 import { reportFailure } from '@/utils/reportFailure'
 import { mapState } from 'pinia'
 import { useAuthStore } from '@/stores/auth.store'
 import { useTeamsStore } from '@/stores/teams.store'
-import { Archive, ArchiveRestore, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Crown, ExternalLink, Folder, FolderClock, FolderOpen, LayoutGrid, List, PlayCircle, Search, UserRound, Users } from 'lucide-vue-next'
+import { Archive, ArchiveRestore, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Crown, ExternalLink, FolderClock, PlayCircle, Search, UserRound, Users } from 'lucide-vue-next'
 import UcasLogo from '@/components/icons/UcasLogo.vue'
 import ArchiveApprovals from '@/components/shared/ArchiveApprovals.vue'
 import ProjectRating from '@/components/shared/ProjectRating.vue'
@@ -254,7 +162,7 @@ import { formatDate } from '@/utils/formatters'
 export default {
   name: 'ArchiveBoard',
 
-  components: { Archive, ArchiveApprovals, ArchiveRestore, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Crown, ErrorDetails, ExternalLink, FileViewer, Folder, FolderClock, FolderOpen, LayoutGrid, List, PlayCircle, ProjectRating, ReportFiles, Search, SkeletonLoader, SlideTable, UcasLogo, UserRound, Users },
+  components: { FilterSelect, Archive, ArchiveApprovals, ArchiveRestore, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Crown, ErrorDetails, ExternalLink, FileViewer, FolderClock, PlayCircle, ProjectRating, ReportFiles, Search, SkeletonLoader, SlideTable, UcasLogo, UserRound, Users },
 
   data() {
     return {
@@ -265,7 +173,6 @@ export default {
       recordError: null,
       q: '',
       view: 'all',
-      layout: 'gallery',
       pageSize: 25,
       f: { spec: '', degree: '', gender: '' },
       current: null,
@@ -304,19 +211,6 @@ export default {
         (this.view === 'all' || p.featured) &&
         (!q || `${p.project} ${p.section} ${p.supName} ${p.members.map((m) => m.name).join(' ')}`.includes(q))
       )
-    },
-    folders() {
-      const base = this.inView.filter((p) => (!this.f.degree || p.degree === this.f.degree) && (!this.f.gender || groupGender(p) === this.f.gender))
-      return this.specs.map((spec) => {
-        const list = base.filter((p) => p.spec === spec)
-        return {
-          spec,
-          count: list.length,
-          featured: list.filter((p) => p.featured).length,
-          degrees: [...new Set(list.map((p) => DEGREES[p.degree]).filter(Boolean))].join(' · ') || '—',
-          items: list.slice(0, 4).map((p) => ({ id: p.id, title: p.project, cover: p.report?.cover_url || '' }))
-        }
-      }).filter((x) => x.count)
     },
     specs() {
       return this.specializationFilterOptions.map((o) => o.value)
@@ -410,7 +304,6 @@ export default {
 
 <style scoped>
 .ab-queue { margin-inline-start: auto; }
-.ab-date { font-size: 13px; font-weight: 600; color: var(--color-text-600); }
 .ab-record { margin-top: 20px; }
 .ab-reason { margin-bottom: 14px; padding: 12px 16px; border-radius: 4px; font-size: 14px; line-height: 1.8; color: var(--color-text-900); background: var(--color-bg); box-shadow: inset -4px 0 0 var(--color-warning), inset 0 0 0 1px var(--color-border); }
 .ab-reason b { display: block; font-size: 13px; color: var(--color-text-600); }

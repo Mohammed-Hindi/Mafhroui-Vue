@@ -1,69 +1,68 @@
 <template>
   <div class="dash hd-page al-page">
-    <nav class="al-kinds" aria-label="نوع التعديل">
-      <button v-for="k in kindTabs" :key="k.value" type="button" :class="[`is-${toneOf(k.value)}`, f.kind === k.value && 'is-active']" :aria-pressed="f.kind === k.value" @click="setKind(k.value)">
-        <b class="mono">{{ k.count.toLocaleString('en') }}</b><span>{{ k.label }}</span>
-      </button>
-    </nav>
-
-    <section class="al-filters">
-      <label class="rv-search al-q">
-        <Search :size="16" />
-        <input v-model.trim="f.q" type="search" placeholder="اسم الطالب، المشروع، القيمة القديمة أو الجديدة، عنوان IP" @input="searchSoon" @keydown.enter="apply">
-      </label>
-      <select v-model="f.user_id" class="gr-select" aria-label="من قام بالحركة" @change="apply">
-        <option value="">كل المستخدمين</option>
-        <optgroup v-for="g in actorGroups" :key="g.role" :label="g.role">
-          <option v-for="a in g.items" :key="a.id" :value="a.id">{{ a.name }}</option>
-        </optgroup>
-      </select>
-      <select v-model="f.role" class="gr-select" aria-label="دور المستخدم" @change="apply">
-        <option value="">كل الأدوار</option>
-        <option v-for="r in ROLES" :key="r.value" :value="r.value">{{ r.label }}</option>
-      </select>
-      <select v-model="f.action" class="gr-select" aria-label="الحركة" @change="apply">
-        <option value="">كل الحركات</option>
-        <option v-for="a in shownActions" :key="a.value" :value="a.value">{{ a.label }}</option>
-      </select>
-      <select v-model="f.entity" class="gr-select" aria-label="العنصر" @change="f.entity_id = ''; apply()">
-        <option value="">كل العناصر</option>
-        <option v-for="e in options.entities" :key="e.value" :value="e.value">{{ e.label }}</option>
-      </select>
-      <div class="al-dates">
-        <button v-for="r in RANGES" :key="r.label" type="button" :class="isRange(r) && 'is-active'" @click="setRange(r)">{{ r.label }}</button>
-        <label>من <input v-model="f.from" type="date" :max="f.to || undefined" @change="apply"></label>
-        <label>إلى <input v-model="f.to" type="date" :min="f.from || undefined" @change="apply"></label>
+    <section class="al-filters" aria-label="تصفية السجل">
+      <div class="al-line">
+        <label class="rv-search al-q">
+          <Search :size="16" />
+          <input v-model.trim="f.q" type="search" placeholder="اسم الطالب، المشروع، القيمة القديمة أو الجديدة، عنوان IP" @input="searchSoon" @keydown.enter="apply">
+        </label>
+        <button type="button" class="pbtn is-outline al-file" :disabled="!!exporting || !total" @click="download('log')"><FileText :size="15" /> {{ exporting === 'log' ? 'جارٍ التنزيل…' : 'تنزيل LOG' }}</button>
+        <button type="button" class="pbtn is-outline al-file" :disabled="!!exporting || !total" @click="download('xlsx')"><FileSpreadsheet :size="15" /> {{ exporting === 'xlsx' ? 'جارٍ التنزيل…' : 'تنزيل Excel' }}</button>
       </div>
-      <button v-if="hasFilters" type="button" class="gr-clear" @click="reset"><X :size="15" /> مسح الفلاتر</button>
+      <div class="al-selects">
+        <FilterSelect :model-value="f.kind" aria-label="نوع التعديل" @change="setKind(String($event))">
+          <option v-for="k in kindTabs" :key="k.value" :value="k.value">{{ k.label }} ({{ k.count.toLocaleString('en') }})</option>
+        </FilterSelect>
+        <FilterSelect v-model="f.action" aria-label="الحركة" @change="apply">
+          <option value="">كل التفاصيل</option>
+          <option v-for="a in shownActions" :key="a.value" :value="a.value">{{ a.label }}</option>
+        </FilterSelect>
+        <FilterSelect v-model="f.user_id" aria-label="من قام بالحركة" @change="apply">
+          <option value="">كل المستخدمين</option>
+          <optgroup v-for="g in actorGroups" :key="g.role" :label="g.role">
+            <option v-for="a in g.items" :key="a.id" :value="a.id">{{ a.name }}</option>
+          </optgroup>
+        </FilterSelect>
+        <FilterSelect v-model="f.role" aria-label="دور المستخدم" @change="apply">
+          <option value="">كل الأدوار</option>
+          <option v-for="r in ROLES" :key="r.value" :value="r.value">{{ r.label }}</option>
+        </FilterSelect>
+        <FilterSelect v-model="f.entity" aria-label="العنصر" @change="f.entity_id = ''; apply()">
+          <option value="">كل العناصر</option>
+          <option v-for="e in options.entities" :key="e.value" :value="e.value">{{ e.label }}</option>
+        </FilterSelect>
+        <FilterSelect :model-value="period" aria-label="الفترة" @change="setPeriod(String($event))">
+          <option value="">كل الأوقات</option>
+          <option v-for="r in RANGES" :key="r.days" :value="String(r.days)">{{ r.label }}</option>
+          <option value="custom">فترة محددة…</option>
+        </FilterSelect>
+      </div>
+      <div v-if="period === 'custom' || hasFilters" class="al-line al-extra">
+        <template v-if="period === 'custom'">
+          <label>من <input v-model="f.from" type="date" :max="f.to || undefined" @change="apply"></label>
+          <label>إلى <input v-model="f.to" type="date" :min="f.from || undefined" @change="apply"></label>
+        </template>
+        <span v-if="hasFilters" class="al-found">{{ total.toLocaleString('en') }} حركة{{ pinned ? ` على: ${pinned}` : ' مطابقة' }}</span>
+        <button v-if="hasFilters" type="button" class="gr-clear" @click="reset"><X :size="15" /> مسح الفلاتر</button>
+      </div>
     </section>
 
-    <section class="al-card">
-      <header class="al-head">
-        <div>
-          <h3>سجل الحركات</h3>
-          <p>{{ total.toLocaleString('en') }} حركة{{ pinned ? ` على: ${pinned}` : '' }}</p>
-        </div>
-        <div class="al-export">
-          <button type="button" class="pbtn is-outline is-sm" :disabled="!!exporting || !total" @click="download('log')"><FileText :size="15" /> {{ exporting === 'log' ? 'جارٍ التجهيز…' : 'تنزيل LOG' }}</button>
-          <button type="button" class="pbtn is-green is-sm" :disabled="!!exporting || !total" @click="download('xlsx')"><FileSpreadsheet :size="15" /> {{ exporting === 'xlsx' ? 'جارٍ التجهيز…' : 'تنزيل Excel' }}</button>
-        </div>
-      </header>
-
+    <section class="al-card" aria-label="سجل الحركات">
       <SkeletonLoader v-if="loading && !rows.length" variant="list" :rows="8" />
       <div v-else-if="error" class="al-error"><ErrorDetails :info="error" /></div>
       <EmptyState v-else-if="!rows.length" :icon="ScrollText" title="لا توجد حركات مطابقة" :description="hasFilters ? 'غيّر الفلاتر أو امسحها لعرض باقي الحركات.' : 'تظهر هنا كل حركة فور حدوثها.'" />
-      <ol v-else :class="['al-list', loading && 'is-busy']">
+      <ol v-else :key="page" :class="['al-list', loading && 'is-busy']">
         <li class="al-row al-cols" aria-hidden="true">
-          <span>الوقت</span><span>المستخدم</span><span>نوع التعديل</span><span>العنصر</span><span>ما الذي تغيّر</span><span />
+          <span>الوقت</span><span>المستخدم</span><span>الحركة</span><span>العنصر</span><span>ما الذي تغيّر</span><span />
         </li>
         <li v-for="log in rows" :key="log.id" :class="['al-item', `is-${toneOf(log.kind)}`, open === log.id && 'is-open']">
           <button type="button" class="al-row" :aria-expanded="open === log.id" @click="open = open === log.id ? null : log.id">
             <span class="al-time"><b>{{ time(log.created_at) }}</b><small>{{ formatDate(log.created_at) }}</small></span>
-            <span class="al-who"><b>{{ log.actor.name || 'غير مسجّل الدخول' }}</b><small>{{ log.actor.role || 'زائر' }}</small></span>
-            <span class="al-kind"><b>{{ log.kind_label }}</b><small v-if="log.action_label !== log.kind_label">{{ log.action_label }}</small></span>
-            <span class="al-target"><b>{{ log.label || (log.entity_id ? `رقم ${log.entity_id}` : log.entity_label) }}</b><small>{{ log.entity_label }}</small></span>
-            <span class="al-sum">{{ summary(log) }}</span>
-            <ChevronDown :size="17" class="al-arrow" />
+            <span class="al-who" :title="log.actor.name"><b>{{ log.actor.name || 'غير مسجّل الدخول' }}</b><small>{{ log.actor.role || 'زائر' }}</small></span>
+            <span class="al-kind" :title="log.kind_label"><b>{{ log.action_label || log.kind_label }}</b></span>
+            <span class="al-target" :title="log.label"><b dir="auto">{{ log.label || (log.entity_id ? `رقم ${log.entity_id}` : log.entity_label) }}</b><small>{{ log.entity_label }}</small></span>
+            <span :class="['al-sum', !summary(log) && 'is-none']" :title="summary(log)">{{ summary(log) || '—' }}</span>
+            <ChevronDown :size="15" class="al-arrow" />
           </button>
           <div v-if="open === log.id" class="al-more">
             <div v-if="log.changes.length" class="al-diff" role="table" aria-label="القيم قبل التعديل وبعده">
@@ -77,6 +76,7 @@
             <button v-if="log.changes.length > LIMIT && !full" type="button" class="al-all" @click="full = true">عرض كل التغييرات ({{ log.changes.length }})</button>
             <dl class="al-facts">
               <div v-for="d in log.details" :key="d.label + d.value"><dt>{{ d.label }}</dt><dd>{{ d.value }}</dd></div>
+              <div><dt>نوع التعديل</dt><dd>{{ log.kind_label }}</dd></div>
               <div><dt>رقم الحركة</dt><dd class="mono">{{ log.id }}</dd></div>
               <div><dt>التاريخ والوقت</dt><dd>{{ formatDate(log.created_at) }}، {{ time(log.created_at, true) }}</dd></div>
               <div v-if="log.ip"><dt>عنوان IP</dt><dd class="mono" dir="ltr">{{ log.ip }}</dd></div>
@@ -97,6 +97,7 @@
 </template>
 
 <script>
+import FilterSelect from '@/components/ui/FilterSelect.vue'
 import { ChevronDown, FileSpreadsheet, FileText, ScrollText, Search, X } from 'lucide-vue-next'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorDetails from '@/components/ui/ErrorDetails.vue'
@@ -120,7 +121,7 @@ const dayKey = (daysAgo) => new Date(Date.now() - daysAgo * 86400000).toLocaleDa
 export default {
   name: 'AuditLogPage',
 
-  components: { ChevronDown, EmptyState, ErrorDetails, FileSpreadsheet, FileText, Pagination, Search, SkeletonLoader, X },
+  components: { FilterSelect, ChevronDown, EmptyState, ErrorDetails, FileSpreadsheet, FileText, Pagination, Search, SkeletonLoader, X },
 
   data() {
     return {
@@ -128,7 +129,7 @@ export default {
       f: { ...EMPTY },
       options: { kinds: [], actions: [], entities: [], actors: [] },
       rows: [], counts: {}, total: 0, page: 1, lastPage: 1,
-      open: null, full: false, pinned: '', loading: true, error: null, exporting: '', timer: null, request: 0
+      open: null, full: false, pinned: '', custom: false, loading: true, error: null, exporting: '', timer: null, request: 0
     }
   },
 
@@ -147,6 +148,11 @@ export default {
     },
     params() {
       return Object.fromEntries(Object.entries(this.f).filter(([, value]) => value !== ''))
+    },
+    period() {
+      const range = RANGES.find((r) => this.f.from === dayKey(r.days) && this.f.to === dayKey(0))
+      if (this.custom) return 'custom'
+      return range ? String(range.days) : this.f.from || this.f.to ? 'custom' : ''
     },
     hasFilters() {
       return Object.keys(this.params).length > 0
@@ -226,18 +232,17 @@ export default {
       this.apply()
     },
 
-    isRange(range) {
-      return this.f.from === dayKey(range.days) && this.f.to === dayKey(0)
-    },
-
-    setRange(range) {
-      Object.assign(this.f, this.isRange(range) ? { from: '', to: '' } : { from: dayKey(range.days), to: dayKey(0) })
+    setPeriod(value) {
+      this.custom = value === 'custom'
+      if (this.custom) return
+      Object.assign(this.f, value === '' ? { from: '', to: '' } : { from: dayKey(Number(value)), to: dayKey(0) })
       this.apply()
     },
 
     focusOn(filters, name = '') {
       this.f = { ...EMPTY, ...filters }
       this.pinned = name
+      this.custom = false
       this.apply()
     },
 
@@ -267,49 +272,44 @@ export default {
 </script>
 
 <style scoped>
-.al-page { display: flex; flex-direction: column; gap: 14px; }
-.al-kinds { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 8px; }
-.al-kinds button { --tone: var(--color-text-600); display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 4px; text-align: start; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); transition: background-color .25s ease, box-shadow .25s ease; }
-.al-kinds button:hover { box-shadow: inset 0 0 0 1px var(--tone); }
-.al-kinds button.is-active { background: color-mix(in srgb, var(--tone) 9%, var(--color-surface)); box-shadow: inset 0 -3px 0 var(--tone), inset 0 0 0 1px color-mix(in srgb, var(--tone) 45%, transparent); }
-.al-kinds b { font-size: 20px; font-weight: 800; color: var(--color-text-900); }
-.al-kinds span { font-size: 13px; font-weight: 600; color: var(--color-text-600); }
-.is-insert { --tone: var(--ucas-green) !important; }
-.is-update { --tone: var(--ucas-blue) !important; }
-.is-delete { --tone: var(--color-error) !important; }
+.al-page { display: flex; flex-direction: column; gap: 12px; }
+.is-insert { --tone: var(--ucas-green); }
+.is-update { --tone: var(--ucas-blue); }
+.is-delete { --tone: var(--color-error); }
 
-.al-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px; border-radius: 4px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); }
+.al-filters { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 4px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); }
+.al-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .al-q { flex: 1 1 320px; max-width: none; height: 42px; }
-.al-filters .gr-select { flex: 1 1 150px; min-width: 0; max-width: 220px; }
-.al-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.al-dates button { height: 42px; padding-inline: 14px; border-radius: 4px; font-size: 13px; font-weight: 700; color: var(--color-text-600); background: var(--color-bg); transition: background-color .2s ease, color .2s ease; }
-.al-dates button:hover { color: var(--ucas-blue); }
-.al-dates button.is-active { color: var(--color-surface); background: var(--ucas-blue); }
-.al-dates label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--color-text-600); }
-.al-dates input { height: 42px; padding-inline: 10px; border: 1px solid var(--color-border); border-radius: 4px; font: inherit; color: var(--color-text-900); background: var(--color-surface); }
+.al-file { height: 42px; }
+.al-extra label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--color-text-600); }
+.al-extra input { height: 38px; padding-inline: 10px; border: 1px solid var(--color-border); border-radius: 4px; font: inherit; color: var(--color-text-900); background: var(--color-surface); }
+.al-found { font-size: 13px; font-weight: 700; color: var(--color-text-700); }
 
-.al-card { border-radius: 4px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); }
-.al-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--color-border); }
-.al-head h3 { font-size: 18px; font-weight: 800; color: var(--color-text-900); }
-.al-head p { font-size: 13px; color: var(--color-text-600); }
-.al-export { display: flex; gap: 8px; }
+.al-card { overflow: hidden; border-radius: 4px; background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-border); }
 .al-error { padding: 18px; }
 
 .al-list { transition: opacity .2s ease; }
 .al-list.is-busy { opacity: .55; }
-.al-row { display: grid; grid-template-columns: 116px minmax(130px, 1fr) minmax(120px, .9fr) minmax(170px, 1.4fr) minmax(200px, 2fr) 20px; gap: 14px; align-items: center; width: 100%; padding: 12px 18px; text-align: start; }
-.al-cols { font-size: 13px; font-weight: 700; color: var(--color-text-600); background: var(--color-bg); }
-.al-item { --tone: var(--color-text-400); border-top: 1px solid var(--color-border-soft); box-shadow: inset -3px 0 0 var(--tone); }
+.al-row { display: grid; grid-template-columns: 150px minmax(0, 1.3fr) minmax(0, .9fr) minmax(0, 1.4fr) minmax(0, 1.7fr) 16px; gap: 16px; align-items: center; width: 100%; min-height: 36px; padding: 5px 16px; text-align: start; }
+.al-cols { min-height: 38px; font-size: 13px; font-weight: 700; color: var(--color-text-600); background: var(--color-bg); border-bottom: 1px solid var(--color-border); }
+.al-item { --tone: var(--color-text-700); }
+.al-item.is-insert { --tone: var(--ucas-green); }
+.al-item.is-update { --tone: var(--ucas-blue); }
+.al-item.is-delete { --tone: var(--color-error); }
+.al-item:nth-child(odd) { background: color-mix(in srgb, var(--color-bg) 62%, var(--color-surface)); }
 .al-item > .al-row { transition: background-color .2s ease; }
-.al-item > .al-row:hover, .al-item.is-open > .al-row { background: var(--color-bg); }
-.al-row b { display: block; font-size: 14px; font-weight: 700; color: var(--color-text-900); overflow-wrap: anywhere; }
-.al-row small { display: block; font-size: 12.5px; color: var(--color-text-600); }
-.al-kind b { color: color-mix(in srgb, var(--tone) 82%, var(--color-text-900)); }
-.al-sum { display: -webkit-box; overflow: hidden; font-size: 13px; line-height: 1.6; color: var(--color-text-700); overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.al-item > .al-row:hover, .al-item.is-open > .al-row { background: color-mix(in srgb, var(--ucas-blue) 9%, var(--color-surface)); }
+.al-item > .al-row:focus-visible { outline: 2px solid var(--ucas-blue); outline-offset: -2px; }
+.al-item > .al-row > span { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; }
+.al-row b { flex: 0 1 auto; min-width: 0; overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; color: var(--color-text-900); }
+.al-row small { flex-shrink: 0; font-size: 12px; color: var(--color-text-600); }
+.al-time b { flex-shrink: 0; min-width: 58px; font-variant-numeric: tabular-nums; }
+.al-kind b { font-weight: 700; color: color-mix(in srgb, var(--tone) 82%, var(--color-text-900)); }
+.al-item > .al-row > .al-sum { display: block; overflow: hidden; font-size: 13px; text-overflow: ellipsis; color: var(--color-text-700); }
 .al-arrow { color: var(--color-text-400); transition: transform .25s ease; }
 .is-open .al-arrow { transform: rotate(180deg); }
 
-.al-more { display: flex; flex-direction: column; gap: 14px; padding: 4px 18px 18px; background: var(--color-bg); }
+.al-more { display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 16px; background: var(--color-bg); }
 .al-diff { border-radius: 4px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-border); }
 .al-diff-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.4fr); border-top: 1px solid var(--color-border-soft); }
 .al-diff-row.is-head { border-top: 0; font-weight: 700; color: var(--color-text-600); }
@@ -326,28 +326,24 @@ export default {
 .al-facts dd { font-size: 13.5px; font-weight: 600; line-height: 1.7; color: var(--color-text-900); white-space: pre-line; overflow-wrap: anywhere; }
 .al-facts dd[dir="ltr"] { text-align: right; }
 .al-jump { display: flex; flex-wrap: wrap; gap: 8px; }
-.al-pager { padding: 14px 18px; border-top: 1px solid var(--color-border); }
+.al-pager { padding: 10px 16px; border-top: 1px solid var(--color-border); }
 
-@media (max-width: 1199.98px) { .al-kinds { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (max-width: 899.98px) {
   .al-cols { display: none; }
-  .al-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 20px; gap: 8px 12px; }
+  .al-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 20px; gap: 2px 12px; padding-block: 8px; }
   .al-time { grid-area: 1 / 1; }
   .al-kind { grid-area: 1 / 2; }
   .al-arrow { grid-area: 1 / 3; }
   .al-who { grid-area: 2 / 1; }
   .al-target { grid-area: 2 / 2 / 3 / 4; }
-  .al-sum { grid-column: 1 / -1; }
+  .al-item > .al-row > .al-sum { grid-column: 1 / -1; }
+  .al-item > .al-row > .al-sum.is-none { display: none; }
 }
 @media (max-width: 639.98px) {
-  .al-kinds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .al-kinds button { padding: 10px; }
-  .al-filters .gr-select { flex: 1 1 calc(50% - 5px); max-width: none; }
-  .al-dates { width: 100%; }
-  .al-dates button { flex: 1 1 calc(33.33% - 6px); padding-inline: 6px; white-space: nowrap; }
-  .al-dates label { flex: 1 1 calc(50% - 4px); }
-  .al-dates input { min-width: 0; width: 100%; }
-  .al-export, .al-export button { flex: 1; }
+  .al-q { flex-basis: 100%; }
+  .al-file { flex: 1; }
+  .al-extra label { flex: 1 1 calc(50% - 5px); }
+  .al-extra input { min-width: 0; width: 100%; }
   .al-diff-row { grid-template-columns: 1fr 1fr; }
   .al-diff-row.is-head { display: none; }
   .al-diff-row > * { padding: 8px 12px; }

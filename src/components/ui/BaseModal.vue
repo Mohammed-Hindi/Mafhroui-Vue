@@ -42,7 +42,7 @@
             </button>
           </header>
 
-          <div class="px-6 py-5 overflow-y-auto scrollbar-thin flex-1">
+          <div class="px-6 py-5 overflow-y-auto flex-1">
             <slot />
           </div>
 

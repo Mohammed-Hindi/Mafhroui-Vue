@@ -57,7 +57,7 @@
                   <td class="sy-num">{{ r.email }}</td>
                   <td class="sy-num">{{ r.sections }}</td>
                 </template>
-                <td><span :class="['sy-pill', `is-${r.state}`]">{{ STATE_LABELS[r.state] }}</span></td>
+                <td><span :class="['cell-state', STATE_TONE[r.state]]">{{ STATE_LABELS[r.state] }}</span></td>
                 <td v-if="tab !== 'teams'">
                   <span v-if="r.note" class="sy-muted">{{ r.note }}</span>
                   <ul v-else-if="r.changes.length" class="sy-changes">
@@ -80,6 +80,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import SlideTable from '@/components/ui/SlideTable.vue'
 
 const STATE_LABELS = { added: 'جديد', updated: 'معدّل', restored: 'مُستعاد', removed: 'سيُزال', unchanged: 'بلا تغيير' }
+const STATE_TONE = { added: 'is-active', restored: 'is-active', updated: 'is-done', removed: 'is-bad' }
 
 export default {
   name: 'SyncTable',
@@ -91,7 +92,7 @@ export default {
   },
 
   data() {
-    return { Inbox, STATE_LABELS, tab: 'students', state: '', q: '' }
+    return { Inbox, STATE_LABELS, STATE_TONE, tab: 'students', state: '', q: '' }
   },
 
   computed: {

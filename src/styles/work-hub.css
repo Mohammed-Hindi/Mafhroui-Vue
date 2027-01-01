@@ -1,0 +1,75 @@
+.ucas-portal .wh { display: flex; flex-direction: column; gap: 14px; }
+
+.wh-bar { display: flex; flex-wrap: wrap; align-items: stretch; border: 1px solid var(--color-border); border-radius: 4px; background: var(--color-surface); }
+.wh-group { display: flex; align-items: center; gap: 4px; padding: 8px 18px; }
+.wh-group + .wh-group { border-inline-start: 1px solid var(--color-border); }
+.wh-group-name { margin-inline-end: 10px; font-size: 13px; font-weight: 600; color: var(--color-text-600); white-space: nowrap; }
+.wh-group button { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding-inline: 14px; border-radius: 4px; font-size: 14px; font-weight: 700; white-space: nowrap; color: var(--color-text-700); transition: background-color .2s ease, color .2s ease; }
+.wh-group button:hover { color: var(--ucas-blue); background: var(--color-bg); }
+.wh-group button.is-active { color: var(--ucas-blue); background: color-mix(in srgb, var(--ucas-blue) 9%, var(--color-surface)); }
+.wh-group button:focus-visible { outline: 2px solid var(--ucas-blue); outline-offset: 1px; }
+.wh-group button span { min-width: 20px; padding: 1px 6px; border-radius: 4px; font-size: 12px; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; color: var(--color-surface); background: var(--ucas-blue); }
+.ucas-portal .wh .wh-pick { display: none; }
+
+.ucas-portal.sa-skin :is(.wh, .ads-page) .dash-card { padding: 18px 22px; }
+.ucas-portal.sa-skin :is(.wh, .ads-page) .dash-card-head { align-items: center; gap: 10px 16px; margin-bottom: 14px; }
+.ucas-portal.sa-skin :is(.wh, .ads-page) .dash-card-head h3 { font-size: 18px; font-weight: 800; }
+.ucas-portal :is(.wh, .ads-page) .dash-card-head h3::before { content: none; }
+.wh-title { min-width: 0; }
+.wh-title p { margin-top: 2px; font-size: 13px; color: var(--color-text-600); }
+.wh-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ucas-portal.sa-skin :is(.wh, .ads-page) .pbtn { box-shadow: none; }
+
+.ucas-portal.sa-skin :is(.wh, .ads-page) .gr-filters { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 14px; padding: 0; border: 0; background: transparent; }
+.ucas-portal.sa-skin :is(.wh, .ads-page) .gr-filters .gr-search { flex: 2 1 220px; min-width: 180px; max-width: none; height: 42px; margin: 0; }
+
+.ucas-portal.sa-skin :is(.wh, .ads-page) .tk-board { gap: 12px; padding: 0; background: transparent; box-shadow: none; }
+.ucas-portal.sa-skin :is(.wh, .ads-page) .tk-board .tk-col { border: 1px solid var(--color-border); background: var(--color-bg); box-shadow: none; }
+.ucas-portal.sa-skin :is(.wh, .ads-page) .tk-col-head { padding: 11px 14px; font-size: 14px; color: var(--color-text-900); }
+.ucas-portal.sa-skin :is(.wh, .ads-page) .tk-col-body { gap: 10px; margin: 0; padding: 10px; }
+.ucas-portal.sa-skin :is(.wh, .ads-page) .tk-card { flex-shrink: 0; gap: 8px; padding: 14px; }
+.ucas-portal.sa-skin :is(.wh, .ads-page) .tk-card > b { font-size: 14px; line-height: 1.6; }
+.ucas-portal.sa-skin :is(.wh, .ads-page) .tk-card footer { margin-top: 2px; }
+.ucas-portal.sa-skin :is(.wh, .ads-page) .tk-card-more { margin: 2px 0 0; padding: 10px 0 0; border-top: 1px solid var(--color-border-soft); border-radius: 0; background: transparent; }
+.ucas-portal.sa-skin :is(.wh, .ads-page) .tk-card-more:hover { color: var(--color-text-900); }
+.ucas-portal.sa-skin :is(.wh, .ads-page) .tk-card-info { margin-top: 0; padding-top: 4px; border-top: 0; }
+.ucas-portal.sa-skin :is(.wh, .ads-page) .tk-card .tk-statussel { flex: 1; }
+.ucas-portal.sa-skin :is(.wh, .ads-page) .tk-card .tk-statussel > button { height: 34px; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text-700); }
+.ucas-portal .wh .tb-upload-drop { border-color: var(--color-border); color: var(--color-text-600); background: transparent; }
+.ucas-portal .wh .tb-upload-drop:hover { border-color: var(--ucas-blue); color: var(--ucas-blue); }
+
+.ucas-portal.sa-skin :is(.wh, .ads-page) .pt-wrap { border: 1px solid var(--color-border); border-radius: 4px; box-shadow: none; }
+:root[data-brand="ucas"] .ucas-portal.sa-skin :is(.wh, .ads-page) :is(.pt, .gr-table) thead tr { background: var(--color-bg); }
+:root[data-brand="ucas"] .ucas-portal.sa-skin :is(.wh, .ads-page) :is(.pt, .gr-table) thead th { background: transparent; color: var(--color-text-600); }
+
+.ucas-portal.sa-skin :is(.wh, .ads-page) .ads-card { padding: 18px 22px; }
+.ucas-portal.sa-skin :is(.wh, .ads-page) .ads-layout { border: 1px solid var(--color-border); border-radius: 4px; overflow: hidden; }
+.ucas-portal.sa-skin :is(.wh, .ads-page) .ads-item.is-selected::before { content: none; }
+.ucas-portal.sa-skin :is(.wh, .ads-page) .an-icon { border-radius: 4px; color: var(--ucas-blue) !important; background: color-mix(in srgb, var(--ucas-blue) 9%, var(--color-surface)) !important; }
+.ucas-portal.sa-skin :is(.wh, .ads-page) .portal-title::before { content: none; }
+.ucas-portal .wh .tk-table .mono { display: block; }
+.ucas-portal .wh .tk-table .tk-due { justify-content: center; }
+@media (min-width: 1024px) { .ucas-portal.sa-skin .ads-page .ads-layout { height: calc(100dvh - 268px); } }
+.ucas-portal.sa-skin.is-fit .wh .ads-page .ads-layout { height: auto; }
+
+.ucas-portal.sa-skin:not(.is-fit) .wh .tk-board .tk-col-body { max-height: 520px; }
+
+@media screen {
+  .is-fit .wh .dash-card { overflow-y: visible; }
+  .is-fit .wh .dash-card > .wh-board { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; }
+  .is-fit .wh .dash-card > .wh-table { display: flex; flex: 1 1 0; flex-direction: column; justify-content: space-between; min-height: 0; }
+  .is-fit .wh .wh-table > .gr-table-wrap { flex: 0 1 auto; min-height: 0; overflow: auto; }
+}
+
+@media (max-width: 1099.98px) {
+  .wh-bar { display: none; }
+  .ucas-portal.sa-skin .wh > .wh-pick { display: block; flex: 0 0 46px; width: 100%; }
+}
+
+@media (max-width: 767.98px) {
+  .ucas-portal.sa-skin :is(.wh, .ads-page) .dash-card { padding: 16px 14px; }
+  .ucas-portal.sa-skin :is(.wh, .ads-page) .gr-filters .gr-search { flex: 1 1 100%; }
+  .wh-actions { width: 100%; }
+  .ucas-portal.sa-skin .wh .pt .gr-empty { display: block !important; min-height: 72px; padding: 24px 12px !important; text-align: center; }
+  .wh-actions > .pbtn { flex: 1; justify-content: center; }
+}

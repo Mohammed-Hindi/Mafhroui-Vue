@@ -1,5 +1,5 @@
 <template>
-  <div :class="['min-h-screen bg-bg flex relative', isSuperAdmin && 'ucas-portal sa-skin']">
+  <div :class="['min-h-screen bg-bg flex relative', isSuperAdmin && 'ucas-portal sa-skin is-dense', fits && 'is-fit']" @mouseover="showCut">
     <template v-if="!isSuperAdmin">
       <WaterBackground />
       <div aria-hidden="true" class="pointer-events-none fixed inset-0 overflow-hidden">
@@ -23,7 +23,7 @@
       <span /><span /><span />
     </button>
 
-    <div class="flex-1 flex flex-col min-w-0">
+    <div class="portal-column flex-1 flex flex-col min-w-0">
       <PortalTopbar v-if="isSuperAdmin" />
       <AppTopbar v-else />
 
@@ -33,6 +33,8 @@
             enter-active-class="transition duration-fast ease-standard"
             enter-from-class="opacity-0"
             mode="out-in"
+            @after-leave="syncFit"
+            @before-enter="syncFit"
           >
             <component :is="Component" :key="isSuperAdmin ? $route.path : undefined" :class="isSuperAdmin && 'portal-page'" />
           </transition>
@@ -71,6 +73,8 @@ export default {
   data() {
     return {
       year: new Date().getFullYear(),
+      fit: this.$route.meta.fit,
+      viewport: { width: window.innerWidth, height: window.innerHeight },
       appName: APP_NAME,
       devs: ['انس محمد الشنطي', 'محمد زياد الغول', 'محمد رفعت سامي النونو', 'محمد هشام الهندي']
     }
@@ -82,6 +86,10 @@ export default {
 
     isSuperAdmin() {
       return this.usesPortal
+    },
+
+    fits() {
+      return Boolean(this.fit) && this.viewport.width >= 1024 && this.viewport.height >= this.fit
     },
 
     navItems() {
@@ -115,11 +123,31 @@ export default {
     if (this.reviewsProposals) this.fetchPendingProposals()
   },
 
+  mounted() {
+    window.addEventListener('resize', this.measure)
+  },
+
   beforeUnmount() {
+    window.removeEventListener('resize', this.measure)
     document.documentElement.removeAttribute('data-brand')
   },
 
   methods: {
+    showCut(event) {
+      const cell = event.target.closest?.('tbody td')
+      if (!cell || cell.title) return
+      const cut = [cell, ...cell.querySelectorAll('.mb-line, .mb-name, .gr-link')].some((el) => el.scrollWidth > el.clientWidth + 1)
+      if (cut) cell.title = cell.innerText.replace(/\s+/g, ' ').trim()
+    },
+
+    syncFit() {
+      this.fit = this.$route.meta.fit
+    },
+
+    measure() {
+      this.viewport = { width: window.innerWidth, height: window.innerHeight }
+    },
+
     ...mapActions(useUiStore, ['toggleSidebar', 'fetchPendingProposals'])
   }
 }

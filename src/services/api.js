@@ -71,11 +71,14 @@ api.interceptors.response.use(
         !error.config?.url?.includes('/login') &&
         !error.config?.url?.includes('/invite')
       ) {
+        const hadSession = !!localStorage.getItem('token')
         localStorage.removeItem('token')
         localStorage.removeItem('user')
         localStorage.removeItem(STORAGE_KEYS.SEMESTER)
         if (!error.config?.url?.includes('/logout')) {
-          window.location.href = '/login'
+          const page = window.location.pathname + window.location.search
+          if (hadSession) sessionStorage.setItem(STORAGE_KEYS.SESSION_ENDED, error.normalized.message)
+          if (!page.startsWith('/login')) window.location.href = `/login?redirect=${encodeURIComponent(page)}`
         }
       }
     }

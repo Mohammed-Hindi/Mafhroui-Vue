@@ -47,19 +47,19 @@ export default [
         path: 'teams',
         name: 'supervisor-teams',
         component: () => import('@/views/super-admin/GroupsRegister.vue'),
-        meta: { title: 'المجموعات' }
+        meta: { fit: 760, title: 'المجموعات' }
       },
       {
         path: 'proposals',
         name: 'supervisor-proposals',
         component: () => import('@/views/super-admin/ProposalsReview.vue'),
-        meta: { title: 'المقترحات' }
+        meta: { fit: 760, title: 'المقترحات' }
       },
       {
         path: 'tasks',
         name: 'supervisor-tasks',
         component: () => import('@/views/shared/WorkHub.vue'),
-        meta: { title: 'المهام والتواصل' }
+        meta: { fit: 820, title: 'المهام والتواصل' }
       },
       {
         path: 'my-tasks',
@@ -117,7 +117,7 @@ export default [
         path: 'assistant',
         name: 'supervisor-assistant',
         component: AssistantPageSupervisor,
-        meta: { title: 'المساعد الآلي' }
+        meta: { fit: 560, title: 'المساعد الآلي' }
       }
     ]
   }

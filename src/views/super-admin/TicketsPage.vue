@@ -5,17 +5,17 @@
         <Search :size="16" />
         <input v-model.trim="q" type="search" placeholder="بحث بالموضوع أو المرسل أو رقم التذكرة…">
       </label>
-      <select v-model="roleFilter" class="gr-select" aria-label="المرسل">
+      <FilterSelect v-model="roleFilter" aria-label="المرسل">
         <option value="">كل المرسلين</option>
         <option value="student">الطلاب</option>
         <option value="supervisor">المشرفون</option>
         <option value="committee">لجنة الإشراف</option>
-      </select>
-      <select v-model="sort" class="gr-select" aria-label="الترتيب">
+      </FilterSelect>
+      <FilterSelect v-model="sort" aria-label="الترتيب">
         <option value="activity">آخر نشاط</option>
         <option value="newest">الأحدث فتحًا</option>
         <option value="oldest">الأقدم فتحًا</option>
-      </select>
+      </FilterSelect>
     </div>
 
     <div class="tk2-shell">
@@ -52,7 +52,7 @@
               <span>{{ t.user?.name || '—' }} · {{ ROLE_NAMES[t.user?.role] || '' }}</span>
               <span class="hd-num">#{{ t.id }}</span>
               <span class="hd-replies"><MessageSquare :size="13" /> {{ t.replies_count }}</span>
-              <span :class="['hd-state', stateOf(t).cls]">{{ stateOf(t).label }}</span>
+              <span :class="['hd-state cell-state', stateOf(t).tone]">{{ stateOf(t).label }}</span>
             </span>
           </span>
         </button>
@@ -64,7 +64,7 @@
           <div class="hd-detail-title">
             <h3 class="portal-title">{{ current.subject }}</h3>
             <span class="hd-detail-meta">
-              <span :class="['hd-state', stateOf(current).cls]">{{ stateOf(current).label }}</span>
+              <span :class="['hd-state cell-state', stateOf(current).tone]">{{ stateOf(current).label }}</span>
               <span class="hd-card-sub">تذكرة <bdi>#{{ current.id }}</bdi> · {{ current.user?.name }}</span>
             </span>
           </div>
@@ -150,6 +150,7 @@
 </template>
 
 <script>
+import FilterSelect from '@/components/ui/FilterSelect.vue'
 import { reportFailure } from '@/utils/reportFailure'
 import { markRaw } from 'vue'
 import { Search, Send, ArrowRight, MessageSquare, CheckCircle2, RotateCcw, Archive, ArchiveRestore, Trash2, Inbox, MessageSquareReply, Layers } from 'lucide-vue-next'
@@ -164,7 +165,7 @@ const rtf = new Intl.RelativeTimeFormat('ar-u-nu-latn', { numeric: 'auto' })
 export default {
   name: 'TicketsPage',
 
-  components: { Search, Send, ArrowRight, MessageSquare, CheckCircle2, RotateCcw, Archive, ArchiveRestore, Trash2, Inbox, UcasLogo, BaseModal, BaseButton },
+  components: { FilterSelect, Search, Send, ArrowRight, MessageSquare, CheckCircle2, RotateCcw, Archive, ArchiveRestore, Trash2, Inbox, UcasLogo, BaseModal, BaseButton },
 
   data() {
     return {
@@ -244,9 +245,9 @@ export default {
     },
 
     stateOf(t) {
-      if (t.archived_at) return { label: 'مؤرشفة', cls: 'is-archived' }
-      if (t.status === 'closed') return { label: 'مغلقة', cls: 'is-closed' }
-      return this.awaiting(t) ? { label: 'بانتظار الرد', cls: 'is-awaiting' } : { label: 'تم الرد', cls: 'is-answered' }
+      if (t.archived_at) return { label: 'مؤرشفة' }
+      if (t.status === 'closed') return { label: 'مغلقة' }
+      return this.awaiting(t) ? { label: 'بانتظار الرد', tone: 'is-active' } : { label: 'تم الرد', tone: 'is-done' }
     },
 
     async open(t) {

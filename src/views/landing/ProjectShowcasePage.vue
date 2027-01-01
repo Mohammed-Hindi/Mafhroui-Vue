@@ -65,6 +65,7 @@ import { reportFailure } from '@/utils/reportFailure'
 import { mapState, mapActions } from 'pinia'
 import { Play } from 'lucide-vue-next'
 import { useLandingStore } from '@/stores/landing.store'
+import { safeUrl } from '@/utils/safeUrl'
 
 export default {
   name: 'ProjectShowcasePage',
@@ -122,7 +123,7 @@ export default {
 
     play() {
       if (this.embedUrl) this.playing = true
-      else window.open(this.project.video_url, '_blank', 'noopener')
+      else if (safeUrl(this.project.video_url)) window.open(safeUrl(this.project.video_url), '_blank', 'noopener')
     }
   }
 }
