@@ -65,7 +65,7 @@
       <aside class="tk-detail-side">
         <div class="pfield">
           <span>الحالة</span>
-          <span :class="['tk-status', `is-${task.status}`]">{{ statuses.find((s) => s.value === task.status)?.label || task.status }}</span>
+          <b :class="['cell-state', taskTone(task.status)]">{{ statuses.find((s) => s.value === task.status)?.label || task.status }}</b>
         </div>
         <div v-if="task.status === 'done'" class="pfield">
           <span>أنجزها</span>
@@ -112,7 +112,7 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import AttachmentList from '@/components/shared/AttachmentList.vue'
 import ProfileModal from '@/components/shared/ProfileModal.vue'
 import api from '@/services/api'
-import { completedBy, describeTaskEvent } from '@/utils/progressData'
+import { completedBy, describeTaskEvent, taskTone } from '@/utils/progressData'
 import { formatDate, formatDateTime, initials } from '@/utils/formatters'
 import { DOCUMENT_TYPES, acceptOf, fileProblem } from '@/utils/uploadRules'
 
@@ -161,6 +161,7 @@ export default {
     formatDate,
     formatDateTime,
     initials,
+    taskTone,
 
     async load(id) {
       const [detail, log] = reportRejected('تعذّر تحميل تفاصيل المهمة', await Promise.allSettled([api.get(`/tasks/${id}`), api.get(`/tasks/${id}/activity`)]))

@@ -197,7 +197,7 @@
           <tbody v-for="r in visiblePlan" :key="r.id" :data-row="r.id" :class="conflicts[r.id] && 'is-conflict'">
             <tr>
               <td class="dp-group">
-                <button type="button" class="dp-sec" title="تفاصيل المناقشة" @click="detail = r">{{ r.g.section }}</button>
+                <button type="button" class="cell-chip" title="تفاصيل المناقشة" @click="detail = r">{{ r.g.section }}</button>
                 <span class="dp-meta"><button type="button" class="dp-suplink" title="معلومات المشرف" @click="openSup(r.g.supId)">{{ supName(r.g.supId) }}</button>{{ r.g.spec }} · {{ DEGREES[r.g.degree] }} · {{ r.g.members.length }} طلاب</span>
               </td>
               <td class="dp-stack">
@@ -328,10 +328,10 @@
     <BaseModal :model-value="!!detail" :title="detail ? `مناقشة المجموعة ${detail.g.section}` : ''" :description="detail?.g.project || ''" size="lg" @update:model-value="!$event && (detail = null)">
       <div v-if="detail" class="dd">
         <div class="dd-tags">
-          <span :class="['rv-pill', detail.status === 'confirmed' ? 'is-approved' : 'is-pending']">{{ detail.status === 'confirmed' ? 'منشورة' : 'بانتظار النشر' }}</span>
-          <span :class="['rv-pill', conflicts[detail.id] ? 'is-rejected' : 'is-approved']">{{ conflicts[detail.id] ? `${conflicts[detail.id].length} تعارض` : 'بلا تعارض' }}</span>
-          <span class="rv-pill">{{ DEGREES[detail.g.degree] }}</span>
-          <span class="rv-pill">{{ detail.gender === 'female' ? 'طالبات' : 'طلاب' }}</span>
+          <span :class="['cell-state', detail.status === 'confirmed' ? 'is-done' : 'is-active']">{{ detail.status === 'confirmed' ? 'منشورة' : 'بانتظار النشر' }}</span>
+          <span :class="['cell-state', conflicts[detail.id] ? 'is-bad' : 'is-done']">{{ conflicts[detail.id] ? `${conflicts[detail.id].length} تعارض` : 'بلا تعارض' }}</span>
+          <span class="cell-state">{{ DEGREES[detail.g.degree] }}</span>
+          <span class="cell-state">{{ detail.gender === 'female' ? 'طالبات' : 'طلاب' }}</span>
         </div>
 
         <div class="dd-when">

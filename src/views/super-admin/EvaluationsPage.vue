@@ -71,7 +71,7 @@
               <thead>
                 <tr>
                   <th class="hm-center">الشعبة</th>
-                  <th>المشروع والطلبة</th>
+                  <th data-rt-show>المشروع والطلبة</th>
                   <th v-if="isStaff">المشرف</th>
                   <th>الدرجة</th>
                   <th v-if="isStaff" class="hm-center">المشرف</th>
@@ -82,20 +82,18 @@
               </thead>
               <tbody>
                 <tr v-for="g in shown" :key="g.id" class="gr-row" @click="openSheet(g.id)">
-                  <td class="hm-center"><span class="ev-sec-chip">{{ g.section }}</span></td>
+                  <td class="hm-center"><span class="cell-chip">{{ g.section }}</span></td>
                   <td>
                     <span class="gr-name">{{ g.projectName }}</span>
-                    <span class="evp-mems">
-                      <span v-for="name in g.members" :key="name" class="evp-mem">{{ name }}</span>
-                    </span>
+                    <span class="cell-sub">{{ g.members.join('، ') }}</span>
                   </td>
                   <td v-if="isStaff" class="pt-strong"><button v-if="g.supId" type="button" class="ev-suplink" title="عرض بروفايل المشرف ومجموعاته" @click.stop="openPerson('supervisor', g.supId, g.sup)">{{ g.sup }}</button><span v-else>{{ g.sup }}</span></td>
                   <td>{{ g.degree }}</td>
-                  <td v-if="isStaff" class="hm-center"><span :class="['rv-pill', g.supMark ? 'is-approved' : '']">{{ g.supMark ? 'تم' : 'لم يتم' }}</span></td>
-                  <td v-if="isStaff" class="hm-center"><span :class="['rv-pill', g.comMark ? 'is-approved' : '']">{{ g.comMark ? 'تم' : 'لم يتم' }}</span></td>
-                  <td class="hm-center"><span :class="['rv-pill', STATUS_PILL[g.status]]">{{ STATUS[g.status].label }}</span></td>
+                  <td v-if="isStaff" class="hm-center"><span :class="['cell-state', g.supMark && 'is-done']">{{ g.supMark ? 'تم' : 'لم يتم' }}</span></td>
+                  <td v-if="isStaff" class="hm-center"><span :class="['cell-state', g.comMark && 'is-done']">{{ g.comMark ? 'تم' : 'لم يتم' }}</span></td>
+                  <td class="hm-center"><span :class="['cell-state', STATUS_TONE[g.status]]">{{ STATUS[g.status].label }}</span></td>
                   <td @click.stop>
-                    <button type="button" class="pbtn is-cyan is-sm" @click="openSheet(g.id)">
+                    <button type="button" class="pbtn is-outline is-sm" @click="openSheet(g.id)">
                       <ClipboardPen :size="15" /> {{ g.status === 'none' && !isStaff ? 'ابدأ التقييم' : g.status === 'partial' && !isStaff ? 'أكمل التقييم' : 'فتح التقييم' }}
                     </button>
                   </td>
@@ -186,8 +184,8 @@
               <thead>
                 <tr>
                   <th class="hm-center">الترتيب</th>
-                  <th>الطالب</th>
-                  <th>المشروع</th>
+                  <th data-rt-title>الطالب</th>
+                  <th data-rt-show>المشروع</th>
                   <th>الدرجة</th>
                   <th class="hm-center">المشرف</th>
                   <th class="hm-center">اللجنة</th>
@@ -200,12 +198,12 @@
                   <td class="hm-center"><b class="evp-rank">{{ r.rank }}</b></td>
                   <td>
                     <span class="gr-name">{{ r.name }}</span>
-                    <span class="evp-sub"><span class="mono">{{ r.number }}</span> · {{ r.gender }} · {{ r.section }}</span>
+                    <span class="cell-sub"><span class="mono">{{ r.number }}</span> · {{ r.gender }} · {{ r.section }}</span>
                   </td>
                   <td>
                     <span class="gr-name">{{ r.projectName }}<Crown v-if="r.featured" :size="12" fill="currentColor" class="ev-star" /></span>
-                    <span v-if="r.featured" class="evp-sub">مرموق: {{ r.featuredBy ? `اختاره ${r.featuredBy}` : 'لم يُسجَّل من اختاره' }}</span>
-                    <span class="evp-sub"><button v-if="r.supId" type="button" class="ev-suplink" title="عرض بروفايل المشرف ومجموعاته" @click.stop="openPerson('supervisor', r.supId, r.supName)">{{ r.supName }}</button><template v-else>{{ r.supName }}</template></span>
+                    <span v-if="r.featured" class="cell-sub">مرموق: {{ r.featuredBy ? `اختاره ${r.featuredBy}` : 'لم يُسجَّل من اختاره' }}</span>
+                    <span class="cell-sub"><button v-if="r.supId" type="button" class="ev-suplink" title="عرض بروفايل المشرف ومجموعاته" @click.stop="openPerson('supervisor', r.supId, r.supName)">{{ r.supName }}</button><template v-else>{{ r.supName }}</template></span>
                   </td>
                   <td>{{ r.degree }}</td>
                   <td class="hm-center"><span class="mono">{{ r.supScore ?? '—' }}</span></td>
@@ -216,7 +214,7 @@
                       <b class="mono">{{ r.score ?? '—' }}</b>
                     </span>
                   </td>
-                  <td class="hm-center"><span :class="['rv-pill', VARIANT_PILL[r.variant]]">{{ r.gradeLabel }}</span></td>
+                  <td class="hm-center"><span :class="['cell-state', GRADE_TONE[r.variant]]">{{ r.gradeLabel }}</span></td>
                 </tr>
                 <SkeletonLoader v-if="loading && !resultTable.length" variant="table" :cols="8" :rows="5" />
                 <tr v-else-if="!resultTable.length"><td colspan="8" class="gr-empty">لا توجد نتائج مطابقة</td></tr>
@@ -257,7 +255,7 @@ const STATUS = {
   partial: { label: 'قيد التقييم', variant: 'info' },
   none: { label: 'لم يُقيَّم', variant: 'neutral' }
 }
-const STATUS_PILL = { done: 'is-approved', partial: 'is-pending', none: '' }
+const STATUS_TONE = { done: 'is-done', partial: 'is-active' }
 
 const EMPTY_FILTERS = { degree: '', gender: '', grade: '', featured: '', region: '', dept: '', spec: '' }
 
@@ -269,7 +267,7 @@ const GRADE_VARIANTS = {
   راسب: 'error',
   'غير مكتمل': 'neutral'
 }
-const VARIANT_PILL = { success: 'is-approved', info: 'is-pending', warning: 'is-pending', error: 'is-rejected', neutral: '' }
+const GRADE_TONE = { success: 'is-done', warning: 'is-done', error: 'is-bad' }
 
 export default {
   name: 'EvaluationsPage',
@@ -278,7 +276,7 @@ export default {
 
   data() {
     return {
-      DEGREES, REGIONS, STATUS, STATUS_PILL, VARIANT_PILL, GRADE_NAMES: Object.keys(GRADE_VARIANTS),
+      DEGREES, REGIONS, STATUS, STATUS_TONE, GRADE_TONE, GRADE_NAMES: Object.keys(GRADE_VARIANTS),
       ClipboardPen,
       mode: 'own',
       formsOpen: (() => { try { return localStorage.getItem('ev-forms-open') === '1' } catch { return false } })(),

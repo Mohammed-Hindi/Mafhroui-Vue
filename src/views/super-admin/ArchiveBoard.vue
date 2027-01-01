@@ -186,7 +186,7 @@
                 <thead>
                   <tr>
                     <th class="hm-center">الشعبة</th>
-                    <th>المشروع والطلبة</th>
+                    <th data-rt-show>المشروع والطلبة</th>
                     <th class="hm-center">المشرف</th>
                     <th class="hm-center">تسليم التقرير</th>
                     <th class="hm-center">تاريخ الأرشفة</th>
@@ -195,10 +195,10 @@
                 </thead>
                 <tbody>
                   <tr v-for="p in pageRows" :key="p.id" class="gr-row" @click="openProject(p)">
-                    <td class="hm-center ad-nowrap"><span class="ad-sec-cell"><span class="ev-sec-chip">شعبة {{ p.section }}</span><Crown v-if="p.featured" :size="13" class="ad-row-star" /></span></td>
+                    <td class="hm-center ad-nowrap"><span class="ad-sec-cell"><span class="cell-chip">شعبة {{ p.section }}</span><Crown v-if="p.featured" :size="13" class="ad-row-star" /></span></td>
                     <td class="ad-proj-cell">
                       <b>{{ p.project }}</b>
-                      <span class="ad-proj-spec">{{ p.spec }} · {{ DEGREES[p.degree] }}</span>
+                      <span class="cell-sub">{{ p.spec }} · {{ DEGREES[p.degree] }}</span>
                       <span class="pt-muted"><Users :size="13" /> {{ p.members.map((m) => m.name).join('، ') || '—' }}</span>
                       <ProjectRating :stars="p.stars" :featured="p.featured" :featured-by="p.featuredBy" :featured-at="p.featuredAt" :size="13" />
                     </td>

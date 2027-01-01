@@ -44,7 +44,7 @@
               <tr v-for="p in pageRows" :key="p.id">
                 <td class="gr-name-cell">
                   <span class="gr-name">{{ p.title }}</span>
-                  <span v-if="p.supervisor" class="gr-types">المشرف: {{ p.supervisor }}</span>
+                  <span v-if="p.supervisor" class="cell-sub">المشرف: {{ p.supervisor }}</span>
                   <span v-if="p.statusKey === 'rejected' && p.rejectReason" class="pv-reason">
                     <XCircle :size="13" />
                     <span><b>ملاحظات الرفض: </b>{{ p.rejectReason }}</span>
@@ -52,7 +52,7 @@
                 </td>
                 <td><span class="gr-name">{{ p.team }}</span></td>
                 <td class="gr-hide-md"><span class="gr-spec">{{ p.sub }}</span></td>
-                <td><span :class="['gm-chip', STATUS_CLASS[p.statusKey]]">{{ p.status }}</span></td>
+                <td><span :class="['cell-state', STATUS_TONE[p.statusKey]]">{{ p.status }}</span></td>
                 <td>
                   <button type="button" class="pv-file" @click="openFile(p)">
                     <FileText :size="14" /> عرض المقترح
@@ -99,7 +99,7 @@ import { useTeamsStore } from '@/stores/teams.store'
 import { activeSemesterName } from '@/services/adminData'
 
 const STATUS_LABELS = { pending: 'قيد المراجعة', approved: 'معتمد', rejected: 'مرفوض' }
-const STATUS_CLASS = { pending: 'is-active', approved: 'is-done', rejected: 'is-rejected' }
+const STATUS_TONE = { pending: 'is-active', approved: 'is-done', rejected: 'is-bad' }
 const EMPTY_FILTERS = { spec: '', status: '' }
 
 export default {
@@ -110,7 +110,7 @@ export default {
   data() {
     return {
       X,
-      STATUS_CLASS,
+      STATUS_TONE,
       q: '',
       f: { ...EMPTY_FILTERS },
       pageSize: 25,

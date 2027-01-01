@@ -51,10 +51,10 @@
             <tr v-for="m in rows" :key="m.id" class="gr-row">
               <td class="pt-strong">
                 {{ m.title }}
-                <span v-if="m.notes" class="svm-note">{{ m.notes }}</span>
+                <span v-if="m.notes" class="cell-sub">{{ m.notes }}</span>
               </td>
               <td v-if="!group" class="pt-muted">
-                <button type="button" class="svm-team-link" :title="`أعضاء المجموعة: ${membersCount(m.teamId)}`" @click="openTeam(m.teamId)">
+                <button type="button" class="cell-chip" :title="`أعضاء المجموعة: ${membersCount(m.teamId)}`" @click="openTeam(m.teamId)">
                   <Users :size="14" />
                   <span>{{ m.teamLabel }}</span>
                   <b>{{ membersCount(m.teamId) }}</b>
@@ -62,9 +62,9 @@
               </td>
               <td class="mono">
                 {{ m.date }}
-                <span class="svm-when">{{ m.time }}</span>
+                <span class="cell-sub">{{ m.time }}</span>
               </td>
-              <td><span :class="['mt-state', m.past && 'is-past']">{{ m.past ? 'منتهٍ' : m.when }}</span></td>
+              <td><span :class="['cell-state', !m.past && 'is-active']">{{ m.past ? 'منتهٍ' : m.when }}</span></td>
               <td>
                 <span v-if="m.past" class="pt-muted">—</span>
                 <span v-else class="svm-acts">
@@ -282,6 +282,7 @@ export default {
   },
 
   async created() {
+    this.fetchSpecializations().catch(reportFailure('تعذّر تحميل التخصصات'))
     try {
       await this.fetchTeams()
     } catch (err) {
@@ -294,7 +295,7 @@ export default {
   },
 
   methods: {
-    ...mapActions(useTeamsStore, ['fetchTeams', 'createMeeting', 'deleteMeeting']),
+    ...mapActions(useTeamsStore, ['fetchTeams', 'fetchSpecializations', 'createMeeting', 'deleteMeeting']),
 
     syncFilters() {
       if (this.status && !this.statusOptions.some((o) => o.value === this.status)) this.status = ''

@@ -39,7 +39,7 @@
               <span class="ads-item-meta">
                 <span>{{ a.author?.name || '—' }}</span>
                 <span v-if="a.attachments?.length" class="ads-attach"><Paperclip :size="13" /> {{ a.attachments.length }}</span>
-                <span :class="['ads-state', TYPE[kind(a)].cls]">{{ TYPE[kind(a)].label }}</span>
+                <span class="ads-state cell-state">{{ TYPE[kind(a)].label }}</span>
               </span>
             </span>
           </button>
@@ -51,7 +51,7 @@
             <div class="ads-detail-title">
               <h3 class="portal-title">{{ titleOf(current) }}</h3>
               <span class="ads-detail-meta">
-                <span :class="['ads-state', TYPE[kind(current)].cls]">{{ TYPE[kind(current)].label }}</span>
+                <span class="ads-state cell-state">{{ TYPE[kind(current)].label }}</span>
                 <span class="dash-chip">من {{ current.author?.name || '—' }} · {{ when(current.created_at) }}</span>
               </span>
             </div>
@@ -113,9 +113,9 @@ import { mapState } from 'pinia'
 import { useAuthStore } from '@/stores/auth.store'
 
 const TYPE = {
-  announcement: { label: 'إعلان', cls: 'is-answered', icon: markRaw(Megaphone) },
-  file: { label: 'ملف', cls: 'is-closed', icon: markRaw(FileText) },
-  rating: { label: 'تقييم', cls: 'is-awaiting', icon: markRaw(Star) }
+  announcement: { label: 'إعلان', icon: markRaw(Megaphone) },
+  file: { label: 'ملف', icon: markRaw(FileText) },
+  rating: { label: 'تقييم', icon: markRaw(Star) }
 }
 const rtf = new Intl.RelativeTimeFormat('ar-u-nu-latn', { numeric: 'auto' })
 

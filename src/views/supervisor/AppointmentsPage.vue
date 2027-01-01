@@ -12,7 +12,7 @@
                     <th class="hm-center">الشعبة</th>
                     <th class="hm-center">دورك</th>
                     <th>المجموعة</th>
-                    <th>المشروع</th>
+                    <th data-rt-show>المشروع</th>
                     <th>الطلاب وأماكن تواجدهم</th>
                     <th class="hm-center">الموعد</th>
                     <th class="hm-center">القاعة</th>
@@ -21,14 +21,14 @@
                 <tbody>
                   <tr v-for="r in shown" :key="r.id" class="gr-row">
                     <td class="hm-center">
-                      <button v-if="r.mine" type="button" class="ev-sec-chip aps-sec" :title="`تفاصيل ${r.team}`" @click="openTeam(r.teamId)">شعبة {{ r.section }}</button>
-                      <span v-else class="ev-sec-chip">شعبة {{ r.section }}</span>
+                      <button v-if="r.mine" type="button" class="cell-chip" :title="`تفاصيل ${r.team}`" @click="openTeam(r.teamId)">شعبة {{ r.section }}</button>
+                      <span v-else class="cell-chip">شعبة {{ r.section }}</span>
                     </td>
-                    <td class="hm-center"><span :class="['aps-role', r.mine && 'is-mine']">{{ r.mine ? 'مشرف' : 'مناقش' }}</span></td>
+                    <td class="hm-center"><span :class="['cell-state', r.mine ? 'is-active' : 'is-done']">{{ r.mine ? 'مشرف' : 'مناقش' }}</span></td>
                     <td><b>{{ r.team }}</b></td>
                     <td class="ad-proj-cell">
                       <b>{{ r.project }}</b>
-                      <span v-if="r.spec" class="ad-proj-spec">{{ r.spec }}</span>
+                      <span v-if="r.spec" class="cell-sub">{{ r.spec }}</span>
                     </td>
                     <td>
                       <span v-if="!r.mine">المشرف: {{ r.supervisor }}</span>
@@ -39,7 +39,7 @@
                     </td>
                     <td class="hm-center">
                       <span class="mono aps-date">{{ r.date }}</span>
-                      <span class="svm-when">{{ r.time }}</span>
+                      <span class="cell-sub">{{ r.time }}</span>
                     </td>
                     <td class="hm-center"><bdi>{{ r.room }}</bdi></td>
                   </tr>
@@ -137,7 +137,5 @@ export default {
 </script>
 
 <style scoped>
-.aps-table .aps-date, .aps-table .ev-sec-chip { white-space: nowrap; }
-.aps-role { display: inline-block; padding: 3px 10px; border-radius: 4px; font-size: 12.5px; font-weight: 700; color: var(--color-success); background: color-mix(in srgb, var(--color-success) 10%, var(--color-surface)); }
-.aps-role.is-mine { color: var(--ucas-blue); background: color-mix(in srgb, var(--ucas-blue) 9%, var(--color-surface)); }
+.aps-table .aps-date { white-space: nowrap; }
 </style>

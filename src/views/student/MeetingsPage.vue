@@ -17,7 +17,7 @@
 
       <div class="gr-table-wrap">
         <table class="gr-table mt-table">
-          <thead><tr><th>#</th><th>اسم الاجتماع</th><th>التاريخ</th><th>الساعة</th><th>الملاحظات</th><th>الحالة</th><th>الرابط</th></tr></thead>
+          <thead><tr><th>#</th><th data-rt-title>اسم الاجتماع</th><th>التاريخ</th><th>الساعة</th><th>الملاحظات</th><th>الحالة</th><th>الرابط</th></tr></thead>
           <tbody>
             <tr v-for="(m, i) in rows" :key="m.id" class="gr-row">
               <td>{{ i + 1 }}</td>
@@ -25,7 +25,7 @@
               <td class="mono">{{ m.date }}</td>
               <td class="mono">{{ m.time }}</td>
               <td class="pt-muted">{{ m.notes || '—' }}</td>
-              <td><span :class="['mt-state', m.past && 'is-past']">{{ m.past ? 'منتهٍ' : m.when }}</span></td>
+              <td><span :class="['cell-state', !m.past && 'is-active']">{{ m.past ? 'منتهٍ' : m.when }}</span></td>
               <td>
                 <a v-if="m.link && !m.past" :href="m.link" target="_blank" rel="noopener" class="pbtn is-cyan is-sm"><VideoIcon :size="15" /> انضمام</a>
                 <span v-else class="pt-muted">—</span>

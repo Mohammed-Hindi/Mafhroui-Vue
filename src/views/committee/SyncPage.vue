@@ -295,10 +295,6 @@ export default {
 .sy-members .is-leave { color: var(--color-error); }
 .sy-members .is-leave::before { content: "− "; }
 .sy-changes s { color: var(--color-text-400); }
-.sy-pill { display: inline-block; padding: 3px 10px; border-radius: 4px; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--color-text-600); background: var(--color-bg); }
-.sy-pill.is-added, .sy-pill.is-restored { color: var(--color-success); background: var(--color-success-bg); }
-.sy-pill.is-updated { color: var(--color-warning-text); background: var(--color-warning-bg); }
-.sy-pill.is-removed { color: var(--color-error); background: var(--color-error-bg); }
 
 .sy-bar { position: sticky; bottom: 0; z-index: 5; padding-inline-end: 84px !important; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 14px 20px; border-radius: 4px; background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-border), 0 -6px 16px color-mix(in srgb, var(--color-text-900) 6%, transparent); }
 .sy-bar p { font-size: 14px; font-weight: 700; color: var(--color-text-900); }

@@ -52,15 +52,15 @@
                   </td>
                   <td v-if="isStaff" class="hm-center">{{ t.sup }}</td>
                   <td v-else class="hm-center">
-                    <div>{{ t.group }}</div>
-                    <div class="pt-muted">{{ t.sup }}</div>
+                    <span class="cell-chip">{{ t.group }}</span>
+                    <span class="cell-sub">{{ t.sup }}</span>
                   </td>
                   <td v-if="!isStaff" class="hm-center"><span class="tk-people" :title="names(t)"><span v-for="a in t.assignees.slice(0, 3)" :key="a.id" class="tk-avatar">{{ initials(a.name) }}</span><span v-if="t.assignees.length > 3" class="tk-avatar is-more">+{{ t.assignees.length - 3 }}</span><span v-if="!t.assignees.length" class="pt-muted">كل الفريق</span></span></td>
                   <td class="hm-center tk-nowrap">
                     <div class="mono">{{ t.due ? formatDate(t.due) : '—' }}</div>
                     <div :class="['tk-due', dueTone(t)]">{{ dueLabel(t) }}</div>
                   </td>
-                  <td class="hm-center"><span :class="['tk-status', `is-${state(t)}`]">{{ stateLabel(t) }}</span></td>
+                  <td class="hm-center"><span :class="['cell-state', taskTone(t.status, state(t) === 'late')]">{{ stateLabel(t) }}</span></td>
                 </tr>
                 <tr v-if="!rows.length"><td :colspan="isStaff ? 4 : 5" class="gr-empty">{{ hasFilters ? 'لا توجد مهام مطابقة للفلاتر' : 'لا توجد مهام بعد — ابدأ بإنشاء مهمة جديدة' }}</td></tr>
               </tbody>
@@ -85,7 +85,7 @@
                 <span class="tk-card-who" :title="names(t)"><Users :size="13" /> {{ briefNames(t.assignees, 'كل أعضاء المجموعة') }}</span>
                 <footer>
                   <span :class="['tk-due', dueTone(t)]"><CalendarDays :size="13" /> {{ t.due ? dueLabel(t) : 'بلا موعد' }}</span>
-                  <span :class="['tk-status', `is-${state(t)}`]">{{ stateLabel(t) }}</span>
+                  <span :class="['cell-state', taskTone(t.status, state(t) === 'late')]">{{ stateLabel(t) }}</span>
                 </footer>
                 <AttachmentList :files="t.files" compact class="tk-attach" />
                 <button v-if="canSeeLog(t)" type="button" class="tk-card-more" :aria-expanded="!!info[t.id]" @click.stop="toggleInfo(t)">
@@ -259,7 +259,7 @@ import { useTeamsStore } from '@/stores/teams.store'
 import { notifyExternal } from '@/services/announcements'
 import { toFormData } from '@/services/files'
 import { briefNames, dayLabel, daysCount, formatDate, initials } from '@/utils/formatters'
-import { DEGREES, completedBy, describeTaskEvent } from '@/utils/progressData'
+import { DEGREES, completedBy, describeTaskEvent, taskTone } from '@/utils/progressData'
 
 const STATUSES = [
   { value: 'pending', label: 'لم تبدأ' },
@@ -639,6 +639,7 @@ export default {
     },
 
     briefNames,
+    taskTone,
 
     names(t) {
       return t.assignees.map((a) => a.name).join('، ') || 'كل أعضاء المجموعة'

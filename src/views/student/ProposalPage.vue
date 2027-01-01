@@ -5,7 +5,7 @@
     <section v-else-if="!proposalApproved" class="dash-card sp-card">
       <div class="dash-card-head">
         <h3 class="portal-title">المقترح المشروع</h3>
-        <span :class="['rv-pill', proposalState.pill]">{{ proposalState.label }}</span>
+        <span :class="['cell-state', proposalState.tone]">{{ proposalState.label }}</span>
       </div>
 
       <p v-if="proposal?.status === 'rejected'" :class="['palert', changesRequested ? 'is-info' : 'is-error']">
@@ -104,7 +104,7 @@
               <dt>اسم المشروع</dt><dd>{{ proposal.name || '—' }}</dd>
               <dt>نوع المشروع</dt><dd>{{ projectTypes.join('، ') || '—' }}</dd>
               <dt>آخر تحديث</dt><dd class="mono">{{ day(proposal.updated_at) }}</dd>
-              <dt>المحاولات المتبقية</dt><dd><span :class="['pr-count', !attemptsLeft && 'is-bad']">{{ attemptsLeft }}</span> من {{ MAX_ATTEMPTS }}</dd>
+              <dt>المحاولات المتبقية</dt><dd><span :class="['cell-state', attemptsLeft ? 'is-done' : 'is-bad']">{{ attemptsLeft }}</span> من {{ MAX_ATTEMPTS }}</dd>
             </dl>
           </div>
         </section>
@@ -128,7 +128,7 @@
     <section v-else class="dash-card sp-card">
       <div class="dash-card-head">
         <h3 class="portal-title">التقرير النهائي للمشروع</h3>
-        <span class="rv-pill is-approved">المقترح معتمد</span>
+        <span class="cell-state is-done">المقترح معتمد</span>
       </div>
 
       <section class="tk-sec sp-approved">
@@ -246,11 +246,11 @@ import { safeUrl } from '@/utils/safeUrl'
 const MAX_ATTEMPTS = 3
 
 const PROPOSAL_STATE = {
-  none: { label: 'لم يُرسل بعد', pill: '' },
-  pending: { label: 'قيد المراجعة', pill: 'is-pending' },
-  approved: { label: 'معتمد', pill: 'is-approved' },
-  changes: { label: 'يحتاج تعديل', pill: 'is-changes' },
-  rejected: { label: 'مرفوض', pill: 'is-rejected' }
+  none: { label: 'لم يُرسل بعد' },
+  pending: { label: 'قيد المراجعة', tone: 'is-active' },
+  approved: { label: 'معتمد', tone: 'is-done' },
+  changes: { label: 'يحتاج تعديل', tone: 'is-bad' },
+  rejected: { label: 'مرفوض', tone: 'is-bad' }
 }
 
 export default {

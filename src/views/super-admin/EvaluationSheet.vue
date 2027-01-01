@@ -150,7 +150,7 @@
                 <td class="es-r-c mono">{{ result(m.id)?.committee_score ?? '—' }}</td>
                 <td class="es-r-c"><b class="es-r-total mono">{{ result(m.id)?.score ?? '—' }}</b></td>
                 <td class="es-r-c">
-                  <span v-if="isComplete(m.id)" :class="['rv-pill', gradeTone(result(m.id).score)]">{{ grade(result(m.id).score) }}</span>
+                  <span v-if="isComplete(m.id)" :class="['cell-state', gradeTone(result(m.id).score)]">{{ grade(result(m.id).score) }}</span>
                   <span v-else class="pt-muted">لم يكتمل</span>
                 </td>
                 <td v-if="editableForms.length" class="es-r-c">

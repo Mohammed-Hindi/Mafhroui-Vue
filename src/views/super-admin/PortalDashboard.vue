@@ -147,7 +147,7 @@
           <thead><tr><th>الشعبة</th><th data-rt-show>المشروع</th><th v-if="!isSup">المشرف</th><th class="hm-center">المهام</th><th>التقدّم</th><th class="hm-center">الحالة</th></tr></thead>
           <tbody>
             <tr v-for="g in statusGroups" :key="g.id" class="is-link" @click="taskGroup = g.id">
-              <td class="hm-strong">{{ g.name }} <span class="hm-muted">({{ shownMembers(g).length }})</span></td>
+              <td><span class="cell-chip" :title="`عدد الطلاب: ${shownMembers(g).length}`"><Users :size="14" />{{ g.name }} <b>{{ shownMembers(g).length }}</b></span></td>
               <td class="hm-muted" data-rt-show>{{ g.project || 'بدون مشروع' }}</td>
               <td v-if="!isSup" class="hm-muted">{{ supName(g.supId) }}</td>
               <td class="hm-center"><span class="mono">{{ g.done }}/{{ g.tasksTotal }}</span></td>
@@ -155,7 +155,7 @@
                 <span class="gr-progress is-flat"><span :class="levelClass(g.percentage)" :style="{ width: g.percentage + '%' }" /></span>
                 <span class="gr-pct">{{ g.percentage }}%</span>
               </td>
-              <td class="hm-center"><span :class="['ov-pill', groupStatus(g.percentage).cls]">{{ groupStatus(g.percentage).label }}</span></td>
+              <td class="hm-center"><span :class="['cell-state', groupStatus(g.percentage).tone]">{{ groupStatus(g.percentage).label }}</span></td>
             </tr>
             <SkeletonLoader v-if="loading" variant="table" :cols="isSup ? 5 : 6" :rows="6" />
             <tr v-else-if="!statusGroups.length"><td :colspan="isSup ? 5 : 6" class="gr-empty">لا توجد مجموعات مطابقة</td></tr>
@@ -216,12 +216,12 @@
                       <td class="hm-muted">{{ t.assignees }}</td>
                       <td><span class="mono">{{ t.issued }}</span></td>
                       <td><span class="mono">{{ t.due }}</span></td>
-                      <td><span :class="['rv-pill', STATE[t.state].pill]">{{ STATE[t.state].label }}</span></td>
+                      <td><span :class="['cell-state', STATE[t.state].tone]">{{ STATE[t.state].label }}</span></td>
                     </tr>
                     <tr v-if="openTask === t.id" class="hm-drop-row">
                       <td colspan="5">
                         <dl class="hm-task-detail">
-                          <div><dt>الحالة</dt><dd><span :class="['rv-pill', STATE[t.state].pill]">{{ STATE[t.state].label }}</span></dd></div>
+                          <div><dt>الحالة</dt><dd><span :class="['cell-state', STATE[t.state].tone]">{{ STATE[t.state].label }}</span></dd></div>
                           <div><dt>المكلّفون</dt><dd>{{ t.assignees }}</dd></div>
                           <div><dt>تاريخ الإصدار</dt><dd class="mono">{{ t.issued }}</dd></div>
                           <div><dt>موعد التسليم</dt><dd class="mono">{{ t.due }}</dd></div>
@@ -280,7 +280,7 @@
 import { reportFailure, reportRejected } from '@/utils/reportFailure'
 import { ref } from 'vue'
 import { mapState } from 'pinia'
-import { ChevronDown, Search, Printer, ArrowRight } from 'lucide-vue-next'
+import { ChevronDown, Search, Printer, ArrowRight, Users } from 'lucide-vue-next'
 import CountUp from '@/components/ui/CountUp.vue'
 import { useAuthStore } from '@/stores/auth.store'
 import { useTeamsStore } from '@/stores/teams.store'
@@ -299,9 +299,9 @@ import { formatDateTime } from '@/utils/formatters'
 import { loadGroups, loadSupervisors, loadDashboardStats, normalizeTasks } from '@/services/adminData'
 
 const STATE = {
-  done: { label: 'مكتملة', pill: 'is-approved' },
-  open: { label: 'غير مكتملة', pill: 'is-pending' },
-  late: { label: 'متأخرة', pill: 'is-rejected' }
+  done: { label: 'مكتملة', tone: 'is-done' },
+  open: { label: 'غير مكتملة', tone: 'is-active' },
+  late: { label: 'متأخرة', tone: 'is-bad' }
 }
 
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0)
@@ -309,7 +309,7 @@ const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0)
 export default {
   name: 'PortalDashboard',
 
-  components: { ChevronDown, ArrowRight, CountUp, Search, Printer, ProfileModal, BaseSelect },
+  components: { ChevronDown, ArrowRight, CountUp, Search, Printer, ProfileModal, BaseSelect, Users },
 
   setup() {
     const root = ref(null)
@@ -732,9 +732,9 @@ export default {
     },
 
     groupStatus(p) {
-      if (p >= 70) return { label: 'متقدّمة', cls: 'is-high' }
-      if (p >= 35) return { label: 'متوسّطة', cls: 'is-mid' }
-      return { label: 'متعثّرة', cls: 'is-low' }
+      if (p >= 70) return { label: 'متقدّمة', tone: 'is-done' }
+      if (p >= 35) return { label: 'متوسّطة', tone: 'is-active' }
+      return { label: 'متعثّرة', tone: 'is-bad' }
     },
 
     openProfile(kind, row) {

@@ -55,15 +55,15 @@
               </thead>
               <tbody>
                 <tr v-for="p in slideRows" :key="p.id" class="gr-row" @click="open(p)">
-                  <td class="hm-center"><span class="ev-sec-chip">{{ p.team?.section ? `شعبة ${p.team.section}` : '—' }}</span></td>
+                  <td class="hm-center"><span class="cell-chip">{{ p.team?.section ? `شعبة ${p.team.section}` : '—' }}</span></td>
                   <td><span class="gr-name">{{ p.name }}</span></td>
-                  <td>{{ p.team?.name || '—' }}</td>
+                  <td class="cell-team">{{ p.team?.name || '—' }}</td>
                   <td v-if="!isSupervisor">{{ p.supervisor?.name || '—' }}</td>
                   <td>{{ DEGREES[p.degree] || '—' }}</td>
                   <td><span class="mono">{{ day(p.created_at) }}</span></td>
-                  <td><span :class="['rv-pill', STATUS[p.status].pill]">{{ STATUS[p.status].label }}</span></td>
-                  <td><span :class="['pr-count', rejectCount(p) && 'is-bad']">{{ rejectCount(p) }}</span></td>
-                  <td @click.stop><button type="button" class="pbtn is-cyan is-sm" @click="openFile(`/proposals/${p.id}/download`)"><Eye :size="15" /> عرض المقترح</button></td>
+                  <td><span :class="['cell-state', STATUS[p.status].tone]">{{ STATUS[p.status].label }}</span></td>
+                  <td><span :class="['cell-state', rejectCount(p) && 'is-bad']">{{ rejectCount(p) }}</span></td>
+                  <td @click.stop><button type="button" class="pbtn is-outline is-sm" @click="openFile(`/proposals/${p.id}/download`)"><Eye :size="15" /> عرض المقترح</button></td>
                 </tr>
                 <SkeletonLoader v-if="loading && !rows.length" variant="table" :cols="isSupervisor ? 8 : 9" :rows="5" />
                 <tr v-else-if="!rows.length"><td :colspan="isSupervisor ? 8 : 9" class="gr-empty">لا توجد مقترحات مطابقة</td></tr>
@@ -90,7 +90,7 @@
           <div class="prd-title">
             <span class="prd-hero-line">
               <b>{{ view.p.team?.name || '—' }}</b>
-              <span :class="['rv-pill', STATUS[view.p.status].pill]">{{ STATUS[view.p.status].label }}</span>
+              <span :class="['cell-state', STATUS[view.p.status].tone]">{{ STATUS[view.p.status].label }}</span>
             </span>
             <span class="prd-hero-chips">
               <button v-if="view.p.supervisor" type="button" class="prd-sup-link" :class="supOpen && 'is-open'" :aria-expanded="supOpen" @click="supOpen = !supOpen"><UserRound :size="13" /> {{ view.p.supervisor.name }}</button>
@@ -128,9 +128,9 @@
             </dl>
             <ul class="prd-sup-groups">
               <li v-for="g in supInfo.groups" :key="g.id" :class="g.id === view.p.id && 'is-current'">
-                <span class="ev-sec-chip">شعبة {{ g.section }}</span>
+                <span class="cell-chip">شعبة {{ g.section }}</span>
                 <span class="prd-sup-proj">{{ g.project }}</span>
-                <span :class="['rv-pill', STATUS[g.status].pill]">{{ STATUS[g.status].label }}</span>
+                <span :class="['cell-state', STATUS[g.status].tone]">{{ STATUS[g.status].label }}</span>
               </li>
             </ul>
           </section>
@@ -139,7 +139,7 @@
             <header>
               <span class="prd-verdict-ic"><component :is="view.p.status === 'approved' ? CheckCircle2 : view.p.status === 'pending' ? Hourglass : view.p.status === 'changes' ? PencilLine : XCircle" :size="20" /></span>
               <b>{{ { approved: 'تفاصيل الاعتماد', rejected: 'تفاصيل الرفض', changes: 'تفاصيل طلب التعديل', pending: 'قرار المقترح' }[view.p.status] }}</b>
-              <span :class="['rv-pill', STATUS[view.p.status].pill]">{{ STATUS[view.p.status].label }}</span>
+              <span :class="['cell-state', STATUS[view.p.status].tone]">{{ STATUS[view.p.status].label }}</span>
             </header>
             <dl v-if="view.p.status !== 'pending'">
               <div><dt>{{ view.p.status === 'approved' ? 'اعتمده' : 'راجعه' }}</dt><dd>{{ view.p.reviewed_by?.name || '—' }}</dd></div>
@@ -174,7 +174,7 @@
                 <header>
                   <span class="pr-attempt-no">{{ i + 1 }}</span>
                   <b>المحاولة {{ i + 1 }}</b>
-                  <span :class="['rv-pill', r.changes ? 'is-pending' : 'is-rejected']">{{ r.changes ? 'طلب تعديل' : 'رفض' }}</span>
+                  <span :class="['cell-state', r.changes ? 'is-active' : 'is-bad']">{{ r.changes ? 'طلب تعديل' : 'رفض' }}</span>
                   <time>{{ r.at }}</time>
                 </header>
                 <p class="pr-reject-reason">{{ r.reason || 'بدون سبب مذكور' }}</p>
@@ -192,7 +192,7 @@
                   <header>
                     <span class="pr-attempt-no">{{ r.no }}</span>
                     <b>التقرير — نسخة {{ r.no }}</b>
-                    <span class="rv-pill is-rejected">رفض {{ rejectedBy(r.info) }}</span>
+                    <span class="cell-state is-bad">رفض {{ rejectedBy(r.info) }}</span>
                     <time>{{ day(r.created_at) }}</time>
                   </header>
                   <p class="pr-reject-reason">{{ r.info.review_note || 'بدون سبب مذكور' }}</p>
@@ -215,7 +215,7 @@
                   <b>{{ r.status === 'approved' ? 'التقرير المعتمد' : 'بانتظار موافقتك' }} <small class="pt-muted">نسخة {{ r.no }}</small></b>
                   <span class="pt-muted">{{ day(r.created_at) }} · رفعه {{ r.uploaded_by || '—' }}</span>
                   <span v-if="reportInfo(r)" class="pr-review">
-                    <span :class="['rv-pill', REVIEW[reportInfo(r).review_status || 'pending_supervisor']?.tone]">{{ REVIEW[reportInfo(r).review_status || 'pending_supervisor']?.label }}</span>
+                    <span :class="['cell-state', REVIEW[reportInfo(r).review_status || 'pending_supervisor']?.tone]">{{ REVIEW[reportInfo(r).review_status || 'pending_supervisor']?.label }}</span>
                     <span v-if="reportInfo(r).supervisor_reviewer" class="pt-muted">اعتماد المشرف: {{ reportInfo(r).supervisor_reviewer.name }}</span>
                     <span v-if="reportInfo(r).committee_reviewer" class="pt-muted">اعتماد اللجنة: {{ reportInfo(r).committee_reviewer.name }}</span>
                     <span v-if="reportInfo(r).review_note" class="pt-muted">الملاحظة: {{ reportInfo(r).review_note }}</span>
@@ -261,10 +261,10 @@ import { mapState } from 'pinia'
 import { useAuthStore } from '@/stores/auth.store'
 
 const STATUS = {
-  pending: { label: 'قيد المراجعة', pill: 'is-pending' },
-  approved: { label: 'معتمد', pill: 'is-approved' },
-  changes: { label: 'يحتاج تعديل', pill: 'is-changes' },
-  rejected: { label: 'مرفوض', pill: 'is-rejected' }
+  pending: { label: 'قيد المراجعة', tone: 'is-active' },
+  approved: { label: 'معتمد', tone: 'is-done' },
+  changes: { label: 'يحتاج تعديل', tone: 'is-bad' },
+  rejected: { label: 'مرفوض', tone: 'is-bad' }
 }
 const CHANGES_PREFIX = PROPOSAL_CHANGES_PREFIX
 const MAX_ATTEMPTS = 3

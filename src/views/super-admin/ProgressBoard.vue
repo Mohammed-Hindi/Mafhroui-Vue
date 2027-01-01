@@ -73,10 +73,10 @@
                 <tbody v-else>
                   <template v-for="g in shown" :key="g.id">
                     <tr :class="['gr-row', openGrp === g.id && 'is-open']" :aria-expanded="openGrp === g.id" @click="toggleGrp(g)">
-                      <td class="hm-center"><span class="ev-sec-chip">{{ g.section ? `شعبة ${g.section}` : '—' }}</span></td>
+                      <td class="hm-center"><span class="cell-chip">{{ g.section ? `شعبة ${g.section}` : '—' }}</span></td>
                       <td class="gr-name-cell">
                         <span class="gr-name">{{ g.name }}</span>
-                        <span class="gr-types">{{ g.project?.name || 'بلا مشروع' }}</span>
+                        <span class="cell-sub">{{ g.project?.name || 'بلا مشروع' }}</span>
                       </td>
                       <td v-if="!isSup">{{ g.sup.name || '—' }}</td>
                       <td class="hm-center">{{ g.members.length }}</td>
@@ -114,7 +114,7 @@
                           <p v-else-if="!tasks[g.id].length" class="pt-muted">لا توجد مهام لهذه المجموعة</p>
                           <ul v-else class="pb-tasks">
                             <li v-for="t in tasks[g.id]" :key="t.id" class="pb-task-li" role="button" tabindex="0" @click="openTask(t)" @keydown.enter="openTask(t)">
-                              <span :class="['rv-pill', t.status === 'done' ? 'is-approved' : isLate(t) ? 'is-rejected' : 'is-pending']">{{ isLate(t) ? 'متأخرة' : TASK_STATUS[t.status] || t.status }}</span>
+                              <span :class="['cell-state', taskTone(t.status, isLate(t))]">{{ isLate(t) ? 'متأخرة' : TASK_STATUS[t.status] || t.status }}</span>
                               <b>{{ t.title }}</b>
                               <span class="pt-muted">{{ (t.assignees || []).map((a) => a.name).join('، ') || 'كل الفريق' }}<template v-if="t.due_date"> · التسليم {{ formatDate(t.due_date) }}</template></span>
                               <ChevronLeft :size="16" class="pb-task-go" />
@@ -167,7 +167,7 @@
         <ul v-else class="pbm-tasks">
           <li v-for="t in studentTasks(stu.g.id, stu.m.id)" :key="t.id" :class="['pbm-task', stuTaskOpen === t.id && 'is-open']">
             <button type="button" class="pbm-task-head" @click="toggleStuTask(t)">
-              <span :class="['rv-pill', t.status === 'done' ? 'is-approved' : isLate(t) ? 'is-rejected' : 'is-pending']">{{ isLate(t) ? 'متأخرة' : TASK_STATUS[t.status] || t.status }}</span>
+              <span :class="['cell-state', taskTone(t.status, isLate(t))]">{{ isLate(t) ? 'متأخرة' : TASK_STATUS[t.status] || t.status }}</span>
               <b>{{ t.title }}</b>
               <span v-if="t.due_date" class="pt-muted">التسليم {{ formatDate(t.due_date) }}</span>
               <ChevronDown :size="16" class="pbm-task-caret" />
@@ -213,7 +213,7 @@
     <BaseModal :model-value="!!taskSel" :title="taskSel ? taskSel.title : ''" size="lg" @update:model-value="!$event && closeTask()">
       <div v-if="taskSel" class="pbm">
         <div class="pbm-taskhead">
-          <span :class="['rv-pill', taskSel.status === 'done' ? 'is-approved' : isLate(taskSel) ? 'is-rejected' : 'is-pending']">{{ isLate(taskSel) ? 'متأخرة' : TASK_STATUS[taskSel.status] || taskSel.status }}</span>
+          <span :class="['cell-state', taskTone(taskSel.status, isLate(taskSel))]">{{ isLate(taskSel) ? 'متأخرة' : TASK_STATUS[taskSel.status] || taskSel.status }}</span>
           <span v-if="taskSel.due_date" class="pt-muted">التسليم {{ formatDate(taskSel.due_date) }}</span>
         </div>
         <dl class="pbm-kv">
@@ -273,7 +273,7 @@ import { ChevronDown, ChevronLeft, FileDown, FileText, ListTodo, Search, Users }
 import { escapeHtml } from '@/utils/exportReport'
 import { exportTablePdf } from '@/utils/ucasReports'
 import api from '@/services/api'
-import { completedBy, describeTaskEvent, fetchGroups, level, TASK_STATUS } from '@/utils/progressData'
+import { completedBy, describeTaskEvent, fetchGroups, level, TASK_STATUS, taskTone } from '@/utils/progressData'
 import { formatDate, formatDateTime, formatRelativeTime, initials } from '@/utils/formatters'
 import { useAuthStore } from '@/stores/auth.store'
 import { useTeamsStore } from '@/stores/teams.store'
@@ -348,6 +348,7 @@ export default {
     degreeLabel: (d) => DEGREES[d] || '—',
     genderLabel: (g) => (g === 'female' ? 'طالبة' : g === 'male' ? 'طالب' : '—'),
     level,
+    taskTone,
 
     openStudent(g, m) {
       this.stu = { g, m }

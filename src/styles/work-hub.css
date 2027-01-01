@@ -26,6 +26,13 @@
 
 .ucas-portal.sa-skin .wh .gr-filters:has(.gr-select:nth-of-type(7)) .gr-search { flex-basis: 100%; }
 .ucas-portal.sa-skin .wh .gr-filters:has(.gr-select:nth-of-type(7)) .gr-select { flex-basis: 104px; }
+@media (min-width: 1024px) and (max-width: 1599px) {
+  .ucas-portal.sa-skin .wh .gr-filters:has(.gr-select:nth-of-type(7)) { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .ucas-portal.sa-skin .wh .gr-filters:has(.gr-select:nth-of-type(7)) .gr-select { width: 100%; max-width: none; }
+  .ucas-portal.sa-skin .wh .gr-filters:has(.gr-select:nth-of-type(7)) .gr-search { grid-column: span 3; }
+  .ucas-portal.sa-skin .wh .gr-filters:has(.gr-select:nth-of-type(8)) .gr-search { grid-column: span 2; }
+  .ucas-portal.sa-skin .wh .gr-filters:has(.gr-select:nth-of-type(9)) .gr-search { grid-column: span 1; }
+}
 
 .ucas-portal.sa-skin :is(.wh, .ads-page) .tk-board { gap: 12px; padding: 0; background: transparent; box-shadow: none; }
 .ucas-portal.sa-skin :is(.wh, .ads-page) .tk-board .tk-col { border: 1px solid var(--color-border); background: var(--color-bg); box-shadow: none; }

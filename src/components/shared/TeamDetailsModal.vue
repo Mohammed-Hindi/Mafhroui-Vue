@@ -24,10 +24,6 @@
           </button>
           <span v-else class="svm-meta-value">—</span>
         </div>
-        <div class="svm-meta-cell">
-          <span class="svm-meta-label">قائد المجموعة</span>
-          <span class="svm-meta-value">{{ detail.leader?.name || '—' }}</span>
-        </div>
         <div class="svm-meta-cell is-wide">
           <span class="svm-meta-label">وصف المشروع</span>
           <span class="svm-meta-desc">{{ detail.project?.description || 'لا يوجد وصف للمشروع' }}</span>
@@ -55,9 +51,6 @@
                   <span class="svm-member">
                     <span class="gm-av" aria-hidden="true">{{ (mem.student?.name || '?').charAt(0) }}</span>
                     <span class="gr-member-name">{{ mem.student?.name || '—' }}</span>
-                    <span v-if="mem.is_leader" class="svm-leader" title="قائد المجموعة" aria-label="قائد المجموعة">
-                      <StarIcon :size="13" fill="currentColor" />
-                    </span>
                   </span>
                 </td>
                 <td><span class="mono">{{ mem.student?.university_number || '—' }}</span></td>
@@ -84,7 +77,7 @@
 </template>
 
 <script>
-import { Star as StarIcon, UserRound } from 'lucide-vue-next'
+import { UserRound } from 'lucide-vue-next'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import ProfileModal from '@/components/shared/ProfileModal.vue'
 import api from '@/services/api'
@@ -93,7 +86,7 @@ import { REGIONS } from '@/utils/progressData'
 export default {
   name: 'TeamDetailsModal',
 
-  components: { BaseModal, ProfileModal, StarIcon, UserRound },
+  components: { BaseModal, ProfileModal, UserRound },
 
   props: {
     modelValue: { type: Boolean, default: false },

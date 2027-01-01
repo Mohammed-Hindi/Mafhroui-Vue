@@ -13,7 +13,7 @@ export const FORM_KINDS = { supervisor: 'المشرف', examiner: 'لجنة ال
 
 const GRADES = [[90, 'ممتاز'], [80, 'جيد جدًا'], [70, 'جيد'], [60, 'مقبول'], [0, 'راسب']]
 export const grade = (score) => GRADES.find(([min]) => score >= min)[1]
-export const gradeTone = (score) => (score >= 80 ? 'is-approved' : score >= 60 ? 'is-pending' : 'is-rejected')
+export const gradeTone = (score) => (score >= 60 ? 'is-done' : 'is-bad')
 
 export const formMax = (form) => form.sections.reduce((n, s) => n + s.items.reduce((m, i) => m + Number(i.max || 0), 0), 0)
 

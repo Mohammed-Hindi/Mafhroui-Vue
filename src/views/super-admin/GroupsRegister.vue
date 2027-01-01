@@ -8,14 +8,14 @@
       <div class="gr-card-actions">
         <slot name="actions" />
         <span class="gr-actions-sep" aria-hidden="true" />
-        <BaseButton v-if="!isSupervisor" variant="outline" :icon="FileSpreadsheet"  @click="exportOpen = true">
+        <BaseButton v-if="!isSupervisor" variant="outline" @click="exportOpen = true">
           تصدير Excel
         </BaseButton>
-        <BaseButton variant="outline" :icon="Printer" :disabled="!rows.length || !!exporting" @click="exportSupReport">
+        <BaseButton variant="outline" :disabled="!rows.length || !!exporting" @click="exportSupReport">
           {{ exporting === 'sups' ? 'جارٍ التجهيز…' : isSupervisor ? 'طباعة تقرير المجموعات' : 'طباعة تقرير المشرفين' }}
         </BaseButton>
         <span v-if="!isSupervisor" class="gr-actions-sep" aria-hidden="true" />
-        <BaseButton v-if="!isSupervisor" variant="outline" :icon="Archive" @click="$emit('open-trashed')">المجموعات المحذوفة</BaseButton>
+        <BaseButton v-if="!isSupervisor" variant="outline" @click="$emit('open-trashed')">المجموعات المحذوفة</BaseButton>
       </div>
     </header>
 
@@ -64,13 +64,13 @@
                         <ChevronLeft :size="16" />
                       </button>
                     </td>
-                    <td><span class="gr-section">{{ g.section }}</span></td>
+                    <td><span class="cell-chip">{{ g.section }}</span></td>
                     <td class="gr-name-cell">
                       <span class="gr-name">{{ g.project }}</span>
-                      <span v-if="g.types.length" class="gr-types">{{ g.types.join(' · ') }}</span>
+                      <span v-if="g.types.length" class="cell-sub">{{ g.types.join(' · ') }}</span>
                     </td>
                     <td>
-                      <span v-if="g.projectStatus" :class="['gm-chip', STATUS_CLASS[g.projectStatus]]">{{ STATUS[g.projectStatus] }}</span>
+                      <span v-if="g.projectStatus" :class="['cell-state', STATUS_TONE[g.projectStatus]]">{{ STATUS[g.projectStatus] }}</span>
                       <span v-else class="gr-muted">غير محدّد</span>
                     </td>
                     <td v-if="!isSupervisor">
@@ -79,7 +79,7 @@
                     </td>
                     <td class="gr-hide-md">
                       <span class="gr-spec">{{ g.spec }}</span>
-                      <span class="gr-degree">{{ DEGREES[g.degree] }}</span>
+                      <span class="cell-sub">{{ DEGREES[g.degree] }}</span>
                     </td>
                     <td class="gr-hide-md">
                       <span class="gr-count">
@@ -105,7 +105,7 @@
                               <tr v-for="m in g.shown" :key="m.id">
                                 <td><button type="button" class="gr-member-name gr-link" title="عرض بروفايل الطالب" @click="openPerson('student', m.id, m.name)"><span class="gm-av" aria-hidden="true">{{ m.name.charAt(0) }}</span>{{ m.name }}</button></td>
                                 <td><span class="mono">{{ m.uni }}</span></td>
-                                <td><span :class="['gm-chip', m.gender === 'female' && 'is-f']">{{ GENDERS[m.gender] || '—' }}</span></td>
+                                <td>{{ GENDERS[m.gender] || '—' }}</td>
                                 <td>{{ REGIONS[m.region] || '—' }}</td>
                                 <td v-if="isSupervisor"><span class="mono">{{ m.whatsapp || '—' }}</span></td>
                                 <td v-if="isSupervisor"><span class="mono">{{ m.email || '—' }}</span></td>
@@ -175,7 +175,7 @@
                                     <span v-if="i.due" class="tl-due mono">{{ i.due }}</span>
                                   </span>
                                 </div>
-                                <span v-if="i.status" :class="['rv-pill', i.status.pill]">{{ i.status.label }}</span>
+                                <span v-if="i.status" :class="['cell-state', i.status.tone]">{{ i.status.label }}</span>
                               </li>
                             </ul>
                             <SkeletonLoader v-else-if="!timelines[g.id] || timelines[g.id].loading" :rows="4" height="46px" />
@@ -210,7 +210,7 @@
         <div><dt>النوع</dt><dd>{{ tlItem.item.kind }}</dd></div>
         <div><dt>تاريخ الإصدار</dt><dd class="mono">{{ tlItem.item.date || '—' }}</dd></div>
         <div v-if="tlItem.item.due"><dt>موعد التسليم</dt><dd class="mono">{{ tlItem.item.due }}</dd></div>
-        <div v-if="tlItem.item.status"><dt>الحالة</dt><dd><span :class="['rv-pill', tlItem.item.status.pill]">{{ tlItem.item.status.label }}</span></dd></div>
+        <div v-if="tlItem.item.status"><dt>الحالة</dt><dd><span :class="['cell-state', tlItem.item.status.tone]">{{ tlItem.item.status.label }}</span></dd></div>
       </dl>
       <p v-if="tlItem.item?.body" class="gr-desc">{{ tlItem.item.body }}</p>
       <p v-else class="gr-muted">لا يوجد وصف إضافي.</p>
@@ -226,7 +226,7 @@ import ProjectTypes from '@/components/shared/ProjectTypes.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
-import { Search, ChevronLeft, FileSpreadsheet, Printer, Archive, ListTodo, Megaphone, Paperclip, X } from 'lucide-vue-next'
+import { Search, ChevronLeft, ListTodo, Megaphone, Paperclip, X } from 'lucide-vue-next'
 import ProfileModal from '@/components/shared/ProfileModal.vue'
 import { DEGREES, GENDERS, REGIONS, PROJECT_STATUS as STATUS, level } from '@/utils/progressData'
 import { exportSupervisorsPdf } from '@/utils/ucasReports'
@@ -239,31 +239,31 @@ import { useTeamsStore } from '@/stores/teams.store'
 import { loadGroups, loadSupervisors, loadGroupTimeline, activeSemesterName, day } from '@/services/adminData'
 
 const taskStatus = (t) => {
-  if (t.status === 'done') return { label: 'مكتملة', pill: 'is-approved' }
-  if (t.due && t.due < new Date().toISOString().slice(0, 10)) return { label: 'متأخرة', pill: 'is-rejected' }
-  return { label: 'جارية', pill: 'is-pending' }
+  if (t.status === 'done') return { label: 'مكتملة', tone: 'is-done' }
+  if (t.due && t.due < new Date().toISOString().slice(0, 10)) return { label: 'متأخرة', tone: 'is-bad' }
+  return { label: 'جارية', tone: 'is-active' }
 }
 
 const ITEM_TYPES = {
-  task: { label: 'مهمة', icon: ListTodo, pill: 'is-pending' },
-  announcement: { label: 'إعلان', icon: Megaphone, pill: 'is-approved' },
-  file: { label: 'ملف', icon: Paperclip, pill: 'is-rejected' }
+  task: { label: 'مهمة', icon: ListTodo },
+  announcement: { label: 'إعلان', icon: Megaphone },
+  file: { label: 'ملف', icon: Paperclip }
 }
 
 const EMPTY_FILTERS = { degree: '', gender: '', region: '', dept: '', spec: '', sup: '', status: '' }
 
-const STATUS_CLASS = { proposed: 'is-neutral', in_progress: 'is-active', completed: 'is-done' }
+const STATUS_TONE = { in_progress: 'is-active', completed: 'is-done' }
 
 export default {
   name: 'GroupsRegister',
 
   emits: ['open-trashed'],
 
-  components: { SyncExportModal, SlideTable, ProjectTypes, BaseSelect, BaseButton, BaseModal, Search, ChevronLeft, FileSpreadsheet, Printer, Archive, ProfileModal, X },
+  components: { SyncExportModal, SlideTable, ProjectTypes, BaseSelect, BaseButton, BaseModal, Search, ChevronLeft, ProfileModal, X },
 
   data() {
     return {
-      DEGREES, GENDERS, REGIONS, STATUS, STATUS_CLASS, ITEM_TYPES,
+      DEGREES, GENDERS, REGIONS, STATUS, STATUS_TONE, ITEM_TYPES,
       loading: true,
       list: [],
       supList: [],
@@ -443,6 +443,10 @@ export default {
       this.openIds = [...this.openIds, g.id]
       this.loadTimeline(g.id)
       this.loadSupProfile(g.supId)
+    },
+
+    async refresh() {
+      this.list = await loadGroups(true)
     },
 
     async loadTimeline(id, force = false) {

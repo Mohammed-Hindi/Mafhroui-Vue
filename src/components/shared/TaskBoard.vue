@@ -49,7 +49,7 @@
                   @click.stop
                   @update:model-value="(val) => $emit('move', { id: task.id, status: val })"
                 />
-                <span v-else :class="['tk-status', `is-${task.status}`]">{{ columnLabel(task.status) }}</span>
+                <span v-else :class="['cell-state', taskTone(task.status)]">{{ columnLabel(task.status) }}</span>
                 <span v-if="canEditTask || canDelete" class="tk-card-acts" @click.stop>
                   <button v-if="canEditTask" type="button" aria-label="تعديل المهمة" title="تعديل المهمة" @click="openDetail(task)"><Pencil :size="13" /></button>
                   <button v-if="canDelete" type="button" aria-label="أرشفة المهمة" title="أرشفة المهمة" @click="$emit('archive', task.id)"><ArchiveIcon :size="13" /></button>
@@ -385,7 +385,7 @@
 import { reportFailure } from '@/utils/reportFailure'
 import { Plus, Archive as ArchiveIcon, Check, RotateCcw, MessageSquare, ChevronDown, Pencil, Trash2, Paperclip, History, Users } from 'lucide-vue-next'
 import api from '@/services/api'
-import { describeTaskEvent } from '@/utils/progressData'
+import { describeTaskEvent, taskTone } from '@/utils/progressData'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
@@ -553,6 +553,7 @@ export default {
     },
 
     briefNames,
+    taskTone,
 
     whoNames(task) {
       return (task.assignees || []).map((a) => a.name).join('، ') || 'كل الفريق'

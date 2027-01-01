@@ -52,7 +52,7 @@
               <span>{{ t.user?.name || '—' }} · {{ ROLE_NAMES[t.user?.role] || '' }}</span>
               <span class="hd-num">#{{ t.id }}</span>
               <span class="hd-replies"><MessageSquare :size="13" /> {{ t.replies_count }}</span>
-              <span :class="['hd-state', stateOf(t).cls]">{{ stateOf(t).label }}</span>
+              <span :class="['hd-state cell-state', stateOf(t).tone]">{{ stateOf(t).label }}</span>
             </span>
           </span>
         </button>
@@ -64,7 +64,7 @@
           <div class="hd-detail-title">
             <h3 class="portal-title">{{ current.subject }}</h3>
             <span class="hd-detail-meta">
-              <span :class="['hd-state', stateOf(current).cls]">{{ stateOf(current).label }}</span>
+              <span :class="['hd-state cell-state', stateOf(current).tone]">{{ stateOf(current).label }}</span>
               <span class="hd-card-sub">تذكرة <bdi>#{{ current.id }}</bdi> · {{ current.user?.name }}</span>
             </span>
           </div>
@@ -244,9 +244,9 @@ export default {
     },
 
     stateOf(t) {
-      if (t.archived_at) return { label: 'مؤرشفة', cls: 'is-archived' }
-      if (t.status === 'closed') return { label: 'مغلقة', cls: 'is-closed' }
-      return this.awaiting(t) ? { label: 'بانتظار الرد', cls: 'is-awaiting' } : { label: 'تم الرد', cls: 'is-answered' }
+      if (t.archived_at) return { label: 'مؤرشفة' }
+      if (t.status === 'closed') return { label: 'مغلقة' }
+      return this.awaiting(t) ? { label: 'بانتظار الرد', tone: 'is-active' } : { label: 'تم الرد', tone: 'is-done' }
     },
 
     async open(t) {

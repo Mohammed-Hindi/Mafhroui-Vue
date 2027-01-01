@@ -57,12 +57,12 @@
                     <div v-if="b.attachments.length" class="bc-att-count"><Paperclip :size="13" /> {{ b.attachments.length }} مرفق</div>
                   </td>
                   <td>
-                    <span :class="['bc-aud', `is-${b.audience}`]">{{ AUDIENCE[b.audience] }}</span>
-                    <div class="pt-muted bc-recips">{{ recipientsLine(b) }}</div>
+                    <span class="cell-state is-done">{{ AUDIENCE[b.audience] }}</span>
+                    <div class="cell-sub bc-recips">{{ recipientsLine(b) }}</div>
                   </td>
                   <td>{{ b.author?.name || '—' }}</td>
-                  <td>{{ formatDateTime(b.created_at) }}</td>
-                  <td><span class="bc-channels"><span v-for="c in b.channels" :key="c" :class="['bc-ch', `is-${c}`]">{{ CHANNELS[c] }}</span></span></td>
+                  <td class="ad-nowrap">{{ formatDateTime(b.created_at) }}</td>
+                  <td><span class="cell-state">{{ channelNames(b) }}</span></td>
                 </tr>
                 <tr v-if="!items.length"><td colspan="5" class="gr-empty">{{ hasFilters ? 'لا توجد نتائج مطابقة للفلاتر' : (isFile ? 'لم تُرسل ملفات بعد' : 'لم تُرسل إعلانات بعد') }}</td></tr>
               </tbody>
@@ -85,7 +85,7 @@
           <div><dt>المرسِل</dt><dd>{{ detail.author?.name || '—' }}</dd></div>
           <div><dt>تاريخ الإرسال</dt><dd>{{ formatDateTime(detail.created_at) }}</dd></div>
           <div><dt>الجهة</dt><dd>{{ AUDIENCE[detail.audience] }} ({{ detail.recipients.length }})</dd></div>
-          <div><dt>القنوات</dt><dd><span class="bc-channels"><span v-for="c in detail.channels" :key="c" :class="['bc-ch', `is-${c}`]">{{ CHANNELS[c] }}</span></span></dd></div>
+          <div><dt>القنوات</dt><dd>{{ channelNames(detail) }}</dd></div>
         </dl>
         <p v-if="detail.body" class="tl-desc bc-body">{{ detail.body }}</p>
         <section v-if="detail.attachments.length" class="tk-detail-block">
@@ -230,7 +230,6 @@ export default {
     return {
       filled: false,
       AUDIENCE,
-      CHANNELS,
       items: [],
       counts: {},
       loaded: false,
@@ -410,6 +409,10 @@ export default {
           this.loaded = true
         }
       }
+    },
+
+    channelNames(b) {
+      return b.channels.map((c) => CHANNELS[c]).join('، ')
     },
 
     recipientsLine(b) {

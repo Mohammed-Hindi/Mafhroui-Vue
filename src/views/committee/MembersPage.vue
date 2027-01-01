@@ -34,15 +34,15 @@
           <template #default="{ rows: shown }">
             <DataTable fixed class="mb-table" :class="isSuperAdmin && 'mb-rows-link'" :columns="activeColumns" :rows="shown" row-key="id" :primary-keys="['name', 'actions']" :loading="activeLoading" empty-title="لا توجد نتائج مطابقة" @row-click="isSuperAdmin && openProfile($event)">
               <template #cell-grp="{ row }">
-                <component v-if="row.grp" :is="isSuperAdmin ? 'span' : 'router-link'" :to="isSuperAdmin ? undefined : { name: 'committee-teams' }" class="inline-flex items-center gap-1.5 font-bold text-text-900">
-                  {{ row.section ? 'شعبة ' + row.section : row.teamName }} <ExternalLink v-if="!isSuperAdmin" :size="11" class="opacity-65" />
+                <component v-if="row.grp" :is="isSuperAdmin ? 'span' : 'router-link'" :to="isSuperAdmin ? undefined : { name: 'committee-teams' }" class="cell-chip">
+                  {{ row.section ? 'شعبة ' + row.section : row.teamName }} <ExternalLink v-if="!isSuperAdmin" :size="12" />
                 </component>
                 <span v-else class="text-caption text-text-400">غير منضم لمجموعة</span>
               </template>
               <template #cell-spec="{ row }">
-                <div v-if="(row.specs && row.specs.length) || row.spec" class="flex flex-wrap gap-1">
-                  <span v-for="sid in (row.specs && row.specs.length ? row.specs : [row.spec])" :key="sid" class="rv-pill">{{ specializationName(sid) }}</span>
-                </div>
+                <ul v-if="(row.specs && row.specs.length) || row.spec">
+                  <li v-for="s in specializationLines(row)" :key="s.name">{{ s.name }}<span class="cell-sub">{{ s.degrees.join(' · ') }}</span></li>
+                </ul>
                 <span v-else class="text-caption text-text-400">كل التخصصات</span>
               </template>
               <template #cell-contact="{ row }">
@@ -59,13 +59,10 @@
                 <div>
                   <button v-if="isSuperAdmin" type="button" class="mb-name font-bold" title="عرض البروفايل" @click.stop="openProfile(row)">{{ row.name }}</button>
                   <span v-else class="font-bold text-text-900">{{ row.name }}</span>
-                  <span v-if="row.restricted" class="ms-1.5 text-label font-bold text-error bg-error-bg px-2 py-0.5 rounded-sm">موقوف</span>
+                  <span v-if="row.restricted" class="cell-state is-bad ms-2">موقوف</span>
                 </div>
                 <div class="mt-0.5"><span class="mono text-caption text-text-400">{{ (memberKind === 'student' ? row.uid : row.empId) || '—' }}</span></div>
-                <div v-if="memberKind === 'student'" class="mt-1 flex flex-wrap items-center gap-1">
-                  <span :class="['mb-tag', row.gender === 'female' ? 'is-f' : 'is-m']">{{ GENDERS[row.gender] || 'غير محدد' }}</span>
-                  <span class="mb-tag is-region">{{ REGIONS[row.region] || 'غير محدد' }}</span>
-                </div>
+                <span v-if="memberKind === 'student'" class="cell-sub">{{ GENDERS[row.gender] || 'غير محدد' }} · {{ REGIONS[row.region] || 'غير محدد' }}</span>
                 <div v-if="row.restricted && row.restrictedReason" class="text-label text-error mt-0.5">السبب: {{ row.restrictedReason }}</div>
               </template>
               <template #cell-lastActive="{ value }">
@@ -207,8 +204,8 @@
                     <b>{{ row.name }}</b>
                     <span class="cr-log-time mono">{{ row.sentAt }}</span>
                   </div>
-                  <span :class="['cr-chan', row.channel === 'email' ? 'is-mail' : 'is-whats']"><component :is="row.channel === 'email' ? 'Mail' : 'MessageCircle'" :size="13" /> {{ row.channel === 'email' ? 'بريد' : 'واتساب' }}</span>
-                  <span :class="['rv-pill', `cr-st-${row.status}`]">{{ statusLabel(row.status) }}</span>
+                  <span class="cell-state cr-chan"><component :is="row.channel === 'email' ? 'Mail' : 'MessageCircle'" :size="13" /> {{ row.channel === 'email' ? 'بريد' : 'واتساب' }}</span>
+                  <span :class="['cell-state', DELIVERY_TONE[row.status]]">{{ statusLabel(row.status) }}</span>
                   <BaseButton v-if="row.status === 'failed'" variant="outline" size="sm" :icon="RotateCcw" :loading="retryingDeliveryId === row.id" @click="retryDeliveryRow(row)">إعادة</BaseButton>
                 </li>
               </ul>
@@ -438,7 +435,7 @@ import { sendEmail, sendWhatsapp } from '@/services/api'
 import EmailComposeModal from '@/components/shared/EmailComposeModal.vue'
 import ProfileModal from '@/components/shared/ProfileModal.vue'
 import SpecializationPicker from '@/components/shared/SpecializationPicker.vue'
-import { GENDERS, REGIONS } from '@/utils/progressData'
+import { DEGREES, GENDERS, REGIONS } from '@/utils/progressData'
 
 function digitsOnly(value) {
   return String(value || '').replace(/\D/g, '').replace(/^0/, '')
@@ -466,7 +463,7 @@ const CR_CHANNELS = [
   { value: 'both', label: 'واتساب + البريد', hint: 'إرسال لكل عضو على القناتين المتاحتين له', icon: Send }
 ]
 const STATUS_LABELS = { pending: 'قيد الإرسال', sent: 'تم الإرسال', failed: 'فشل' }
-const STATUS_VARIANTS = { pending: 'warning', sent: 'success', failed: 'error' }
+const DELIVERY_TONE = { pending: 'is-active', sent: 'is-done', failed: 'is-bad' }
 
 export default {
   name: 'CommitteeMembersPage',
@@ -479,7 +476,7 @@ export default {
 
   data() {
     return {
-      GENDERS, REGIONS,
+      GENDERS, REGIONS, DELIVERY_TONE,
       genderFilter: useAuthStore().userRole === ROLES.SUPER_ADMIN ? 'male' : '',
       regionFilter: '',
       assignedFilter: '',
@@ -1382,11 +1379,18 @@ export default {
         this.retryingDeliveryId = null
       }
     },
+    specializationLines(row) {
+      const ids = row.specs?.length ? row.specs : [row.spec]
+      const byName = {}
+      ids.forEach((id) => {
+        const degree = DEGREES[this.specializations.find((s) => s.id === id)?.degree]
+        const degrees = (byName[this.specializationName(id)] ??= [])
+        if (degree && !degrees.includes(degree)) degrees.push(degree)
+      })
+      return Object.entries(byName).map(([name, degrees]) => ({ name, degrees }))
+    },
     statusLabel(status) {
       return STATUS_LABELS[status] || status
-    },
-    statusVariant(status) {
-      return STATUS_VARIANTS[status] || 'neutral'
     }
   }
 }
@@ -1399,10 +1403,6 @@ export default {
 .mb-name { color: var(--portal-cyan, var(--color-primary-600)); text-align: start; }
 .mb-name:hover { text-decoration: underline; }
 .mb-head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.mb-tag { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; line-height: 1.7; }
-.mb-tag.is-m { background: color-mix(in srgb, var(--ucas-blue) 10%, transparent); color: var(--ucas-blue); }
-.mb-tag.is-f { background: color-mix(in srgb, #D6336C 12%, transparent); color: #C2255C; }
-.mb-tag.is-region { background: var(--color-bg); color: var(--color-text-600); box-shadow: inset 0 0 0 1px var(--color-border); }
 .mb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .mb-toolbar-search { flex: 1 1 240px; min-width: 200px; }
 </style>
