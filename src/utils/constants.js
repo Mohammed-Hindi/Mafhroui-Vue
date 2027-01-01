@@ -30,7 +30,8 @@ export const STORAGE_KEYS = {
   TOKEN: 'gp_token',
   USER: 'gp_user',
   SEMESTER: 'gp_active_semester',
-  THEME: 'gp_theme'
+  THEME: 'gp_theme',
+  SESSION_ENDED: 'gp_session_ended'
 }
 
 export const SIDEBAR_BREAKPOINT = 1024
