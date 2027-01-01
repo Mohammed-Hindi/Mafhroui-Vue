@@ -3726,8 +3726,6 @@ td.dp-me { font-weight: 800; color: var(--portal-cyan); }
 :root[data-brand="ucas"] [role="dialog"] :is(table, .pf-table) thead tr { background: var(--portal-thead-bg); }
 :root[data-brand="ucas"] [role="dialog"] :is(table, .pf-table) thead th { background: transparent; color: var(--portal-thead-text); }
 .sa-skin .portal-semester { width: 290px; }
-.sa-skin .hm-table tbody td:first-child { background-image: linear-gradient(color-mix(in srgb, var(--color-bg) 85%, transparent), color-mix(in srgb, var(--color-bg) 85%, transparent)); }
-.sa-skin .hm-table thead th:first-child { background-image: linear-gradient(rgba(0, 0, 0, .08), rgba(0, 0, 0, .08)); }
 .hm-grid.is-stretch > .dash-card > .hm-table-wrap { flex: 1 1 0; min-height: 280px; max-height: none; }
 
 :root[data-brand="ucas"] .hm-table :is(th, td).hm-center { text-align: center; }
@@ -3844,7 +3842,6 @@ td.dp-me { font-weight: 800; color: var(--portal-cyan); }
 
 :root[data-brand="ucas"] .sa-skin .pt thead tr { background: linear-gradient(270deg, #62BB46, #0E699C 55%, #025DA9); }
 :root[data-brand="ucas"] .sa-skin .pt thead th { background: transparent; }
-.sa-skin .pt tbody td:first-child { background-image: linear-gradient(color-mix(in srgb, var(--color-bg) 85%, transparent), color-mix(in srgb, var(--color-bg) 85%, transparent)); }
 .sa-skin :is(.pt-wrap, .gr-table-wrap, .pt-scroll):has(> .pt), .sa-skin .dash-card > div:has(> .pt) { border-radius: 4px; overflow: auto; }
 
 .sa-skin .gr-sumbar { border-radius: 4px; background: var(--ucas-blue); box-shadow: none; }
@@ -3872,7 +3869,6 @@ td.dp-me { font-weight: 800; color: var(--portal-cyan); }
 .sa-skin .task-card:hover { box-shadow: none; border-color: color-mix(in srgb, var(--ucas-blue) 45%, var(--color-border)); }
 :root[data-brand="ucas"] .sa-skin .gr-table thead tr { background: linear-gradient(270deg, #62BB46, #0E699C 55%, #025DA9); }
 :root[data-brand="ucas"] .sa-skin .gr-table thead th { background: transparent; color: #FFFFFF; }
-.sa-skin .gr-table tbody td:first-child { background-image: linear-gradient(color-mix(in srgb, var(--color-bg) 85%, transparent), color-mix(in srgb, var(--color-bg) 85%, transparent)); }
 :root[data-brand="ucas"] .sa-skin .gr-card, .sa-skin .gr-table-wrap { border-radius: 4px; }
 .sa-skin .tk-stepper .is-active b { background: var(--sa-grad); }
 .sa-skin .tk-stepper li.is-active { background: var(--sa-soft); border-radius: 4px 12px 0 0; }

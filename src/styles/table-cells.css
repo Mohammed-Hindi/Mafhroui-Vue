@@ -47,9 +47,6 @@
 .cell-chip:is(a, button) { transition: color .2s var(--ease-standard); }
 .cell-chip:is(a, button):hover { color: var(--cell-active); }
 .cell-chip:is(a, button):focus-visible { outline: 2px solid var(--ucas-blue); outline-offset: 2px; }
-@media (min-width: 1024px) {
-  :is(.gr-table, .hm-table, .pt) > tbody > tr > td:first-child .cell-chip { background: var(--color-surface); }
-}
 
 .cell-team,
 :root[data-brand="ucas"] :is(.ucas-portal, [role="dialog"]) table .mono { white-space: nowrap; }
