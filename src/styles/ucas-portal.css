@@ -3763,7 +3763,7 @@ td.dp-me { font-weight: 800; color: var(--portal-cyan); }
 .sa-skin .hm-member + .hm-member, .sa-skin .hm-drop-list li + li { border-top: 1px solid var(--color-border); }
 .sa-skin .hm-avatar { border: 0; border-radius: 4px; background: var(--ucas-blue); color: #FFFFFF; font-weight: 800; }
 @keyframes saDropIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
-@keyframes saFadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes saFadeUp { from { opacity: 0; } to { opacity: 1; } }
 
 :root[data-brand="ucas"] [role="dialog"] > div { animation: saModalIn .45s cubic-bezier(.2, .8, .2, 1); }
 :root[data-brand="ucas"] [role="dialog"] > div > div > * { animation: saFadeUp .45s ease backwards; }
