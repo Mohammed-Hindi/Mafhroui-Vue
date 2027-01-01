@@ -494,8 +494,8 @@
 }
 
 @keyframes ucasFadeUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes ucasFadeDown {
   from { opacity: 0; transform: translateY(-10px); }
@@ -1919,8 +1919,8 @@
 :root[data-brand="ucas"] [role="listbox"] { animation: ucasFadeIn 300ms var(--ease-standard); }
 
 @keyframes ucasRiseSlow {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .ucas-portal table tbody td:first-child { min-width: 170px; }
@@ -2056,7 +2056,7 @@
 .tk-loading { padding: 32px 0; text-align: center; }
 .tk .gr-sumbar { margin-bottom: 16px; }
 .tk-board + .gr-sumbar { margin-top: 16px; border-radius: 4px; }
-.tk-busy { opacity: 0.55; pointer-events: none; transition: opacity 300ms var(--ease-standard); }
+.tk-busy { scrollbar-color: transparent transparent; opacity: 0.55; pointer-events: none; transition: opacity 300ms var(--ease-standard); }
 
 .sr-table td { vertical-align: middle; }
 .sr-table td:has(> .gr-progress) { white-space: nowrap; }
@@ -2761,9 +2761,9 @@
 .gr-dots button.is-active { width: 26px; border-radius: 5px; background: #35B8E0; }
 .gr-dots button:focus-visible, .gr-slide-btn:focus-visible { outline: 2px solid var(--portal-cyan); outline-offset: 2px; }
 .gr-slide-info { width: 100%; text-align: center; font-size: 12.5px; color: var(--color-text-400); }
-.gr-slide-next-enter-active, .gr-slide-next-leave-active, .gr-slide-prev-enter-active, .gr-slide-prev-leave-active { transition: opacity 320ms var(--ease-standard), transform 320ms var(--ease-standard); }
-.gr-slide-next-enter-from, .gr-slide-prev-leave-to { opacity: 0; transform: translateX(-32px); }
-.gr-slide-next-leave-to, .gr-slide-prev-enter-from { opacity: 0; transform: translateX(32px); }
+.gr-slide-next-enter-active, .gr-slide-next-leave-active, .gr-slide-prev-enter-active, .gr-slide-prev-leave-active { transition: opacity 180ms var(--ease-standard); }
+.gr-slide-next-enter-from, .gr-slide-prev-leave-to,
+.gr-slide-next-leave-to, .gr-slide-prev-enter-from { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
   .gr-slide-next-enter-active, .gr-slide-next-leave-active, .gr-slide-prev-enter-active, .gr-slide-prev-leave-active { transition: none; }
 }
@@ -3317,7 +3317,7 @@ td.dp-me { font-weight: 800; color: var(--portal-cyan); }
 .pr-attempt-no { display: grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0; border-radius: 4px; background: var(--color-bg); font-weight: 800; color: var(--portal-cyan); }
 .pr-attempts .pr-attempt-no { color: #E81E63; background: #F9DFE1; }
 .prd { display: flex; flex-direction: column; gap: 18px; animation: prd-in .35s var(--ease-standard, ease) both; }
-@keyframes prd-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes prd-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .prd { animation: none; } }
 .prd-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--color-border); }
 .prd-back { display: inline-flex; align-items: center; gap: 6px; padding: 6px 4px; font-size: 14.5px; font-weight: 700; color: var(--portal-cyan); }
@@ -4589,6 +4589,7 @@ td.dp-me { font-weight: 800; color: var(--portal-cyan); }
 }
 
 :root[data-brand="ucas"] .z-modal-overlay { background: rgba(11, 37, 69, .55); backdrop-filter: blur(4px); }
+:root[data-brand="ucas"].is-locked { background: color-mix(in srgb, rgb(11, 37, 69) 55%, var(--color-bg)); }
 :root[data-brand="ucas"] [role="dialog"] > div > header + div {
   padding: 22px 26px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--ucas-blue) 3%, var(--color-surface)), var(--color-surface) 140px);

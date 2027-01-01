@@ -33,10 +33,10 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
   scrollBehavior(to, from, savedPosition) {
-    if (from === START_LOCATION && performance.getEntriesByType('navigation')[0]?.type === 'reload') return { top: 0 }
-    if (savedPosition) return savedPosition
+    if (from === START_LOCATION && performance.getEntriesByType('navigation')[0]?.type === 'reload') return { top: 0, behavior: 'instant' }
+    if (savedPosition) return { ...savedPosition, behavior: 'instant' }
     if (to.hash) return { el: to.hash, behavior: 'smooth' }
-    return { top: 0 }
+    return { top: 0, behavior: 'instant' }
   }
 })
 

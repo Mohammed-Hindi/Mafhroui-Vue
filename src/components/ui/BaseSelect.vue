@@ -148,7 +148,8 @@ const openDropdown = () => {
   const layerZ = layer ? parseInt(getComputedStyle(layer).zIndex, 10) : 0
   panelZ.value = layer ? (Number.isFinite(layerZ) ? layerZ : 110) + 10 : 39
   const button = root.value?.querySelector('button')
-  if (button && window.innerHeight - button.getBoundingClientRect().bottom < 200) button.scrollIntoView({ block: 'center' })
+  const rect = button?.getBoundingClientRect()
+  if (rect && window.innerHeight - rect.bottom < 200 && rect.top < 290) button.scrollIntoView({ block: 'center', behavior: 'instant' })
   isOpen.value = true
   nextTick(updatePosition)
   document.addEventListener('mousedown', handleOutsideClick)

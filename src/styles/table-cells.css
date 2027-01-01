@@ -70,3 +70,6 @@
 
 :is(.hd-state, .ads-state) { margin-inline-start: auto; }
 :is(.hd-detail-meta, .ads-detail-meta) .cell-state { margin-inline-start: 0; }
+
+.ucas-portal :is(.gr-table-wrap, .pt-wrap, .hm-table-wrap, .pt-scroll):has(> table > tbody > .sk-tr:first-child),
+.ucas-portal :is(.ads-list, .rv-list, .al-list):has(> [role="status"]) { overflow: hidden !important; }

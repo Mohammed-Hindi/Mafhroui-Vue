@@ -44,10 +44,11 @@ const queue = () => {
 }
 
 export function initResponsiveTables() {
-  new MutationObserver(queue).observe(document.body, { childList: true, subtree: true })
+  const narrow = window.matchMedia(MOBILE)
+  new MutationObserver(() => (narrow.matches ? scan() : queue())).observe(document.body, { childList: true, subtree: true })
   queue()
   document.addEventListener('click', (e) => {
-    if (!window.matchMedia(MOBILE).matches || e.target.closest(SKIP)) return
+    if (!narrow.matches || e.target.closest(SKIP)) return
     const td = e.target.closest('table[data-rt] td[data-rt-title]')
     if (!td) return
     const tr = td.parentElement

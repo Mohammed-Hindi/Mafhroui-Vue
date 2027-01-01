@@ -33,6 +33,8 @@
             enter-active-class="transition duration-fast ease-standard"
             enter-from-class="opacity-0"
             mode="out-in"
+            @after-leave="syncFit"
+            @before-enter="syncFit"
           >
             <component :is="Component" :key="isSuperAdmin ? $route.path : undefined" :class="isSuperAdmin && 'portal-page'" />
           </transition>
@@ -71,6 +73,7 @@ export default {
   data() {
     return {
       year: new Date().getFullYear(),
+      fit: this.$route.meta.fit,
       viewport: { width: window.innerWidth, height: window.innerHeight },
       appName: APP_NAME,
       devs: ['انس محمد الشنطي', 'محمد زياد الغول', 'محمد رفعت سامي النونو', 'محمد هشام الهندي']
@@ -86,8 +89,7 @@ export default {
     },
 
     fits() {
-      const { fit } = this.$route.meta
-      return Boolean(fit) && this.viewport.width >= 1024 && this.viewport.height >= fit
+      return Boolean(this.fit) && this.viewport.width >= 1024 && this.viewport.height >= this.fit
     },
 
     navItems() {
@@ -131,6 +133,10 @@ export default {
   },
 
   methods: {
+    syncFit() {
+      this.fit = this.$route.meta.fit
+    },
+
     measure() {
       this.viewport = { width: window.innerWidth, height: window.innerHeight }
     },
