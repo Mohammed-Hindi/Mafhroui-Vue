@@ -32,7 +32,7 @@
       <BaseSelect v-model="specFilter" class="min-w-[170px]" placeholder="جميع التخصصات" include-placeholder-option :options="specializationOptions" />
     </div>
 
-    <GroupsRegister v-if="isSuperAdmin" @open-trashed="openTrashed">
+    <GroupsRegister v-if="isSuperAdmin" ref="register" @open-trashed="openTrashed">
       <template v-if="userRole === 'super_admin'" #actions>
         <BaseButton :icon="UserPlus" @click="openAddStudent">إضافة طالب</BaseButton>
         <BaseButton variant="outline" :icon="UserPlus" @click="openAddSupervisor">إضافة مشرف</BaseButton>
@@ -222,7 +222,7 @@
       </template>
     </BaseModal>
 
-    <BaseModal v-model="trashedModal" title="المجموعات المحذوفة" description="استرجعي أي مجموعة حُذفت بالخطأ" size="lg">
+    <BaseModal v-model="trashedModal" title="المجموعات المحذوفة" description="يمكن استرجاع أي مجموعة حُذفت بالخطأ" size="lg">
       <SkeletonLoader v-if="trashedTeamsLoading" :rows="3" height="60px" />
       <EmptyState v-else-if="!trashedTeamsForDisplay.length" title="لا توجد مجموعات محذوفة" description="كل المجموعات المحذوفة ستظهر هنا وبإمكانك استرجاعها." />
       <div v-else class="flex flex-col gap-2 max-h-96 overflow-y-auto scrollbar-thin">
@@ -279,7 +279,7 @@ const emptySupervisorForm = () => ({ name: '', employee_number: '', email: '', w
 export default {
   name: 'CommitteeTeamsPage',
 
-  components: { Search, ChevronLeft, MessageCircle, Mail, Pencil, Trash2, BaseButton, BaseSelect, BaseInput, BaseBadge, BaseModal, EmptyState, SkeletonLoader, Pagination, EmailComposeModal, TeamMembersPanel, GroupsRegister, ProjectTypes },
+  components: { Search, ChevronLeft, MessageCircle, Mail, Pencil, Trash2, BaseButton, BaseSelect, BaseInput, BaseBadge, BaseModal, EmptyState, SkeletonLoader, Pagination, EmailComposeModal, TeamMembersPanel, GroupsRegister, ProjectTypes, AlertCircle },
 
   data() {
     return {
@@ -446,6 +446,28 @@ export default {
   methods: {
     ...mapActions(useTeamsStore, ['fetchTeams', 'fetchSpecializations', 'specializationName', 'createTeam', 'updateTeam', 'deleteTeam', 'addTeamMember', 'removeTeamMember', 'updateTeamLeader', 'fetchTrashedTeams', 'restoreTeam']),
     ...mapActions(useUsersStore, ['fetchUsers', 'createUser', 'updateUser', 'setUserPassword']),
+
+    async openTrashed() {
+      this.trashedModal = true
+      try {
+        await this.fetchTrashedTeams()
+      } catch (err) {
+        reportFailure('تعذّر تحميل المجموعات المحذوفة')(err)
+      }
+    },
+
+    async confirmRestore(group) {
+      this.restoringId = group.id
+      try {
+        await this.restoreTeam(group.id)
+        this.$toast?.success(`تم استرجاع ${group.name}`)
+        await this.$refs.register?.refresh()
+      } catch (err) {
+        reportFailure('تعذّر استرجاع المجموعة')(err)
+      } finally {
+        this.restoringId = null
+      }
+    },
 
     focusFromQuery() {
       const id = Number(this.$route.query.focus)
